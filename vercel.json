@@ -5,6 +5,9 @@
   "installCommand": "npm install",
   "regions": ["iad1"],
   "functions": {
+    "src/app/page.tsx": {
+      "maxDuration": 60
+    },
     "src/app/onboarding/page.tsx": {
       "maxDuration": 60
     },
