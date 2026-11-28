@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MockBanner } from "@/components/layout/mock-banner";
 import { getBrand } from "@/lib/data";
@@ -33,6 +34,7 @@ export default function AppLayout({
 }
 
 async function BrandHeader() {
+  await connection();
   const brand = await getBrand();
   return (
     <header className="flex h-16 items-center justify-between border-b border-border bg-background px-8">
