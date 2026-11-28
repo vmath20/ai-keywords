@@ -150,6 +150,7 @@ async function chatCompletionsJson<T>(
       model,
       temperature: 0.4,
       response_format: { type: "json_object" },
+      max_tokens: 2500,
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
@@ -162,8 +163,17 @@ async function chatCompletionsJson<T>(
       },
     },
   );
-  const content = response.choices?.[0]?.message?.content ?? "{}";
-  return JSON.parse(content) as T;
+  const content = response.choices?.[0]?.message?.content ?? "";
+  return parseModelJson<T>(content);
+}
+
+function parseModelJson<T>(content: string): T {
+  const start = content.indexOf("{");
+  const end = content.lastIndexOf("}");
+  if (start < 0 || end < start) {
+    throw new Error("Model did not return JSON");
+  }
+  return JSON.parse(content.slice(start, end + 1)) as T;
 }
 
 async function chatJson<T>(system: string, user: string): Promise<T> {
@@ -247,7 +257,63 @@ function brandFromIntake(input: ExtractBrandInput): Brand {
       intake?.competitorsHint?.length
         ? intake.competitorsHint
         : sampleBrand.competitors,
+    categoryKeyword:
+      intake?.categoryKeyword ||
+      input.topic?.trim() ||
+      sampleBrand.categoryKeyword,
     createdAt: new Date().toISOString(),
+  };
+}
+
+export async function structureIntakeWithLlm(
+  crawl: { url: string; title: string; markdown: string; source: "firecrawl" | "mock" },
+  hints?: { brandName?: string; topic?: string },
+): Promise<WebsiteIntake> {
+  const provider = activeLlm();
+  if (!provider) {
+    throw new Error("No LLM credentials");
+  }
+
+  const parsed = await chatJson<{
+    product?: string;
+    positioning?: string;
+    features?: string[];
+    audience?: string[];
+    useCases?: string[];
+    competitors?: string[];
+    categoryKeyword?: string;
+  }>(
+    "You turn a crawled webpage into a GEO research profile. Use only facts that are on the page. categoryKeyword is 2 to 5 words a person would ask an AI about this category, not the brand name. Return JSON with product, positioning, features, audience, useCases, competitors, categoryKeyword.",
+    JSON.stringify({
+      url: crawl.url,
+      title: crawl.title,
+      brandName: hints?.brandName,
+      topic: hints?.topic,
+      markdown: crawl.markdown.slice(0, 8000),
+    }),
+  );
+
+  const list = (values: string[] | undefined, fallback: string[]) => {
+    const cleaned = (values ?? []).map((item) => item.trim()).filter(Boolean);
+    return cleaned.length ? cleaned.slice(0, 8) : fallback;
+  };
+
+  return {
+    url: crawl.url,
+    title: crawl.title,
+    product: parsed.product?.trim() || hints?.brandName?.trim() || crawl.title,
+    positioning:
+      parsed.positioning?.trim() ||
+      hints?.topic?.trim() ||
+      crawl.title,
+    features: list(parsed.features, []),
+    audience: list(parsed.audience, []),
+    useCases: list(parsed.useCases, []),
+    competitorsHint: list(parsed.competitors, []).slice(0, 5),
+    categoryKeyword:
+      parsed.categoryKeyword?.trim() || hints?.topic?.trim() || parsed.product?.trim(),
+    source: crawl.source,
+    extractedAt: new Date().toISOString(),
   };
 }
 
@@ -257,6 +323,13 @@ export async function extractBrandWithLlm(
   const fallback = brandFromIntake(input);
 
   const provider = activeLlm();
+  if (
+    input.intake?.source === "firecrawl" &&
+    input.intake.categoryKeyword &&
+    provider
+  ) {
+    return { brand: fallback, source: provider };
+  }
   if (!provider) {
     return { brand: fallback, source: "mock" };
   }
@@ -286,10 +359,13 @@ export async function extractBrandWithLlm(
         competitors:
           parsed.competitors?.filter(Boolean).slice(0, 5) ||
           fallback.competitors,
+        categoryKeyword:
+          fallback.categoryKeyword || parsed.topic?.trim() || fallback.topic,
       },
       source: provider,
     };
-  } catch {
+  } catch (error) {
+    if (provider) throw error;
     return { brand: fallback, source: "mock" };
   }
 }
@@ -312,11 +388,14 @@ export async function discoverPromptsWithLlm(
   }
 
   try {
-    const parsed = await chatJson<{ prompts?: Array<{ text: string; intent?: Intent }> }>(
-      "Generate AI-search prompts people ask ChatGPT/Claude/Gemini/Perplexity. Ground prompts in the website intake (features, audience, use cases). Return JSON {prompts:[{text,intent}]}.",
+    const parsed = await chatJson<{
+      prompts?: Array<{ text: string; keyword?: string; intent?: Intent }>;
+    }>(
+      "Generate questions people ask Google AI Overviews and other answer engines about this category. Ground them in the site's product, features, audience, and competitors. Each keyword is 2 to 5 words for search volume, not a full sentence. Return JSON {prompts:[{text,keyword,intent}]}. intent is informational, commercial, transactional, navigational, or comparison.",
       JSON.stringify({
         brand: input.brand.name,
         topic: input.brand.topic,
+        categoryKeyword: input.brand.categoryKeyword,
         seed: input.seed,
         competitors: input.brand.competitors,
         intake: input.intake,
@@ -331,7 +410,12 @@ export async function discoverPromptsWithLlm(
         const base = mockPromptFromSeed(p.text.trim(), input.brand, index);
         return {
           ...base,
+          keyword: p.keyword?.trim() || base.keyword,
           intent: p.intent || base.intent,
+          demand: 0,
+          difficulty: 0,
+          trendDelta: 0,
+          engines: ["Google AI Overview"],
         };
       });
 
@@ -341,7 +425,8 @@ export async function discoverPromptsWithLlm(
         : buildMockPromptSet(input.brand, input.seed, limit, input.intake),
       source: provider,
     };
-  } catch {
+  } catch (error) {
+    if (provider) throw error;
     return {
       prompts: buildMockPromptSet(
         input.brand,
@@ -409,8 +494,14 @@ export async function generateOpportunityBriefs(input: {
     );
     const briefs = parsed.briefs?.length ? parsed.briefs : heuristic;
     return { briefs, source: provider };
-  } catch {
-    return { briefs: heuristic, source: "mock" };
+  } catch (error) {
+    if (provider) {
+      return {
+        briefs: heuristic,
+        source: "mock",
+      };
+    }
+    throw error;
   }
 }
 
@@ -444,12 +535,38 @@ function heuristicBrief(
   };
 }
 
+function asList(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean);
+  }
+  if (typeof value === "string" && value.trim()) {
+    return value
+      .split(/\n|•|·/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function normalizeBrief(brief: ContentBrief | undefined, fallback: ContentBrief): ContentBrief {
+  const source = brief ?? fallback;
+  return {
+    headline: source.headline?.trim() || fallback.headline,
+    angle: source.angle?.trim() || fallback.angle,
+    targetAudience: source.targetAudience?.trim() || fallback.targetAudience,
+    outline: asList(source.outline).length ? asList(source.outline) : fallback.outline,
+    mustMention: asList(source.mustMention),
+    competitorWins: asList(source.competitorWins),
+    cta: source.cta?.trim() || fallback.cta,
+  };
+}
+
 export function attachBriefsToOpportunities(
   opportunities: Opportunity[],
   briefs: ContentBrief[],
 ): Opportunity[] {
   return opportunities.map((opportunity, index) => ({
     ...opportunity,
-    brief: briefs[index] ?? opportunity.brief,
+    brief: normalizeBrief(briefs[index], opportunity.brief),
   }));
 }

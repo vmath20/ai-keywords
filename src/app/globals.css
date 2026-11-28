@@ -52,44 +52,46 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Harbor Ink — cool mist + deep teal + amber signal (not purple/cream AI defaults) */
+/* Graphite desk. Accent is a dried highlighter, used rarely.
+   Visual pass follows unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+   https://github.com/heydamir/unslop */
 :root {
-  --background: oklch(0.975 0.012 220);
-  --foreground: oklch(0.24 0.035 235);
-  --card: oklch(0.995 0.004 220 / 0.86);
-  --card-foreground: oklch(0.24 0.035 235);
-  --popover: oklch(0.995 0.004 220);
-  --popover-foreground: oklch(0.24 0.035 235);
-  --primary: oklch(0.36 0.07 205);
-  --primary-foreground: oklch(0.98 0.01 210);
-  --secondary: oklch(0.93 0.02 210);
-  --secondary-foreground: oklch(0.3 0.04 220);
-  --muted: oklch(0.94 0.015 215);
-  --muted-foreground: oklch(0.48 0.03 230);
-  --accent: oklch(0.82 0.12 82);
-  --accent-foreground: oklch(0.28 0.05 70);
-  --destructive: oklch(0.55 0.2 25);
-  --border: oklch(0.86 0.02 215);
-  --input: oklch(0.9 0.015 215);
-  --ring: oklch(0.45 0.06 205);
-  --chart-1: oklch(0.45 0.08 205);
-  --chart-2: oklch(0.72 0.13 80);
-  --chart-3: oklch(0.55 0.12 25);
-  --chart-4: oklch(0.5 0.06 250);
-  --chart-5: oklch(0.62 0.08 160);
-  --radius: 0.55rem;
-  --sidebar: oklch(0.26 0.04 230);
-  --sidebar-foreground: oklch(0.94 0.01 210);
-  --sidebar-primary: oklch(0.78 0.12 82);
-  --sidebar-primary-foreground: oklch(0.24 0.04 70);
-  --sidebar-accent: oklch(0.33 0.045 225);
-  --sidebar-accent-foreground: oklch(0.95 0.01 210);
-  --sidebar-border: oklch(0.38 0.03 225);
-  --sidebar-ring: oklch(0.72 0.1 82);
-  --ink: oklch(0.24 0.035 235);
-  --mist: oklch(0.96 0.015 220);
-  --harbor: oklch(0.42 0.07 205);
-  --signal: oklch(0.78 0.13 82);
+  --background: #fafafa;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #171717;
+  --muted: #f4f4f5;
+  --muted-foreground: #737373;
+  --accent: #f4f4f5;
+  --accent-foreground: #171717;
+  --destructive: #dc2626;
+  --border: color-mix(in srgb, #171717 8%, transparent);
+  --input: #f4f4f5;
+  --ring: #171717;
+  --chart-1: #8a5a12;
+  --chart-2: #a3a3a3;
+  --chart-3: #dc2626;
+  --chart-4: #525252;
+  --chart-5: #16a34a;
+  --radius: 0.75rem;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #8a5a12;
+  --sidebar-primary-foreground: #171717;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: color-mix(in srgb, #171717 8%, transparent);
+  --sidebar-ring: #171717;
+  --ink: #171717;
+  --mist: #fafafa;
+  --harbor: #8a5a12;
+  --signal: #8a5a12;
 }
 
 @layer base {
@@ -98,35 +100,26 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image:
-      radial-gradient(ellipse 90% 60% at 10% -10%, oklch(0.9 0.04 205 / 0.55), transparent 55%),
-      radial-gradient(ellipse 70% 50% at 95% 5%, oklch(0.9 0.06 85 / 0.35), transparent 50%),
-      linear-gradient(180deg, oklch(0.98 0.01 220), oklch(0.96 0.015 215));
-    background-attachment: fixed;
     min-height: 100vh;
   }
   html {
     @apply font-sans;
   }
   h1,
-  h2,
-  h3,
   .font-heading {
     font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+    font-weight: 500;
     letter-spacing: -0.02em;
+  }
+  .tabular {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer utilities {
-  .atmosphere-grid {
-    background-image:
-      linear-gradient(oklch(0.4 0.04 210 / 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, oklch(0.4 0.04 210 / 0.05) 1px, transparent 1px);
-    background-size: 48px 48px;
-  }
-
   .surface-panel {
-    @apply rounded-xl border border-border/80 bg-card/80 shadow-[0_1px_0_oklch(1_0_0_/_0.6)_inset] backdrop-blur-sm;
+    @apply rounded-2xl border border-border bg-card;
   }
 
   .text-balance {
@@ -144,44 +137,9 @@
     }
   }
 
-  @keyframes drift {
-    from {
-      transform: translateY(0);
-    }
-    to {
-      transform: translateY(-6px);
-    }
-  }
-
-  @keyframes pulse-signal {
-    0%,
-    100% {
-      opacity: 0.55;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1.04);
-    }
-  }
-
-  .animate-rise {
-    animation: rise-in 0.65s ease-out both;
-  }
-
-  .animate-rise-delay-1 {
-    animation: rise-in 0.7s ease-out 0.12s both;
-  }
-
+  .animate-rise,
+  .animate-rise-delay-1,
   .animate-rise-delay-2 {
-    animation: rise-in 0.75s ease-out 0.22s both;
-  }
-
-  .animate-drift {
-    animation: drift 4.5s ease-in-out infinite alternate;
-  }
-
-  .animate-signal {
-    animation: pulse-signal 2.8s ease-in-out infinite;
+    animation: rise-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }

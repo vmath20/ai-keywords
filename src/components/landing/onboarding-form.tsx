@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { ArrowRight, Globe2, LoaderCircle, Sparkles } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
+import { LoaderCircle } from "lucide-react";
 import {
   previewWebsiteCrawl,
   submitOnboarding,
@@ -28,6 +28,7 @@ type IntakeSummary = {
 
 export function OnboardingForm() {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [pendingCrawl, startCrawl] = useTransition();
   const [pendingResearch, startResearch] = useTransition();
   const [intake, setIntake] = useState<IntakeSummary | null>(null);
@@ -35,7 +36,15 @@ export function OnboardingForm() {
   const [summary, setSummary] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function onCrawl(formData: FormData) {
+  function readForm() {
+    const form = formRef.current;
+    if (!form || !form.reportValidity()) return null;
+    return new FormData(form);
+  }
+
+  function onCrawl() {
+    const formData = readForm();
+    if (!formData) return;
     setError(null);
     setSummary(null);
     startCrawl(async () => {
@@ -48,16 +57,17 @@ export function OnboardingForm() {
       setCrawlNote(
         result.crawl.note ||
           (result.intake.source === "mock"
-            ? "Mock crawl — bind FIRECRAWL_API_KEY for live intake."
-            : "Live Firecrawl intake ready."),
+            ? "Demo crawl. Add FIRECRAWL_API_KEY for a live read."
+            : "Page read. Check the summary, then run research."),
       );
     });
   }
 
-  function onSubmit(formData: FormData) {
+  function onSubmit() {
+    const formData = readForm();
+    if (!formData) return;
     setError(null);
     startResearch(async () => {
-      // Ensure crawl exists before research so discovery is grounded.
       let activeIntake = intake;
       if (!activeIntake) {
         const preview = await previewWebsiteCrawl(formData);
@@ -70,15 +80,19 @@ export function OnboardingForm() {
         setCrawlNote(
           preview.crawl.note ||
             (preview.intake.source === "mock"
-              ? "Mock crawl — bind FIRECRAWL_API_KEY for live intake."
-              : "Live Firecrawl intake ready."),
+              ? "Demo crawl. Add FIRECRAWL_API_KEY for a live read."
+              : "Page read."),
         );
       }
 
       formData.set("intakeJson", JSON.stringify(activeIntake));
       const result = await submitOnboarding(formData);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       setSummary(
-        `Prepared ${result.promptCount} prompts + ${result.opportunityCount} opportunities for ${result.brand.name} from crawl (${result.crawlSource}) → discovery ${result.sources.discovery} → visibility ${result.sources.visibility}${result.usingMocks ? " — mock-first mode" : ""}.`,
+        `${result.promptCount} prompts and ${result.opportunityCount} briefs for ${result.brand.name}.`,
       );
       router.push("/explorer");
     });
@@ -88,7 +102,7 @@ export function OnboardingForm() {
 
   return (
     <div className="space-y-5">
-      <form action={onCrawl} className="surface-panel space-y-5 p-6 md:p-8">
+      <form ref={formRef} className="surface-panel space-y-5 p-6" onSubmit={(event) => event.preventDefault()}>
         <div className="space-y-2">
           <Label htmlFor="website">Website</Label>
           <Input
@@ -96,7 +110,6 @@ export function OnboardingForm() {
             name="website"
             type="url"
             placeholder="https://yoursite.com"
-            defaultValue="https://signalboard.example"
             required
           />
         </div>
@@ -105,79 +118,69 @@ export function OnboardingForm() {
           <Input
             id="brandName"
             name="brandName"
-            placeholder="Acme"
-            defaultValue="Signalboard"
+            placeholder="Ahrefs"
             required
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="topic">Topic / positioning focus</Label>
+          <Label htmlFor="topic">Category people ask about</Label>
           <Textarea
             id="topic"
             name="topic"
-            rows={3}
-            placeholder="AI project management for product teams"
-            defaultValue="AI project management for product teams"
+            rows={2}
+            placeholder="seo tools"
             required
           />
         </div>
 
         <div className="flex flex-wrap gap-3">
           <Button
-            type="submit"
+            type="button"
             size="lg"
             variant="outline"
-            className="gap-2"
+            className="h-11 px-4"
             disabled={busy}
+            onClick={onCrawl}
           >
             {pendingCrawl ? (
-              <>
+              <span className="inline-flex items-center gap-2">
                 <LoaderCircle className="size-4 animate-spin" />
-                Crawling site…
-              </>
+                Reading the page
+              </span>
             ) : (
-              <>
-                <Globe2 className="size-4" />
-                Preview crawl
-              </>
+              "Preview the page"
             )}
           </Button>
           <Button
-            type="submit"
+            type="button"
             size="lg"
-            className="gap-2"
+            className="h-11 px-4"
             disabled={busy}
-            formAction={onSubmit}
+            onClick={onSubmit}
           >
             {pendingResearch ? (
-              <>
+              <span className="inline-flex items-center gap-2">
                 <LoaderCircle className="size-4 animate-spin" />
-                {intake ? "Running research…" : "Crawling, then researching…"}
-              </>
+                Running research
+              </span>
             ) : (
-              <>
-                <Sparkles className="size-4" />
-                Generate prompt map
-                <ArrowRight className="size-4" />
-              </>
+              "Run research"
             )}
           </Button>
         </div>
 
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         {summary ? (
-          <p className="text-sm text-harbor animate-rise">{summary}</p>
+          <p className="text-sm text-muted-foreground">{summary}</p>
         ) : null}
       </form>
 
       {intake ? (
-        <div className="surface-panel space-y-4 p-6 animate-rise md:p-8">
+        <div className="surface-panel space-y-4 p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.16em] text-harbor">
-                Crawl summary
-              </p>
-              <h2 className="mt-1 font-heading text-2xl text-ink">
+              <p className="text-sm text-muted-foreground">From the page</p>
+              <h2 className="mt-1 font-heading text-2xl text-foreground">
                 {intake.product}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">{intake.title}</p>
@@ -203,14 +206,13 @@ export function OnboardingForm() {
           </div>
 
           {pendingResearch ? (
-            <p className="inline-flex items-center gap-2 text-sm text-harbor">
+            <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
               <LoaderCircle className="size-4 animate-spin" />
-              Feeding crawl into discovery, visibility, and opportunities…
+              Drafting prompts, then checking volume and AI Overview mentions
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">
-              This intake seeds prompt discovery (features, audience, use cases,
-              positioning) — not a separate dead-end.
+            <p className="text-sm text-muted-foreground">
+              This summary is what the prompt draft is grounded in.
             </p>
           )}
         </div>
@@ -222,13 +224,11 @@ export function OnboardingForm() {
 function IntakeList({ label, items }: { label: string; items: string[] }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
+      <p className="text-sm text-muted-foreground">{label}</p>
       <ul className="mt-2 space-y-1.5 text-sm">
         {items.slice(0, 5).map((item) => (
           <li key={item} className="flex gap-2">
-            <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-harbor" />
+            <span className="mt-2 size-1 shrink-0 rounded-full bg-foreground/30" />
             <span>{item}</span>
           </li>
         ))}

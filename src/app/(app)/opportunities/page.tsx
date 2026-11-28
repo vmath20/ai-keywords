@@ -1,9 +1,18 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { OpportunityList } from "@/components/opportunities/opportunity-list";
 import { RefreshOpportunitiesButton } from "@/components/opportunities/refresh-opportunities-button";
 import { getDashboardSummary, getOpportunities } from "@/lib/data";
 
-export default async function OpportunitiesPage() {
+export default function OpportunitiesPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading briefs</p>}>
+      <OpportunitiesContent />
+    </Suspense>
+  );
+}
+
+async function OpportunitiesContent() {
   await connection();
   const [opportunities, summary] = await Promise.all([
     getOpportunities(),
@@ -11,17 +20,15 @@ export default async function OpportunitiesPage() {
   ]);
 
   return (
-    <div className="space-y-8 animate-rise">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.18em] text-harbor">Recommendations</p>
-          <h1 className="mt-2 font-heading text-4xl text-ink text-balance">
-            Content opportunities with ready briefs
-          </h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            Scored with demand × visibility gap × intent × competition (
-            {summary.sources.opportunities}). {summary.opportunityCount} opportunities
-            in the current research session.
+          <h1 className="font-heading text-3xl text-foreground">Briefs</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            {summary.opportunityCount
+              ? `${summary.opportunityCount} briefs, scored from volume, the mention gap, intent, and estimated difficulty.`
+              : "Briefs show up after a research run."}{" "}
+            Writer {summary.sources.opportunities}.
           </p>
         </div>
         <RefreshOpportunitiesButton />

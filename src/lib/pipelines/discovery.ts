@@ -3,6 +3,7 @@ import type {
   LlmSource,
   Prompt,
   ResearchSeed,
+  TrendSeriesPoint,
   WebsiteIntake,
 } from "../models";
 import { filterPromptsByQuery } from "../mock-data";
@@ -23,6 +24,7 @@ export interface DiscoveryResult {
   crawlSource: "firecrawl" | "mock";
   discoverySource: LlmSource;
   enrichmentSource: "dataforseo" | "mock";
+  trendSeries: TrendSeriesPoint[];
   notes: string[];
 }
 
@@ -52,7 +54,7 @@ export async function runPromptDiscovery(
   const groundedSeed: ResearchSeed = {
     website: seed.website || intake.url,
     brandName: seed.brandName || intake.product,
-    topic: seed.topic || intake.positioning,
+    topic: seed.topic || intake.categoryKeyword || intake.positioning,
   };
 
   const { brand, source: brandSource } = await extractBrandWithLlm({
@@ -91,7 +93,11 @@ export async function runPromptDiscovery(
     prompts: enriched,
     source: enrichmentSource,
     note: enrichNote,
-  } = await enrichWithDataForSeo(clustered, brand.topic);
+    trendSeries,
+  } = await enrichWithDataForSeo(
+    clustered,
+    brand.categoryKeyword || brand.topic,
+  );
 
   if (enrichNote) notes.push(enrichNote);
 
@@ -103,6 +109,7 @@ export async function runPromptDiscovery(
     crawlSource: intake.source,
     discoverySource,
     enrichmentSource,
+    trendSeries,
     notes,
   };
 

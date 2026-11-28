@@ -1,33 +1,36 @@
 import type { Metadata } from "next";
-import { Fraunces, Geist_Mono, Outfit } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
 import "./globals.css";
 
-const outfit = Outfit({
+const plex = IBM_Plex_Sans({
   variable: "--font-outfit",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
-const fraunces = Fraunces({
+const newsreader = Newsreader({
   variable: "--font-fraunces",
   subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
-const geistMono = Geist_Mono({
+const plexMono = IBM_Plex_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
-  title: "AI Keywords — AI-search keyword research",
+  title: "AI Keywords",
   description:
-    "Discover prompts people ask AI engines, track brand visibility, and turn gaps into content opportunities.",
+    "Find the questions in Google AI Overviews, see whether your brand is named, and turn the gaps into briefs.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${fraunces.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${plex.variable} ${newsreader.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>

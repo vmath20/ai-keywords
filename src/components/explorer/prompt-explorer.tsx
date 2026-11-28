@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
-import { LoaderCircle, Search, Sparkles } from "lucide-react";
+import { LoaderCircle, Search } from "lucide-react";
 import type { Prompt } from "@/lib/models";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,7 @@ function trendTone(trend: Prompt["trend"]) {
 }
 
 function opportunityTone(score: number) {
-  if (score >= 85) return "text-harbor font-semibold";
+  if (score >= 85) return "text-foreground font-medium";
   if (score >= 70) return "text-foreground";
   return "text-muted-foreground";
 }
@@ -128,8 +128,8 @@ export function PromptExplorer({
   return (
     <div className="space-y-6">
       <div className="surface-panel p-5 md:p-6">
-        <label htmlFor="nl-search" className="text-sm font-medium text-ink">
-          Natural-language search
+        <label htmlFor="nl-search" className="text-sm font-medium text-foreground">
+          Search
         </label>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
@@ -138,7 +138,7 @@ export function PromptExplorer({
               id="nl-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder='Try “prompts about project management tools” or “comparison rising”'
+              placeholder="Filter the questions"
               className="h-12 pl-10 text-base"
             />
           </div>
@@ -149,19 +149,14 @@ export function PromptExplorer({
             disabled={pending || !query.trim()}
             onClick={expandSearch}
           >
-            {pending ? (
-              <LoaderCircle className="size-4 animate-spin" />
-            ) : (
-              <Sparkles className="size-4" />
-            )}
-            Discover more
+            {pending ? <LoaderCircle className="size-4 animate-spin" /> : null}
+            Find more
           </Button>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Search hits `/api/research/search` against the persisted research session.
-          “Discover more” expands via the LLM/mock discovery path.
+          Filters the current research. Find more asks for more questions on this phrase.
         </p>
-        {status ? <p className="mt-2 text-sm text-harbor">{status}</p> : null}
+        {status ? <p className="mt-2 text-sm text-muted-foreground">{status}</p> : null}
       </div>
 
       <div className="flex flex-wrap gap-3">
@@ -221,16 +216,16 @@ export function PromptExplorer({
         </Select>
 
         <p className="ml-auto self-center text-sm text-muted-foreground">
-          {filtered.length} prompt{filtered.length === 1 ? "" : "s"}
+          {filtered.length === 1 ? "1 prompt" : `${filtered.length} prompts`}
         </p>
       </div>
 
-      <div className="surface-panel overflow-hidden">
+      <div className="surface-panel overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="min-w-[280px]">Prompt</TableHead>
-              <TableHead>Demand</TableHead>
+              <TableHead>AI volume</TableHead>
               <TableHead>Trend</TableHead>
               <TableHead>Difficulty</TableHead>
               <TableHead>Intent</TableHead>
@@ -242,12 +237,14 @@ export function PromptExplorer({
             {filtered.map((prompt) => (
               <TableRow key={prompt.id}>
                 <TableCell>
-                  <p className="font-medium text-ink">{prompt.text}</p>
+                  <p className="font-medium text-foreground">{prompt.text}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {prompt.engines.join(" · ")}
                   </p>
                 </TableCell>
-                <TableCell>{prompt.demand.toLocaleString()}</TableCell>
+                <TableCell className="tabular">
+                  {prompt.demand ? prompt.demand.toLocaleString() : "—"}
+                </TableCell>
                 <TableCell>
                   <Badge variant="outline" className={trendTone(prompt.trend)}>
                     {prompt.trend} {prompt.trendDelta > 0 ? "+" : ""}

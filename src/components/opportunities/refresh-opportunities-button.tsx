@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { LoaderCircle, Sparkles } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function RefreshOpportunitiesButton() {
@@ -22,12 +22,8 @@ export function RefreshOpportunitiesButton() {
         });
       }}
     >
-      {pending ? (
-        <LoaderCircle className="size-4 animate-spin" />
-      ) : (
-        <Sparkles className="size-4" />
-      )}
-      Rescore opportunities
+      {pending ? <LoaderCircle className="size-4 animate-spin" /> : null}
+      Rewrite briefs
     </Button>
   );
 }

@@ -6,6 +6,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+function calm(text: string) {
+  return text.replace(/!+/g, "").trim();
+}
+
+function lines(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item)).filter(Boolean);
+  if (typeof value === "string" && value.trim()) return [value.trim()];
+  return [];
+}
+
 const formats: Array<ContentFormat | "all"> = [
   "all",
   "blog",
@@ -58,9 +68,8 @@ export function OpportunityList({ opportunities }: { opportunities: Opportunity[
               type="button"
               onClick={() => setActiveId(item.id)}
               className={cn(
-                "surface-panel w-full p-5 text-left transition hover:border-harbor/40",
-                active?.id === item.id && "border-harbor/50 ring-1 ring-harbor/30",
-                "animate-rise",
+                "surface-panel relative w-full p-5 text-left transition-colors duration-150 hover:bg-secondary",
+                active?.id === item.id && "bg-secondary",
               )}
               style={{ animationDelay: `${index * 0.06}s` }}
             >
@@ -71,12 +80,13 @@ export function OpportunityList({ opportunities }: { opportunities: Opportunity[
                   </Badge>
                   <h3 className="mt-2 font-heading text-xl text-ink">{item.title}</h3>
                 </div>
-                <p className="font-heading text-2xl text-harbor">{item.opportunityScore}</p>
+                <p className="tabular text-2xl text-foreground">{item.opportunityScore}</p>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{item.gapReason}</p>
-              <p className="mt-3 text-xs uppercase tracking-wider text-muted-foreground">
-                {item.cluster}
-              </p>
+              {active?.id === item.id ? (
+                <span className="absolute inset-y-3 left-0 w-0.5 bg-harbor" />
+              ) : null}
+              <p className="mt-3 text-sm text-muted-foreground">{item.cluster}</p>
             </button>
           ))}
           {filtered.length === 0 ? (
@@ -85,32 +95,30 @@ export function OpportunityList({ opportunities }: { opportunities: Opportunity[
         </div>
 
         {active ? (
-          <div className="surface-panel p-6 animate-rise-delay-1">
-            <p className="text-xs uppercase tracking-[0.16em] text-harbor">Content brief</p>
-            <h2 className="mt-2 font-heading text-3xl text-ink text-balance">
-              {active.brief.headline}
+          <div className="surface-panel p-6">
+            <p className="text-sm text-muted-foreground">Brief</p>
+            <h2 className="mt-2 font-heading text-3xl text-foreground">
+              {calm(active.brief.headline)}
             </h2>
-            <p className="mt-3 text-muted-foreground">{active.brief.angle}</p>
+            <p className="mt-3 text-muted-foreground">{calm(active.brief.angle)}</p>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                  Audience
-                </p>
+                <p className="text-sm text-muted-foreground">Audience</p>
                 <p className="mt-1 text-sm">{active.brief.targetAudience}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wider text-muted-foreground">CTA</p>
-                <p className="mt-1 text-sm">{active.brief.cta}</p>
+                <p className="text-sm text-muted-foreground">Next step</p>
+                <p className="mt-1 text-sm">{calm(active.brief.cta)}</p>
               </div>
             </div>
 
             <div className="mt-6">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Outline</p>
+              <p className="text-sm text-muted-foreground">Outline</p>
               <ol className="mt-2 space-y-2">
-                {active.brief.outline.map((step, i) => (
+                {lines(active.brief.outline).map((step, i) => (
                   <li key={step} className="flex gap-3 text-sm">
-                    <span className="font-heading text-harbor">{i + 1}</span>
+                    <span className="tabular text-muted-foreground">{i + 1}</span>
                     <span>{step}</span>
                   </li>
                 ))}
@@ -118,7 +126,7 @@ export function OpportunityList({ opportunities }: { opportunities: Opportunity[
             </div>
 
             <div className="mt-6 flex flex-wrap gap-2">
-              {active.brief.mustMention.map((tag) => (
+              {lines(active.brief.mustMention).map((tag) => (
                 <Badge key={tag} variant="outline">
                   {tag}
                 </Badge>
@@ -126,10 +134,10 @@ export function OpportunityList({ opportunities }: { opportunities: Opportunity[
             </div>
 
             <div className="mt-4">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                Competitor wins to counter
+              <p className="text-sm text-muted-foreground">Competitors named instead</p>
+              <p className="mt-1 text-sm">
+                {lines(active.brief.competitorWins).join(" · ") || "None in this set"}
               </p>
-              <p className="mt-1 text-sm">{active.brief.competitorWins.join(" · ")}</p>
             </div>
           </div>
         ) : null}

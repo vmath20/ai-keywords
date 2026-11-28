@@ -1,40 +1,45 @@
-import { connection } from "next/server";
+import { Suspense } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MockBanner } from "@/components/layout/mock-banner";
 import { getBrand } from "@/lib/data";
 
-// Research session is request-time (file/memory store), not Instant UI.
-export const instant = false;
-
-export default async function AppLayout({
+export default function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  await connection();
-  const brand = await getBrand();
-
   return (
     <div className="flex min-h-screen flex-col">
       <MockBanner />
       <div className="flex min-h-0 flex-1">
         <AppSidebar />
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between border-b border-border/70 bg-card/50 px-6 py-4 backdrop-blur-sm">
-            <div>
-              <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-                Workspace
-              </p>
-              <p className="font-heading text-xl text-ink">{brand.name}</p>
-            </div>
-            <div className="text-right text-sm text-muted-foreground">
-              <p>{brand.topic}</p>
-              <p className="text-xs">{brand.website}</p>
-            </div>
-          </header>
-          <main className="flex-1 overflow-auto p-6 md:p-8">{children}</main>
+          <Suspense fallback={<div className="h-16 border-b border-border" />}>
+            <BrandHeader />
+          </Suspense>
+          <main className="mx-auto w-full max-w-[1440px] flex-1 overflow-auto px-8 py-8">
+            <Suspense
+              fallback={
+                <p className="text-sm text-muted-foreground">Loading research</p>
+              }
+            >
+              {children}
+            </Suspense>
+          </main>
         </div>
       </div>
     </div>
+  );
+}
+
+async function BrandHeader() {
+  const brand = await getBrand();
+  return (
+    <header className="flex h-16 items-center justify-between border-b border-border bg-background px-8">
+      <p className="text-sm font-medium text-foreground">{brand.name}</p>
+      <p className="max-w-md truncate text-right text-sm text-muted-foreground">
+        {brand.website || brand.topic}
+      </p>
+    </header>
   );
 }

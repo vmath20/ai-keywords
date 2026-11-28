@@ -186,7 +186,7 @@ export async function crawlWebsite(url: string): Promise<CrawlResult> {
         headers: {
           Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY!.trim()}`,
         },
-        timeoutMs: 25_000,
+        timeoutMs: 45_000,
       },
     );
 
@@ -205,13 +205,9 @@ export async function crawlWebsite(url: string): Promise<CrawlResult> {
       source: "firecrawl",
     };
   } catch (error) {
-    const fallback = mockCrawl(normalized);
-    return {
-      ...fallback,
-      title: fallback.title,
-      note: `Live Firecrawl scrape failed (${error instanceof Error ? error.message : "unknown"}); using mock intake.`,
-      markdown: `${fallback.markdown}\n\n_Live Firecrawl scrape failed; using mock intake._`,
-    };
+    throw new Error(
+      `Firecrawl could not read ${normalized} (${error instanceof Error ? error.message : "unknown"}).`,
+    );
   }
 }
 

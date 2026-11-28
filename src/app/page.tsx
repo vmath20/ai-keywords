@@ -1,114 +1,83 @@
 import Link from "next/link";
-import { ArrowRight, Radar, Search, Sparkles } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+const sampleRows = [
+  { prompt: "best seo tools for a small team", volume: "5,662", named: "Ahrefs, Semrush" },
+  { prompt: "ahrefs vs semrush for content", volume: "1,840", named: "Ahrefs" },
+  { prompt: "how to get cited in AI overviews", volume: "960", named: "—" },
+];
 
 export default function LandingPage() {
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      <div className="atmosphere-grid pointer-events-none absolute inset-0 opacity-60" />
-      <div className="pointer-events-none absolute -right-24 top-24 size-72 rounded-full bg-harbor/15 blur-3xl animate-drift" />
-      <div className="pointer-events-none absolute -left-16 bottom-20 size-80 rounded-full bg-signal/20 blur-3xl animate-drift" />
-
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
-        <p className="font-heading text-2xl tracking-tight md:text-3xl">AI Keywords</p>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/explorer"
-            className="hidden text-sm text-muted-foreground transition hover:text-foreground sm:inline"
-          >
-            View demo
-          </Link>
-          <Link
-            href="#auth"
-            className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}
-          >
-            Sign in
-          </Link>
-        </div>
+    <div className="min-h-screen bg-background">
+      <header className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between px-8">
+        <p className="text-base font-medium tracking-normal text-foreground">AI Keywords</p>
+        <Link
+          href="/explorer"
+          className="text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
+        >
+          Workspace
+        </Link>
       </header>
 
-      <section className="relative z-10 mx-auto grid min-h-[calc(100vh-5.5rem)] w-full max-w-6xl items-center gap-10 px-6 pb-16 pt-4 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="animate-rise">
-          <p className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-harbor">
-            <span className="size-2 rounded-full bg-signal animate-signal" />
-            AI-search keyword research
-          </p>
-          <h1 className="font-heading text-5xl leading-[1.05] text-ink text-balance md:text-6xl lg:text-7xl">
-            AI Keywords
+      <section className="mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-[1440px] items-center gap-12 px-8 pb-16 lg:grid-cols-2">
+        <div className="max-w-xl animate-rise">
+          <h1 className="font-heading text-5xl leading-[1.05] text-foreground md:text-6xl">
+            See which AI answers name your brand
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground text-balance">
-            Discover the prompts people ask ChatGPT, Claude, Gemini, and Perplexity —
-            then win the recommendations.
+          <p className="mt-6 max-w-md text-lg leading-7 text-secondary-foreground">
+            Crawl a site, list the questions in Google AI Overviews, and check
+            whether the answer cites you or a competitor.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3 animate-rise-delay-1">
+          <div className="mt-8 flex items-center gap-6">
             <Link
               href="/onboarding"
-              className={cn(buttonVariants({ size: "lg" }), "gap-2")}
+              className={cn(buttonVariants({ size: "lg" }), "h-12 px-5")}
             >
-              Start with your brand
-              <ArrowRight className="size-4" />
+              Research a site
             </Link>
             <Link
               href="/explorer"
-              className={cn(buttonVariants({ size: "lg", variant: "outline" }))}
+              className="text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
-              Explore sample prompts
+              Open the workspace
             </Link>
           </div>
-          <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground animate-rise-delay-2">
-            <li className="inline-flex items-center gap-2">
-              <Search className="size-4 text-harbor" /> Prompt discovery
-            </li>
-            <li className="inline-flex items-center gap-2">
-              <Radar className="size-4 text-harbor" /> Share of voice
-            </li>
-            <li className="inline-flex items-center gap-2">
-              <Sparkles className="size-4 text-harbor" /> Content briefs
-            </li>
-          </ul>
         </div>
 
-        <div
-          id="auth"
-          className="surface-panel relative overflow-hidden p-6 animate-rise-delay-1 md:p-8"
-        >
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-harbor via-signal to-transparent" />
-          <h2 className="font-heading text-2xl text-ink">Sign in</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Auth is a placeholder for the MVP shell. Continue into the demo workspace
-            without credentials.
-          </p>
-          <form className="mt-6 space-y-4" action="/explorer">
-            <div className="space-y-2">
-              <Label htmlFor="email">Work email</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="you@company.com"
-                defaultValue="demo@ai-keywords.app"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                placeholder="••••••••"
-                defaultValue="demo-password"
-              />
-            </div>
-            <Button type="submit" className="w-full">
-              Continue to workspace
-            </Button>
-          </form>
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            Supabase Auth / Cursor identity plugs in during phase 6.
-          </p>
+        <div className="surface-panel overflow-hidden animate-rise">
+          <div className="flex items-center justify-between border-b border-border px-5 py-4">
+            <p className="text-sm text-foreground">Example output</p>
+            <p className="tabular text-xs text-muted-foreground">AI volume · US</p>
+          </div>
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="text-muted-foreground">
+                <th className="px-5 py-3 font-normal">Question</th>
+                <th className="px-5 py-3 text-right font-normal">Volume</th>
+                <th className="hidden px-5 py-3 font-normal sm:table-cell">Named</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sampleRows.map((row, index) => (
+                <tr key={row.prompt} className="border-t border-border">
+                  <td className="relative px-5 py-4 text-foreground">
+                    {index === 0 ? (
+                      <span className="absolute inset-y-3 left-0 w-0.5 bg-harbor" />
+                    ) : null}
+                    {row.prompt}
+                  </td>
+                  <td className="tabular px-5 py-4 text-right text-foreground">
+                    {row.volume}
+                  </td>
+                  <td className="hidden px-5 py-4 text-muted-foreground sm:table-cell">
+                    {row.named}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>

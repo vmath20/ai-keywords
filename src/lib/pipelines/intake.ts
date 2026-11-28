@@ -1,8 +1,9 @@
 import type { ResearchSeed, WebsiteIntake } from "../models";
 import {
-  crawlAndExtractIntake,
+  crawlWebsite,
   extractIntakeFromCrawl,
 } from "../providers/firecrawl";
+import { activeLlm, structureIntakeWithLlm } from "../providers/openai";
 import type { CrawlResult } from "../providers/types";
 import { updateResearchSession } from "../store/research-store";
 
@@ -19,16 +20,22 @@ export async function runWebsiteIntake(
   seed: Pick<ResearchSeed, "website" | "brandName" | "topic">,
   options?: { persist?: boolean },
 ): Promise<IntakeResult> {
-  const { crawl, intake } = await crawlAndExtractIntake(seed.website, {
-    brandName: seed.brandName,
-    topic: seed.topic,
-  });
+  const crawl = await crawlWebsite(seed.website);
+  const hints = { brandName: seed.brandName, topic: seed.topic };
+  const intake =
+    crawl.source === "firecrawl" && activeLlm()
+      ? await structureIntakeWithLlm(crawl, hints)
+      : extractIntakeFromCrawl(crawl, hints);
 
-  // Prefer user topic when provided; keep crawl positioning as fallback context.
+  const userTopic = seed.topic?.trim();
   const merged: WebsiteIntake = {
     ...intake,
     product: seed.brandName?.trim() || intake.product,
-    positioning: seed.topic?.trim() || intake.positioning,
+    positioning: intake.positioning,
+    categoryKeyword:
+      userTopic && userTopic.length <= 80
+        ? userTopic
+        : intake.categoryKeyword || userTopic,
   };
 
   if (options?.persist !== false) {
@@ -60,6 +67,7 @@ export function summarizeIntake(intake: WebsiteIntake): WebsiteIntake {
     audience: intake.audience,
     useCases: intake.useCases,
     competitorsHint: intake.competitorsHint,
+    categoryKeyword: intake.categoryKeyword,
     source: intake.source,
     extractedAt: intake.extractedAt,
   };

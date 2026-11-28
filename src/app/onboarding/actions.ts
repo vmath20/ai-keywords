@@ -14,6 +14,7 @@ export async function previewWebsiteCrawl(formData: FormData) {
     return { ok: false as const, error: "Website URL is required." };
   }
 
+  try {
   const { crawl, intake } = await runWebsiteIntake(
     { website, brandName, topic },
     { persist: true },
@@ -30,6 +31,12 @@ export async function previewWebsiteCrawl(formData: FormData) {
     intake: summarizeIntake(intake),
     status: getProviderStatus(),
   };
+  } catch (error) {
+    return {
+      ok: false as const,
+      error: error instanceof Error ? error.message : "Crawl failed.",
+    };
+  }
 }
 
 export async function submitOnboarding(formData: FormData) {
@@ -47,6 +54,7 @@ export async function submitOnboarding(formData: FormData) {
     }
   }
 
+  try {
   const result = await runOnboarding({ website, brandName, topic, intake });
 
   return {
@@ -61,4 +69,10 @@ export async function submitOnboarding(formData: FormData) {
       ? summarizeIntake(result.intake)
       : null,
   };
+  } catch (error) {
+    return {
+      ok: false as const,
+      error: error instanceof Error ? error.message : "Research failed.",
+    };
+  }
 }

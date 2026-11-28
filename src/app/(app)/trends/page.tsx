@@ -1,8 +1,17 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { TrendCharts } from "@/components/trends/trend-charts";
 import { getDashboardSummary, getTrendSeries } from "@/lib/data";
 
-export default async function TrendsPage() {
+export default function TrendsPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading volume</p>}>
+      <TrendsContent />
+    </Suspense>
+  );
+}
+
+async function TrendsContent() {
   await connection();
   const [series, summary] = await Promise.all([
     getTrendSeries(),
@@ -16,17 +25,14 @@ export default async function TrendsPage() {
       : 0;
 
   return (
-    <div className="space-y-8 animate-rise">
+    <div className="space-y-8">
       <div>
-        <p className="text-xs uppercase tracking-[0.18em] text-harbor">Historical trends</p>
-        <h1 className="mt-2 font-heading text-4xl text-ink text-balance">
-          Demand, visibility, and citation momentum
-        </h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
-          Built from the visibility tracking layer ({summary.sources.visibility}).
+        <h1 className="font-heading text-3xl text-foreground">Volume</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+          Monthly AI search volume from {summary.sources.enrichment}.
           {first && latest
-            ? ` Sample demand is up ${demandGrowth}% since ${first.date}.`
-            : " Run onboarding or refresh visibility to populate trends."}
+            ? ` Combined volume is ${demandGrowth >= 0 ? "up" : "down"} ${Math.abs(demandGrowth)}% since ${first.date.slice(0, 7)}.`
+            : " Run research to fill this chart."}
         </p>
       </div>
       <TrendCharts series={series} />

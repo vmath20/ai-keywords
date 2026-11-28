@@ -1,3 +1,4 @@
+import { get, put } from "@vercel/blob";
 import { promises as fs } from "fs";
 import path from "path";
 import {
@@ -12,17 +13,69 @@ import {
   sampleTrendSeries,
 } from "../mock-data";
 import type { ResearchSession } from "../models";
-import { extractIntakeFromCrawl } from "../providers/firecrawl";
+import { extractIntakeFromCrawl, hasFirecrawlCredentials } from "../providers/firecrawl";
+import { hasDataForSeoCredentials } from "../providers/dataforseo";
+import { hasOpenAiCredentials } from "../providers/openai";
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const SESSION_PATH = path.join(DATA_DIR, "research-session.json");
+const BLOB_PATH = "research-session.json";
+
+function blobEnabled() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
 
 declare global {
   // eslint-disable-next-line no-var
   var __aiKeywordsResearchSession: ResearchSession | undefined;
 }
 
+function liveProvidersConfigured() {
+  return (
+    hasFirecrawlCredentials() ||
+    hasOpenAiCredentials() ||
+    hasDataForSeoCredentials()
+  );
+}
+
+function createEmptySession(): ResearchSession {
+  const now = new Date().toISOString();
+  return {
+    id: "session_empty",
+    updatedAt: now,
+    brand: {
+      id: "brand_empty",
+      name: "Your brand",
+      website: "",
+      topic: "No research yet",
+      positioning: "",
+      competitors: [],
+      createdAt: now,
+    },
+    prompts: [],
+    mentions: [],
+    citations: [],
+    opportunities: [],
+    sovHistory: [],
+    rankingHistory: [],
+    sentiment: [],
+    trendSeries: [],
+    seed: { website: "", brandName: "", topic: "" },
+    intake: null,
+    sources: {
+      crawl: "mock",
+      discovery: "mock",
+      enrichment: "mock",
+      visibility: "mock",
+      opportunities: "heuristic",
+    },
+    notes: [],
+  };
+}
+
 function createSeedSession(): ResearchSession {
+  if (liveProvidersConfigured()) return createEmptySession();
+
   const intake = extractIntakeFromCrawl(
     {
       url: sampleBrand.website,
@@ -90,25 +143,63 @@ function createSeedSession(): ResearchSession {
   };
 }
 
+let readInFlight: Promise<ResearchSession> | null = null;
+
 async function ensureDataDir() {
   await fs.mkdir(DATA_DIR, { recursive: true });
 }
 
-export async function readResearchSession(): Promise<ResearchSession> {
-  if (globalThis.__aiKeywordsResearchSession) {
-    return structuredClone(globalThis.__aiKeywordsResearchSession);
-  }
+async function readBlobSession(): Promise<ResearchSession | null> {
+  if (!blobEnabled()) return null;
+  const result = await get(BLOB_PATH, { access: "private", useCache: false });
+  if (!result || result.statusCode !== 200 || !result.stream) return null;
+  const raw = await new Response(result.stream).text();
+  return JSON.parse(raw) as ResearchSession;
+}
 
+async function writeBlobSession(session: ResearchSession) {
+  if (!blobEnabled()) return;
+  await put(BLOB_PATH, JSON.stringify(session), {
+    access: "private",
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: "application/json",
+  });
+}
+
+async function readFileSession(): Promise<ResearchSession | null> {
   try {
     const raw = await fs.readFile(SESSION_PATH, "utf8");
-    const parsed = JSON.parse(raw) as ResearchSession;
-    globalThis.__aiKeywordsResearchSession = parsed;
-    return structuredClone(parsed);
+    return JSON.parse(raw) as ResearchSession;
   } catch {
-    const seed = createSeedSession();
-    await writeResearchSession(seed);
-    return structuredClone(seed);
+    return null;
   }
+}
+
+async function loadResearchSession(): Promise<ResearchSession> {
+  if (!blobEnabled() && globalThis.__aiKeywordsResearchSession) {
+    return globalThis.__aiKeywordsResearchSession;
+  }
+
+  const stored = (await readBlobSession()) ?? (await readFileSession());
+  if (stored) {
+    if (stored.id === "session_seed" && liveProvidersConfigured()) {
+      return writeResearchSession(createEmptySession());
+    }
+    globalThis.__aiKeywordsResearchSession = stored;
+    return stored;
+  }
+
+  return writeResearchSession(createSeedSession());
+}
+
+export async function readResearchSession(): Promise<ResearchSession> {
+  if (!readInFlight) {
+    readInFlight = loadResearchSession().finally(() => {
+      readInFlight = null;
+    });
+  }
+  return structuredClone(await readInFlight);
 }
 
 export async function writeResearchSession(
@@ -119,8 +210,12 @@ export async function writeResearchSession(
     updatedAt: new Date().toISOString(),
   };
   globalThis.__aiKeywordsResearchSession = next;
-  await ensureDataDir();
-  await fs.writeFile(SESSION_PATH, JSON.stringify(next, null, 2), "utf8");
+  if (blobEnabled()) {
+    await writeBlobSession(next);
+  } else {
+    await ensureDataDir();
+    await fs.writeFile(SESSION_PATH, JSON.stringify(next, null, 2), "utf8");
+  }
   return structuredClone(next);
 }
 

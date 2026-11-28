@@ -20,6 +20,7 @@ export interface VisibilityResult {
   trendSeries: TrendSeriesPoint[];
   source: "dataforseo" | "mock";
   note?: string;
+  observedPrompts: Prompt[];
 }
 
 /**
@@ -41,22 +42,38 @@ export async function runVisibilityTracking(input: {
     trendSeries: bundle.trendSeries,
     source: bundle.source,
     note: bundle.note,
+    observedPrompts: bundle.observedPrompts,
   };
 
   if (input.persist !== false) {
-    await updateResearchSession((current) => ({
-      ...current,
-      mentions: result.mentions,
-      citations: result.citations,
-      sovHistory: result.sovHistory,
-      rankingHistory: result.rankingHistory,
-      sentiment: result.sentiment,
-      trendSeries: result.trendSeries,
-      sources: {
-        ...current.sources,
-        visibility: result.source,
-      },
-    }));
+    await updateResearchSession((current) => {
+      const seen = new Set(current.prompts.map((prompt) => prompt.text.toLowerCase()));
+      const novel = result.observedPrompts.filter((prompt) => {
+        const key = prompt.text.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      return {
+        ...current,
+        prompts: [...novel, ...current.prompts],
+        mentions: result.mentions,
+        citations: result.citations,
+        sovHistory: result.sovHistory,
+        rankingHistory: result.rankingHistory,
+        sentiment: result.sentiment,
+        trendSeries: result.trendSeries.length
+          ? result.trendSeries
+          : current.trendSeries,
+        notes: result.note
+          ? [...(current.notes ?? []), result.note]
+          : current.notes,
+        sources: {
+          ...current.sources,
+          visibility: result.source,
+        },
+      };
+    });
   }
 
   return result;

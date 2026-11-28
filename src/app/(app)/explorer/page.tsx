@@ -1,8 +1,18 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
+import Link from "next/link";
 import { PromptExplorer } from "@/components/explorer/prompt-explorer";
 import { getClusters, getDashboardSummary, getPrompts } from "@/lib/data";
 
-export default async function ExplorerPage() {
+export default function ExplorerPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading prompts</p>}>
+      <ExplorerContent />
+    </Suspense>
+  );
+}
+
+async function ExplorerContent() {
   await connection();
   const [prompts, clusters, summary] = await Promise.all([
     getPrompts(),
@@ -11,19 +21,31 @@ export default async function ExplorerPage() {
   ]);
 
   return (
-    <div className="space-y-8 animate-rise">
+    <div className="space-y-8">
       <div>
-        <p className="text-xs uppercase tracking-[0.18em] text-harbor">Prompt explorer</p>
-        <h1 className="mt-2 font-heading text-4xl text-ink text-balance">
-          Find the questions AI engines already answer.
-        </h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
-          Discovery + enrichment pipeline results ({summary.sources.discovery}/
-          {summary.sources.enrichment}). {summary.promptCount} prompts · avg
-          opportunity {summary.avgOpportunity}.
+        <h1 className="font-heading text-3xl text-foreground">Prompts</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+          {summary.promptCount
+            ? `${summary.promptCount} questions. Discovery ${summary.sources.discovery}, volume ${summary.sources.enrichment}.`
+            : "No research in this workspace yet."}
         </p>
+        {summary.notes.length ? (
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            {summary.notes[summary.notes.length - 1]}
+          </p>
+        ) : null}
+        {summary.promptCount === 0 ? (
+          <Link
+            href="/onboarding"
+            className="mt-4 inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm text-primary-foreground"
+          >
+            Research a site
+          </Link>
+        ) : null}
       </div>
-      <PromptExplorer initialPrompts={prompts} clusters={clusters} />
+      {summary.promptCount ? (
+        <PromptExplorer initialPrompts={prompts} clusters={clusters} />
+      ) : null}
     </div>
   );
 }

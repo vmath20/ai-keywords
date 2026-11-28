@@ -27,7 +27,7 @@ export function RefreshVisibilityButton() {
       ) : (
         <RefreshCw className="size-4" />
       )}
-      Refresh visibility
+      Refresh mentions
     </Button>
   );
 }

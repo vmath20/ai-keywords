@@ -6,16 +6,14 @@ export function MockBanner() {
 
   const missing = [
     !status.dataforseo && "DataForSEO",
-    !(status.openrouter || status.openai || status.anthropic) &&
-      "OpenRouter/OpenAI/Anthropic",
+    !(status.openrouter || status.openai || status.anthropic) && "an LLM key",
     !status.firecrawl && "Firecrawl",
   ].filter(Boolean);
 
   return (
-    <div className="border-b border-accent/30 bg-accent/20 px-4 py-2 text-center text-sm text-accent-foreground">
-      Demo mode — sample data is active
-      {missing.length ? ` (unset: ${missing.join(", ")})` : ""}. Bind env secrets to
-      switch providers live.
+    <div className="border-b border-border bg-secondary px-4 py-2 text-center text-sm text-secondary-foreground">
+      Demo data is on
+      {missing.length ? ` until ${missing.join(", ")} is set` : ""}.
     </div>
   );
 }

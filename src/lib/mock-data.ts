@@ -15,6 +15,7 @@ export const sampleBrand: Brand = {
   name: "Signalboard",
   website: "https://signalboard.example",
   topic: "AI project management for product teams",
+  categoryKeyword: "AI project management",
   positioning:
     "Signalboard helps product teams turn AI-search prompts into a prioritized content and visibility roadmap.",
   competitors: ["Notion AI", "Asana Intelligence", "Monday.com AI", "ClickUp Brain"],

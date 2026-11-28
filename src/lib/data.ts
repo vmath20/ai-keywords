@@ -83,6 +83,7 @@ export async function getDashboardSummary() {
     brandCitations: cited,
     opportunityCount: session.opportunities.length,
     sources: session.sources,
+    notes: session.notes ?? [],
     updatedAt: session.updatedAt,
   };
 }

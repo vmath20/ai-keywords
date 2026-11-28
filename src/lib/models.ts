@@ -16,6 +16,8 @@ export interface Brand {
   name: string;
   website: string;
   topic: string;
+  /** Short phrase used to look up AI Overview questions. */
+  categoryKeyword?: string;
   positioning: string;
   competitors: string[];
   createdAt: string;
@@ -24,6 +26,8 @@ export interface Brand {
 export interface Prompt {
   id: string;
   text: string;
+  /** Short keyword sent to AI search volume. Falls back to the prompt text. */
+  keyword?: string;
   demand: number;
   trend: TrendDirection;
   trendDelta: number;
@@ -143,6 +147,8 @@ export interface WebsiteIntake {
   useCases: string[];
   positioning: string;
   competitorsHint: string[];
+  /** 2–6 word category used for AI Overview lookup. */
+  categoryKeyword?: string;
   source: "firecrawl" | "mock";
   extractedAt: string;
 }
@@ -162,4 +168,6 @@ export interface ResearchSession {
   seed: ResearchSeed;
   intake?: WebsiteIntake | null;
   sources: PipelineSources;
+  /** Provider notes from the last run. Empty when nothing failed or was skipped. */
+  notes?: string[];
 }
