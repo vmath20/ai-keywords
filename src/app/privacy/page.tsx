@@ -4,7 +4,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy">
       <p>
-        AI Keywords uses Google sign-in so you can save a company and the
+        Keyword Ninja uses Google sign-in so you can save a company and the
         questions you want watched. Google gives us your name, email address,
         and profile picture. We store those with the website you submit, the
         company profile you edit, and the questions you keep.

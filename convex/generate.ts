@@ -80,7 +80,7 @@ async function ask(system: string, user: string) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${key}`,
         "HTTP-Referer": "https://ai-keywords-mu.vercel.app",
-        "X-Title": "AI Keywords",
+        "X-Title": "Keyword Ninja",
       },
       body: JSON.stringify({
         model: process.env.OPENROUTER_MODEL?.trim() || "openai/gpt-4o-mini",

@@ -1,32 +1,54 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConvexAuth } from "convex/react";
+import { ProductPreview, Studio } from "@/components/studio/chrome";
 import { PENDING_SITE_KEY, siteOrigin } from "@/lib/pending-site";
 
-export function WebsiteForm({ ready }: { ready: boolean }) {
-  if (!ready) {
-    return (
-      <p className="prompt-status">
-        Convex is not connected yet. Add NEXT_PUBLIC_CONVEX_URL, then restart the app.
-      </p>
-    );
-  }
-  return <LiveWebsiteForm />;
+export function HomeScreen({ ready }: { ready: boolean }) {
+  const [domain, setDomain] = useState("");
+  const logo = domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64` : null;
+  return (
+    <Studio
+      step={0}
+      preview={
+        <ProductPreview
+          name={domain || "Your company"}
+          domain={domain}
+          logoUrl={logo}
+          variant="overview"
+        />
+      }
+    >
+      <h1>What site should Keyword Ninja track?</h1>
+      {ready ? (
+        <WebsiteForm onDomain={setDomain} />
+      ) : (
+        <p className="studio-copy">Convex is not connected yet. Add NEXT_PUBLIC_CONVEX_URL, then restart the app.</p>
+      )}
+    </Studio>
+  );
 }
 
-function LiveWebsiteForm() {
+function WebsiteForm({ onDomain }: { onDomain: (domain: string) => void }) {
   const router = useRouter();
   const { isAuthenticated } = useConvexAuth();
   const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
+  const domain = useMemo(() => {
+    try {
+      return siteOrigin(website).domain;
+    } catch {
+      return "";
+    }
+  }, [website]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     try {
-      const { origin } = siteOrigin(website);
-      sessionStorage.setItem(PENDING_SITE_KEY, origin);
+      const site = siteOrigin(website);
+      sessionStorage.setItem(PENDING_SITE_KEY, site.origin);
       setError("");
       router.push(isAuthenticated ? "/onboard" : "/login");
     } catch (caught) {
@@ -35,25 +57,36 @@ function LiveWebsiteForm() {
   }
 
   return (
-    <form className="prompt-hero" onSubmit={submit}>
-      <label className="sr-only" htmlFor="website">
+    <form onSubmit={submit}>
+      <label className="field-label" htmlFor="website">
         Website
       </label>
-      <input
-        id="website"
-        value={website}
-        onChange={(event) => setWebsite(event.target.value)}
-        type="text"
-        inputMode="url"
-        autoComplete="url"
-        required
-        placeholder="https://yoursite.com"
-        className="prompt-input"
-      />
-      <button type="submit" className="prompt-submit" disabled={!website.trim()}>
+      <label className="url-field">
+        {domain ? (
+          <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`} alt="" width={16} height={16} />
+        ) : null}
+        <input
+          id="website"
+          value={website}
+          onChange={(event) => {
+            setWebsite(event.target.value);
+            try {
+              onDomain(siteOrigin(event.target.value).domain);
+            } catch {
+              onDomain("");
+            }
+          }}
+          type="text"
+          inputMode="url"
+          autoComplete="url"
+          required
+          placeholder="https://yoursite.com"
+        />
+      </label>
+      {error ? <p className="prompt-error">{error}</p> : null}
+      <button type="submit" className="jam-next block" disabled={!website.trim()}>
         Continue
       </button>
-      {error ? <p className="prompt-error">{error}</p> : null}
     </form>
   );
 }

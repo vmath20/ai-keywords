@@ -13,7 +13,7 @@ export default function OnboardingPage() {
           href="/"
           className="text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
         >
-          AI Keywords
+          Keyword Ninja
         </Link>
         <div className="mt-10">
           <h1 className="font-heading text-4xl text-foreground md:text-5xl">

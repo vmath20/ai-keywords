@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction, useMutation, useQuery, useConvexAuth } from "convex/react";
@@ -8,9 +8,11 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { api } from "../../../convex/_generated/api";
 import { PENDING_SITE_KEY, errorText, siteOrigin } from "@/lib/pending-site";
+import { ProductPreview, Studio } from "@/components/studio/chrome";
 import { PromptBoard } from "./prompt-board";
+import { cleanDomain, useBrandLogos } from "./use-logos";
 
-type Step = "describe" | "market" | "prompts";
+type Step = "referral" | "describe" | "market" | "prompts";
 
 const locales = [
   "United States, English",
@@ -25,11 +27,30 @@ const locales = [
   "Japan, Japanese",
 ];
 
-const steps: { id: Step; label: string }[] = [
-  { id: "describe", label: "Company" },
-  { id: "market", label: "Market" },
-  { id: "prompts", label: "Questions" },
+const sources = [
+  "AI search",
+  "Google search",
+  "LinkedIn",
+  "X",
+  "A friend or colleague",
+  "Newsletter or podcast",
+  "Other",
 ];
+
+const dotFor: Record<Step, number> = {
+  referral: 1,
+  describe: 2,
+  market: 3,
+  prompts: 4,
+};
+
+function BackIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export function Wizard() {
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -69,178 +90,201 @@ export function Wizard() {
         sessionStorage.removeItem("ai-keywords-read-lock");
         setError(errorText(caught));
       })
-      .finally(() => {
-        setReading(false);
-      });
+      .finally(() => setReading(false));
   }, [activeDomain, attempt, projects, readWebsite]);
 
-  const project =
-    projects?.find((item) => item.domain === activeDomain) ?? projects?.[0] ?? null;
+  const project = projects?.find((item) => item.domain === activeDomain) ?? projects?.[0] ?? null;
 
   useEffect(() => {
     if (!project || step) return;
     setStep(project.step === "ready" ? "prompts" : project.step);
   }, [project, step]);
 
+  const promptRows = useQuery(api.prompts.list, project ? { projectId: project._id } : "skip");
+  const logoMap = useBrandLogos([
+    project?.domain,
+    ...(project?.competitors.map((item) => item.domain) ?? []),
+  ]);
+  const companyLogo = (project && logoMap[project.domain]) || project?.logoUrl || null;
+
+  if (!isAuthenticated) {
+    return (
+      <Studio step={1} preview={<ProductPreview name="Keyword Ninja" variant="overview" />}>
+        <p className="studio-copy">
+          {isLoading ? "Signing you in…" : <Link href="/login">Sign in to continue.</Link>}
+        </p>
+      </Studio>
+    );
+  }
+
+  const current = step ?? "referral";
   return (
-    <>
-      <header className="home-bar">
-        <Link href="/" className="wordmark">
-          <span>AI</span>
-          AI Keywords
-        </Link>
-        <button type="button" className="home-link" onClick={() => void signOut()}>
-          Sign out
-        </button>
-      </header>
-      <div className="flow-body">
-        {!isAuthenticated ? (
-          <p className="flow-note">
-            {isLoading ? (
-              "Signing you in…"
-            ) : (
-              <>
-                Sign in to continue. <Link href="/login">Sign in</Link>
-              </>
-            )}
-          </p>
-        ) : (
-        <>
-        <ol className="steps">
-          {steps.map((item, index) => (
-            <li key={item.id} data-on={step === item.id ? "true" : "false"}>
-              <span>{index + 1}</span>
-              {item.label}
-            </li>
-          ))}
-        </ol>
-        {reading ? <p className="flow-note">Reading the homepage, about, pricing, and product pages…</p> : null}
-        {error ? (
-          <p className="prompt-error">
-            {error}{" "}
-            <button type="button" className="text-button" onClick={() => setAttempt((value) => value + 1)}>
-              Try again
-            </button>
-          </p>
-        ) : null}
-        {projects === undefined ? <p className="flow-note">Loading your project…</p> : null}
-        {projects && !project && !reading ? (
-          <WebsiteCapture
-            onStart={(origin, domain) => {
-              sessionStorage.setItem(PENDING_SITE_KEY, origin);
-              setActiveDomain(domain);
-              setStep(null);
-            }}
-          />
-        ) : null}
-        {project && step === "describe" ? (
-          <DescribeStep key={project._id} projectId={project._id} onContinue={() => setStep("market")} />
-        ) : null}
-        {project && step === "market" ? (
-          <MarketStep
-            key={project._id}
-            projectId={project._id}
-            onBack={() => setStep("describe")}
-            onContinue={() => setStep("prompts")}
-          />
-        ) : null}
-        {project && step === "prompts" ? (
-          <>
-            <PromptBoard
-              projectId={project._id}
-              notes={project.notes}
-              heading="Which questions should we watch?"
-              lede={`These are questions buyers ask AI assistants when they are looking for something like ${project.name}. Edit, drop, or add any of them, and check the ones to monitor.`}
-              footer={
-                <div className="nav-row">
-                  <button type="button" className="btn-back" onClick={() => setStep("market")}>
-                    Back
-                  </button>
-                  <Link
-                    href="/prompts"
-                    className="btn-next"
-                    onClick={() => void markReady({ projectId: project._id })}
-                  >
-                    Continue
-                  </Link>
-                </div>
-              }
-            />
-          </>
-        ) : null}
-        </>
-        )}
-      </div>
-    </>
+    <Studio
+      step={dotFor[current]}
+      onSignOut={() => void signOut()}
+      preview={
+        <ProductPreview
+          name={project?.name || activeDomain || "Your company"}
+          domain={project?.domain || activeDomain}
+          logoUrl={companyLogo}
+          variant={current === "prompts" ? "topics" : current === "market" ? "market" : "overview"}
+          topics={[
+            ...new Set([
+              ...(project?.customTopics ?? []),
+              ...(promptRows ?? []).map((row) => row.category),
+            ]),
+          ]}
+          competitors={(project?.competitors ?? []).map((item) => ({
+            name: item.name,
+            logoUrl: logoMap[cleanDomain(item.domain)] ?? null,
+          }))}
+        />
+      }
+    >
+      {reading ? <p className="studio-copy">Reading the homepage, about, pricing, and product pages…</p> : null}
+      {error ? (
+        <p className="prompt-error">
+          {error}{" "}
+          <button type="button" className="text-link" onClick={() => setAttempt((value) => value + 1)}>
+            Try again
+          </button>
+        </p>
+      ) : null}
+      {projects === undefined ? <p className="studio-copy">Loading your project…</p> : null}
+      {projects && !project && !reading ? (
+        <WebsiteCapture
+          onStart={(origin, domain) => {
+            sessionStorage.setItem(PENDING_SITE_KEY, origin);
+            setActiveDomain(domain);
+            setStep(null);
+          }}
+        />
+      ) : null}
+      {project && current === "referral" ? (
+        <ReferralStep projectId={project._id} onContinue={() => setStep("describe")} />
+      ) : null}
+      {project && current === "describe" ? (
+        <DescribeStep projectId={project._id} onBack={() => setStep("referral")} onContinue={() => setStep("market")} />
+      ) : null}
+      {project && current === "market" ? (
+        <MarketStep
+          projectId={project._id}
+          logos={logoMap}
+          onBack={() => setStep("describe")}
+          onContinue={() => setStep("prompts")}
+        />
+      ) : null}
+      {project && current === "prompts" ? (
+        <PromptBoard
+          projectId={project._id}
+          notes={project.notes}
+          extraTopics={project.customTopics ?? []}
+          heading="Which questions should Keyword Ninja watch?"
+          lede={`These are the questions buyers ask AI assistants when looking for something like ${project.name}. Edit, add or remove any.`}
+          footer={
+            <div className="studio-nav">
+              <button type="button" className="back-link" onClick={() => setStep("market")}>
+                <BackIcon /> Back
+              </button>
+              <Link href="/prompts" className="jam-next" onClick={() => void markReady({ projectId: project._id })}>
+                Continue
+              </Link>
+            </div>
+          }
+        />
+      ) : null}
+    </Studio>
   );
 }
 
-function WebsiteCapture({
-  onStart,
-}: {
-  onStart: (origin: string, domain: string) => void;
-}) {
+function WebsiteCapture({ onStart }: { onStart: (origin: string, domain: string) => void }) {
   const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
   return (
     <form
-      className="stack sheet"
       onSubmit={(event) => {
         event.preventDefault();
         try {
           const site = siteOrigin(website);
-          setError("");
           onStart(site.origin, site.domain);
         } catch (caught) {
           setError(errorText(caught));
         }
       }}
     >
-      <h1>Which website should we read?</h1>
-      <Field label="Website">
-        <input value={website} onChange={(event) => setWebsite(event.target.value)} />
-      </Field>
+      <h1>What site should Keyword Ninja track?</h1>
+      <label className="field-label" htmlFor="site">
+        Website
+      </label>
+      <input id="site" className="jam-input" value={website} onChange={(event) => setWebsite(event.target.value)} />
       {error ? <p className="prompt-error">{error}</p> : null}
-      <div className="nav-row">
-        <span />
-        <button className="btn-next" type="submit">
-          Continue
-        </button>
-      </div>
+      <button className="jam-next block" type="submit">
+        Continue
+      </button>
     </form>
   );
 }
 
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      {children}
-      {hint ? <small>{hint}</small> : null}
-    </label>
-  );
-}
+function ReferralStep({ projectId, onContinue }: { projectId: Id<"projects">; onContinue: () => void }) {
+  const save = useMutation(api.projects.saveReferral);
+  const [source, setSource] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-function lines(value: string) {
-  return value
-    .split("\n")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  async function finish(value?: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await save({ projectId, source: value });
+      onContinue();
+    } catch (caught) {
+      setError(errorText(caught));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <h1>Where did you hear about Keyword Ninja?</h1>
+      <p className="studio-copy">One quick question before we set up your dashboard.</p>
+      <div className="hear-grid">
+        {sources.map((item) => (
+          <button
+            key={item}
+            type="button"
+            className="hear-option"
+            data-on={source === item ? "true" : "false"}
+            onClick={() => setSource(item)}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      {error ? <p className="prompt-error">{error}</p> : null}
+      <div className="studio-nav">
+        <Link href="/" className="back-link">
+          <BackIcon /> Back
+        </Link>
+        <div className="nav-actions">
+          <button type="button" className="skip-link" disabled={busy} onClick={() => void finish()}>
+            Skip
+          </button>
+          <button type="button" className="jam-next" disabled={!source || busy} onClick={() => void finish(source)}>
+            Continue
+          </button>
+        </div>
+      </div>
+    </>
+  );
 }
 
 function DescribeStep({
   projectId,
+  onBack,
   onContinue,
 }: {
   projectId: Id<"projects">;
+  onBack: () => void;
   onContinue: () => void;
 }) {
   const project = useQuery(api.projects.get, { projectId });
@@ -248,10 +292,12 @@ function DescribeStep({
   const [locale, setLocale] = useState(locales[0]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     if (project?.locale) setLocale(project.locale);
   }, [project?.locale]);
-  if (!project) return <p className="flow-note">Loading the company profile…</p>;
+
+  if (!project) return <p className="studio-copy">Loading the company profile…</p>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -263,47 +309,36 @@ function DescribeStep({
         projectId,
         name: String(data.get("name") ?? ""),
         description: String(data.get("description") ?? ""),
-        features: lines(String(data.get("features") ?? "")),
-        valueProposition: String(data.get("value") ?? ""),
-        industry: String(data.get("industry") ?? ""),
-        keywords: lines(String(data.get("keywords") ?? "")),
+        features: project?.features ?? [],
+        valueProposition: project?.valueProposition ?? "",
+        industry: project?.industry ?? "",
+        keywords: project?.keywords ?? [],
         locale,
       });
       onContinue();
     } catch (caught) {
       setError(errorText(caught));
-    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form className="stack sheet" onSubmit={submit}>
-      <div>
-        <h1>How should we describe you?</h1>
-        <p className="lede">
-          Edit anything that is off. This is how the product will be described when questions are written.
-        </p>
-      </div>
-      <Field label="Company name">
-        <input name="name" defaultValue={project.name} />
-      </Field>
-      <Field label="What your company does">
-        <textarea name="description" defaultValue={project.description} rows={5} />
-      </Field>
-      <Field label="Product features" hint="One feature per line.">
-        <textarea name="features" defaultValue={project.features.join("\n")} rows={5} />
-      </Field>
-      <Field label="Value proposition">
-        <textarea name="value" defaultValue={project.valueProposition} rows={3} />
-      </Field>
-      <Field label="Industry">
-        <input name="industry" defaultValue={project.industry} />
-      </Field>
-      <Field label="Keywords buyers use" hint="One phrase per line.">
-        <textarea name="keywords" defaultValue={project.keywords.join("\n")} rows={4} />
-      </Field>
-      <Field label="Measured in">
+    <form onSubmit={submit}>
+      <h1>How should Keyword Ninja describe you?</h1>
+      <p className="studio-copy">Edit anything that is off. This is how Keyword Ninja will talk about your company.</p>
+      <label className="field-label" htmlFor="name">
+        Company name
+      </label>
+      <input id="name" className="jam-input" name="name" defaultValue={project.name} />
+      <label className="field-label" htmlFor="description">
+        What your company does
+      </label>
+      <textarea id="description" className="jam-area" name="description" defaultValue={project.description} rows={5} />
+      <p className="hint">
+        Keyword Ninja uses this to describe you to AI answers and to choose the prompts it tracks.
+      </p>
+      <label className="measure">
+        Measured in
         <select value={locale} onChange={(event) => setLocale(event.target.value)}>
           {locales.map((item) => (
             <option key={item} value={item}>
@@ -311,11 +346,13 @@ function DescribeStep({
             </option>
           ))}
         </select>
-      </Field>
+      </label>
       {error ? <p className="prompt-error">{error}</p> : null}
-      <div className="nav-row">
-        <span />
-        <button className="btn-next" type="submit" disabled={busy}>
+      <div className="studio-nav">
+        <button type="button" className="back-link" onClick={onBack}>
+          <BackIcon /> Back
+        </button>
+        <button className="jam-next" type="submit" disabled={busy}>
           {busy ? "Saving…" : "Continue"}
         </button>
       </div>
@@ -325,10 +362,12 @@ function DescribeStep({
 
 function MarketStep({
   projectId,
+  logos,
   onBack,
   onContinue,
 }: {
   projectId: Id<"projects">;
+  logos: Record<string, string | null>;
   onBack: () => void;
   onContinue: () => void;
 }) {
@@ -349,7 +388,7 @@ function MarketStep({
     setReady(true);
   }, [project, ready]);
 
-  if (!project || !ready) return <p className="flow-note">Loading competitors and audiences…</p>;
+  if (!project || !ready) return <p className="studio-copy">Loading competitors and audiences…</p>;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -361,107 +400,132 @@ function MarketStep({
       onContinue();
     } catch (caught) {
       setError(errorText(caught));
-    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form className="stack sheet" onSubmit={submit}>
-      <div>
-        <h1>Who buys from you, and who do you compete with?</h1>
-        <p className="lede">These names are used to write prompts and to rank you against the right brands.</p>
+    <form onSubmit={submit}>
+      <h1>Who buys from you, and who do you compete with?</h1>
+      <p className="studio-copy">Keyword Ninja uses these to write prompts and rank you against the right brands.</p>
+      <div className="section-head">
+        <h2>Competitors</h2>
+        <span>{competitors.filter((item) => item.name.trim()).length}</span>
       </div>
-      <div className="repeat">
-        <div className="repeat-head">
-          <h2>Competitors</h2>
-          <span>{competitors.filter((item) => item.name.trim()).length}/8</span>
+      {competitors.map((item, index) => (
+        <div className="competitor-row" key={`competitor-${index}`}>
+          <input
+            className="jam-input"
+            aria-label="Competitor name"
+            value={item.name}
+            onChange={(event) =>
+              setCompetitors((rows) => rows.map((row, i) => (i === index ? { ...row, name: event.target.value } : row)))
+            }
+          />
+          <label className="domain-field">
+            <Mark domain={item.domain} name={item.name} logos={logos} />
+            <input
+              aria-label="Competitor domain"
+              value={item.domain}
+              placeholder="domain.com"
+              onChange={(event) =>
+                setCompetitors((rows) =>
+                  rows.map((row, i) => (i === index ? { ...row, domain: event.target.value } : row)),
+                )
+              }
+            />
+          </label>
         </div>
-        {competitors.map((item, index) => (
-          <div className="pair" key={`competitor-${index}`}>
-            <Field label="Name">
-              <input
-                value={item.name}
-                onChange={(event) =>
-                  setCompetitors((rows) =>
-                    rows.map((row, i) => (i === index ? { ...row, name: event.target.value } : row)),
-                  )
-                }
-              />
-            </Field>
-            <Field label="Domain">
-              <input
-                value={item.domain}
-                onChange={(event) =>
-                  setCompetitors((rows) =>
-                    rows.map((row, i) => (i === index ? { ...row, domain: event.target.value } : row)),
-                  )
-                }
-              />
-            </Field>
-          </div>
-        ))}
-        {competitors.length < 8 ? (
-          <button
-            type="button"
-            className="text-action"
-            onClick={() => setCompetitors((rows) => [...rows, { name: "", domain: "" }])}
-          >
-            Add competitor
-          </button>
-        ) : null}
-      </div>
-      <div className="repeat">
-        <div className="repeat-head">
-          <h2>Audiences</h2>
-          <span>{audiences.filter((item) => item.title.trim()).length}/5</span>
-        </div>
-        {audiences.map((item, index) => (
-          <div className="stack tight" key={`audience-${index}`}>
-            <Field label="Audience">
-              <input
-                value={item.title}
-                onChange={(event) =>
-                  setAudiences((rows) =>
-                    rows.map((row, i) => (i === index ? { ...row, title: event.target.value } : row)),
-                  )
-                }
-              />
-            </Field>
-            <Field label="What they need">
-              <textarea
-                rows={2}
-                value={item.description}
-                onChange={(event) =>
-                  setAudiences((rows) =>
-                    rows.map((row, i) => (i === index ? { ...row, description: event.target.value } : row)),
-                  )
-                }
-              />
-            </Field>
-          </div>
-        ))}
-        {audiences.length < 5 ? (
-          <button
-            type="button"
-            className="text-action"
-            onClick={() => setAudiences((rows) => [...rows, { title: "", description: "" }])}
-          >
-            Add audience
-          </button>
-        ) : null}
-      </div>
-      {error ? <p className="prompt-error">{error}</p> : null}
-      {busy ? <p className="flow-note">Saving the market, then writing questions in batches…</p> : null}
-      <div className="nav-row">
-        <button type="button" className="btn-back" onClick={onBack}>
-          Back
+      ))}
+      {competitors.length < 8 ? (
+        <button
+          type="button"
+          className="text-link"
+          style={{ marginTop: 10 }}
+          onClick={() => setCompetitors((rows) => [...rows, { name: "", domain: "" }])}
+        >
+          Add competitor
         </button>
-        <button className="btn-next" type="submit" disabled={busy}>
+      ) : null}
+      <div className="section-head">
+        <h2>Audiences</h2>
+        <span>{audiences.filter((item) => item.title.trim()).length}/5</span>
+      </div>
+      {audiences.map((item, index) => (
+        <div className="audience" key={`audience-${index}`}>
+          <input
+            className="audience-title"
+            aria-label="Audience"
+            value={item.title}
+            onChange={(event) =>
+              setAudiences((rows) => rows.map((row, i) => (i === index ? { ...row, title: event.target.value } : row)))
+            }
+          />
+          <textarea
+            className="audience-copy"
+            aria-label="What they need"
+            rows={2}
+            value={item.description}
+            onChange={(event) =>
+              setAudiences((rows) =>
+                rows.map((row, i) => (i === index ? { ...row, description: event.target.value } : row)),
+              )
+            }
+          />
+          <button
+            type="button"
+            className="trash"
+            aria-label="Remove audience"
+            style={{ position: "absolute", top: 0, right: 0 }}
+            onClick={() => setAudiences((rows) => rows.filter((_, i) => i !== index))}
+          >
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 4.5h10M6.5 4.5V3.2h3V4.5M4.5 4.5l.5 8.2h6l.5-8.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+      ))}
+      {audiences.length < 5 ? (
+        <button
+          type="button"
+          className="text-link"
+          style={{ marginTop: 12 }}
+          onClick={() => setAudiences((rows) => [...rows, { title: "", description: "" }])}
+        >
+          Add audience
+        </button>
+      ) : null}
+      {error ? <p className="prompt-error">{error}</p> : null}
+      {busy ? <p className="hint">Saving the market, then writing questions…</p> : null}
+      <div className="studio-nav">
+        <button type="button" className="back-link" onClick={onBack}>
+          <BackIcon /> Back
+        </button>
+        <button className="jam-next" type="submit" disabled={busy}>
           {busy ? "Writing questions…" : "Continue"}
         </button>
       </div>
     </form>
+  );
+}
+
+function Mark({
+  domain,
+  name,
+  logos,
+}: {
+  domain: string;
+  name: string;
+  logos: Record<string, string | null>;
+}) {
+  const clean = cleanDomain(domain);
+  const logo = clean ? logos[clean] : null;
+  if (logo) return <img src={logo} alt="" width={16} height={16} style={{ borderRadius: 3 }} />;
+  if (!clean) return null;
+  return (
+    <span className="mark" style={{ width: 16, height: 16, fontSize: 9 }}>
+      {(name || clean).slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
@@ -470,45 +534,59 @@ export function PromptLibrary() {
   const router = useRouter();
   const [picked, setPicked] = useState<Id<"projects"> | null>(null);
   const project = projects?.find((item) => item._id === picked) ?? projects?.[0] ?? null;
+  const logoMap = useBrandLogos([project?.domain]);
 
-  if (projects === undefined) return <p className="flow-note">Loading questions…</p>;
+  if (projects === undefined) {
+    return (
+      <Studio step={4} preview={<ProductPreview name="Keyword Ninja" variant="topics" />}>
+        <p className="studio-copy">Loading questions…</p>
+      </Studio>
+    );
+  }
   if (!project) {
     return (
-      <div className="stack">
+      <Studio step={4} preview={<ProductPreview name="Keyword Ninja" variant="overview" />}>
         <h1>No project yet</h1>
-        <p className="lede">Start with a website and we will draft the questions.</p>
-        <div className="nav-row">
-          <span />
-          <button type="button" className="btn-next" onClick={() => router.push("/")}>
-            Add a website
-          </button>
-        </div>
-      </div>
+        <p className="studio-copy">Start with a website and we will draft the questions.</p>
+        <button type="button" className="jam-next" style={{ marginTop: 20 }} onClick={() => router.push("/")}>
+          Add a website
+        </button>
+      </Studio>
     );
   }
 
   return (
-    <div className="stack">
+    <Studio
+      step={4}
+      preview={
+        <ProductPreview
+          name={project.name}
+          domain={project.domain}
+          logoUrl={logoMap[project.domain] || project.logoUrl}
+          variant="topics"
+          topics={project.customTopics ?? []}
+        />
+      }
+    >
       {projects.length > 1 ? (
-        <Field label="Project">
-          <select
-            value={project._id}
-            onChange={(event) => setPicked(event.target.value as Id<"projects">)}
-          >
+        <label className="measure">
+          Project
+          <select value={project._id} onChange={(event) => setPicked(event.target.value as Id<"projects">)}>
             {projects.map((item) => (
               <option key={item._id} value={item._id}>
                 {item.name || item.domain}
               </option>
             ))}
           </select>
-        </Field>
+        </label>
       ) : null}
       <PromptBoard
         projectId={project._id}
         notes={project.notes}
+        extraTopics={project.customTopics ?? []}
         heading={`Questions for ${project.name}`}
         lede={project.domain}
       />
-    </div>
+    </Studio>
   );
 }

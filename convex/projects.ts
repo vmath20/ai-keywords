@@ -39,6 +39,47 @@ export const get = query({
   },
 });
 
+export const saveReferral = mutation({
+  args: { projectId: v.id("projects"), source: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    await requireProject(ctx, args.projectId, userId);
+    await ctx.db.patch(args.projectId, {
+      referral: args.source?.replace(/\s+/g, " ").trim() || "skipped",
+      step: "describe",
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+export const addTopic = mutation({
+  args: { projectId: v.id("projects"), name: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const project = await requireProject(ctx, args.projectId, userId);
+    const name = args.name.replace(/\s+/g, " ").trim();
+    if (name.length < 2) throw new Error("Name the topic.");
+    const topics = project.customTopics ?? [];
+    if (topics.some((item) => item.toLowerCase() === name.toLowerCase())) return;
+    await ctx.db.patch(args.projectId, {
+      customTopics: [...topics, name].slice(0, 24),
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+export const removeTopic = mutation({
+  args: { projectId: v.id("projects"), name: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const project = await requireProject(ctx, args.projectId, userId);
+    await ctx.db.patch(args.projectId, {
+      customTopics: (project.customTopics ?? []).filter((item) => item !== args.name),
+      updatedAt: Date.now(),
+    });
+  },
+});
+
 export const saveDescribe = mutation({
   args: {
     projectId: v.id("projects"),
@@ -148,17 +189,19 @@ export const upsertIntake = internalMutation({
       competitors: args.competitors.slice(0, 8),
       logoUrl: args.logoUrl,
       notes: args.notes.slice(0, 8),
-      step: "describe" as const,
       locale: existing?.locale || "United States, English",
       updatedAt: Date.now(),
     };
     if (existing) {
-      await ctx.db.patch(existing._id, fields);
+      const step =
+        !existing.referral && existing.step === "describe" ? ("referral" as const) : existing.step;
+      await ctx.db.patch(existing._id, { ...fields, step });
       return existing._id;
     }
     return await ctx.db.insert("projects", {
       userId: args.userId,
       domain: args.domain,
+      step: "referral",
       ...fields,
     });
   },

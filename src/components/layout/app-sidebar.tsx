@@ -19,7 +19,7 @@ export function AppSidebar() {
     <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center px-4">
         <Link href="/" className="text-base font-medium">
-          AI Keywords
+          Keyword Ninja
         </Link>
       </div>
       <nav className="flex flex-1 flex-col gap-1 px-3">

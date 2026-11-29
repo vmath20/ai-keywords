@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as generate from "../generate.js";
 import type * as guard from "../guard.js";
 import type * as intake from "../intake.js";
+import type * as logos from "../logos.js";
 import type * as projects from "../projects.js";
 import type * as prompts from "../prompts.js";
 import type * as taxonomy from "../taxonomy.js";
@@ -29,6 +30,7 @@ declare const fullApi: ApiFromModules<{
   generate: typeof generate;
   guard: typeof guard;
   intake: typeof intake;
+  logos: typeof logos;
   projects: typeof projects;
   prompts: typeof prompts;
   taxonomy: typeof taxonomy;

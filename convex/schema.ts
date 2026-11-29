@@ -34,12 +34,21 @@ export default defineSchema({
     ),
     logoUrl: v.optional(v.string()),
     locale: v.string(),
+    referral: v.optional(v.string()),
+    customTopics: v.optional(v.array(v.string())),
     step,
     notes: v.array(v.string()),
     updatedAt: v.number(),
   })
     .index("by_user", ["userId"])
     .index("by_user_domain", ["userId", "domain"]),
+
+  brandLogos: defineTable({
+    domain: v.string(),
+    logoUrl: v.optional(v.string()),
+    name: v.optional(v.string()),
+    updatedAt: v.number(),
+  }).index("by_domain", ["domain"]),
 
   prompts: defineTable({
     projectId: v.id("projects"),

@@ -4,7 +4,7 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms">
       <p>
-        AI Keywords drafts a company profile and buyer questions from a website
+        Keyword Ninja drafts a company profile and buyer questions from a website
         you submit. You need the right to ask us to read that site. The drafts
         are a starting point for you to edit. They are not legal, financial, or
         marketing advice.

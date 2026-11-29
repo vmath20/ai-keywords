@@ -1,11 +1,11 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useConvexAuth } from "convex/react";
 import { useSignInWithGoogle, useOauth } from "@convex-dev/auth/methods/google/react";
 import { api } from "../../../convex/_generated/api";
+import { ProductPreview, Studio } from "@/components/studio/chrome";
 
 export default function LoginPage() {
   if (!process.env.NEXT_PUBLIC_CONVEX_URL) {
@@ -16,19 +16,9 @@ export default function LoginPage() {
     );
   }
   return (
-    <main className="home">
-      <div className="home-frame auth-frame">
-        <header className="home-bar">
-          <Link href="/" className="wordmark">
-            <span>AI</span>
-            AI Keywords
-          </Link>
-        </header>
-        <Suspense fallback={<p className="flow-note">Loading sign-in…</p>}>
-          <LoginForm />
-        </Suspense>
-      </div>
-    </main>
+    <Suspense fallback={<p className="studio-copy">Loading sign-in…</p>}>
+      <LoginForm />
+    </Suspense>
   );
 }
 
@@ -61,9 +51,9 @@ function LoginForm() {
   }, [destination, isAuthenticated, isLoading, next]);
 
   return (
-    <section className="auth-panel">
+    <Studio step={0} preview={<ProductPreview name="Keyword Ninja" variant="overview" />}>
       <h1>Sign in to save this website.</h1>
-      <p className="lede">
+      <p className="studio-copy">
         Google is used only to keep the company profile and the questions on your account.
       </p>
       {flowError ? (
@@ -92,7 +82,7 @@ function LoginForm() {
         <GoogleMark />
         {busy ? "Opening Google…" : "Sign in with Google"}
       </button>
-    </section>
+    </Studio>
   );
 }
 

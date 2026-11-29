@@ -9,6 +9,7 @@ export const intent = v.union(
 );
 
 export const step = v.union(
+  v.literal("referral"),
   v.literal("describe"),
   v.literal("market"),
   v.literal("prompts"),

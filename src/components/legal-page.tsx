@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Wordmark } from "@/components/studio/chrome";
 
 export function LegalPage({
   title,
@@ -8,19 +9,14 @@ export function LegalPage({
   children: React.ReactNode;
 }) {
   return (
-    <main className="home">
-      <header className="home-bar">
-        <Link href="/" className="wordmark">
-          <span>AI</span>
-          AI Keywords
-        </Link>
-        <Link href="/" className="home-link">
-          Home
-        </Link>
-      </header>
-      <article className="legal">
+    <main className="legal-screen">
+      <Wordmark />
+      <article>
         <h1>{title}</h1>
         {children}
+        <p>
+          <Link href="/">Back</Link>
+        </p>
       </article>
     </main>
   );

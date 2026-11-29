@@ -178,7 +178,7 @@ async function extractProfile(input: {
     {
       Authorization: `Bearer ${key}`,
       "HTTP-Referer": "https://ai-keywords-mu.vercel.app",
-      "X-Title": "AI Keywords",
+      "X-Title": "Keyword Ninja",
     },
     30_000,
   );
@@ -234,6 +234,13 @@ export const readWebsite = action({
     const profile = await extractProfile({ domain, brand, pages });
     if (profile.description.length < 20) {
       throw new Error("The pages did not produce a usable company description.");
+    }
+    if (brand?.logoUrl) {
+      await ctx.runMutation(internal.logos.save, {
+        domain,
+        logoUrl: brand.logoUrl,
+        name: brand.name,
+      });
     }
     const projectId = await ctx.runMutation(internal.projects.upsertIntake, {
       userId,
