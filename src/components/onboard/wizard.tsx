@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery, useConvexAuth } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { api } from "../../../convex/_generated/api";
@@ -36,7 +36,8 @@ const steps: { id: Step; label: string }[] = [
 ];
 
 export function Wizard() {
-  const projects = useQuery(api.projects.listMine);
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const projects = useQuery(api.projects.listMine, isAuthenticated ? {} : "skip");
   const readWebsite = useAction(api.intake.readWebsite);
   const { signOut } = useAuthActions();
   const [step, setStep] = useState<Step | null>(null);
@@ -96,6 +97,18 @@ export function Wizard() {
         </button>
       </header>
       <div className="flow-body">
+        {!isAuthenticated ? (
+          <p className="flow-note">
+            {isLoading ? (
+              "Signing you in…"
+            ) : (
+              <>
+                Sign in to continue. <Link href="/login">Sign in</Link>
+              </>
+            )}
+          </p>
+        ) : (
+        <>
         <ol className="steps">
           {steps.map((item, index) => (
             <li key={item.id} data-on={step === item.id ? "true" : "false"}>
@@ -152,6 +165,8 @@ export function Wizard() {
             </div>
           </>
         ) : null}
+        </>
+        )}
       </div>
     </>
   );

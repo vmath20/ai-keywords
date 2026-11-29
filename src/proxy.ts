@@ -6,6 +6,10 @@ export async function proxy(request: NextRequest) {
   if (!auth) return NextResponse.next();
   return auth.convexAuthNextjsProxy(async (incoming, ctx) => {
     const path = incoming.nextUrl.pathname;
+    const params = incoming.nextUrl.searchParams;
+    // The OAuth return carries the one-time code. Let the page redeem it
+    // before treating the visitor as signed out.
+    if (params.has("convexAuthCode") || params.has("convexAuthError")) return;
     const guarded = path.startsWith("/onboard") || path.startsWith("/prompts");
     if (guarded && !(await ctx.isAuthenticated())) {
       const next = `${path}${incoming.nextUrl.search}`;
