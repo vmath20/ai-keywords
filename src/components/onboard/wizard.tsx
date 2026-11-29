@@ -1,16 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction, useMutation, useQuery, useConvexAuth } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { api } from "../../../convex/_generated/api";
-import { Button } from "@/components/arc/button/button";
-import { Input } from "@/components/arc/input/input";
-import { Select } from "@/components/arc/select/select";
-import { Textarea } from "@/components/arc/textarea/textarea";
 import { PENDING_SITE_KEY, errorText, siteOrigin } from "@/lib/pending-site";
 import { PromptBoard } from "./prompt-board";
 
@@ -39,6 +35,7 @@ export function Wizard() {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const projects = useQuery(api.projects.listMine, isAuthenticated ? {} : "skip");
   const readWebsite = useAction(api.intake.readWebsite);
+  const markReady = useMutation(api.projects.markReady);
   const { signOut } = useAuthActions();
   const [step, setStep] = useState<Step | null>(null);
   const [reading, setReading] = useState(false);
@@ -149,20 +146,26 @@ export function Wizard() {
         ) : null}
         {project && step === "prompts" ? (
           <>
-            <h1>Which questions should we watch?</h1>
-            <p className="lede">
-              These are questions buyers ask AI assistants when they are looking for something like{" "}
-              {project.name}. Edit, drop, or add any of them, and check the ones to monitor.
-            </p>
-            <PromptBoard projectId={project._id} notes={project.notes} />
-            <div className="flow-nav">
-              <Button variant="ghost" onClick={() => setStep("market")}>
-                Back
-              </Button>
-              <Link href="/prompts" className="prompt-submit link-button">
-                Save questions
-              </Link>
-            </div>
+            <PromptBoard
+              projectId={project._id}
+              notes={project.notes}
+              heading="Which questions should we watch?"
+              lede={`These are questions buyers ask AI assistants when they are looking for something like ${project.name}. Edit, drop, or add any of them, and check the ones to monitor.`}
+              footer={
+                <div className="nav-row">
+                  <button type="button" className="btn-back" onClick={() => setStep("market")}>
+                    Back
+                  </button>
+                  <Link
+                    href="/prompts"
+                    className="btn-next"
+                    onClick={() => void markReady({ projectId: project._id })}
+                  >
+                    Continue
+                  </Link>
+                </div>
+              }
+            />
           </>
         ) : null}
         </>
@@ -181,7 +184,7 @@ function WebsiteCapture({
   const [error, setError] = useState("");
   return (
     <form
-      className="stack"
+      className="stack sheet"
       onSubmit={(event) => {
         event.preventDefault();
         try {
@@ -194,10 +197,35 @@ function WebsiteCapture({
       }}
     >
       <h1>Which website should we read?</h1>
-      <Input label="Website" value={website} onChange={(event) => setWebsite(event.target.value)} />
+      <Field label="Website">
+        <input value={website} onChange={(event) => setWebsite(event.target.value)} />
+      </Field>
       {error ? <p className="prompt-error">{error}</p> : null}
-      <Button type="submit">Continue</Button>
+      <div className="nav-row">
+        <span />
+        <button className="btn-next" type="submit">
+          Continue
+        </button>
+      </div>
     </form>
+  );
+}
+
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+      {hint ? <small>{hint}</small> : null}
+    </label>
   );
 }
 
@@ -250,38 +278,46 @@ function DescribeStep({
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
-      <h1>How should we describe you?</h1>
-      <p className="lede">Edit anything that is off. This is how the product will be described when questions are written.</p>
-      <Input label="Company name" name="name" defaultValue={project.name} />
-      <Textarea label="What your company does" name="description" defaultValue={project.description} rows={5} />
-      <Textarea
-        label="Product features"
-        name="features"
-        description="One feature per line."
-        defaultValue={project.features.join("\n")}
-        rows={5}
-      />
-      <Textarea label="Value proposition" name="value" defaultValue={project.valueProposition} rows={3} />
-      <Input label="Industry" name="industry" defaultValue={project.industry} />
-      <Textarea
-        label="Keywords buyers use"
-        name="keywords"
-        description="One phrase per line."
-        defaultValue={project.keywords.join("\n")}
-        rows={4}
-      />
-      <Select
-        label="Measured in"
-        value={locale}
-        onValueChange={setLocale}
-        options={locales.map((item) => ({ value: item, label: item }))}
-      />
+    <form className="stack sheet" onSubmit={submit}>
+      <div>
+        <h1>How should we describe you?</h1>
+        <p className="lede">
+          Edit anything that is off. This is how the product will be described when questions are written.
+        </p>
+      </div>
+      <Field label="Company name">
+        <input name="name" defaultValue={project.name} />
+      </Field>
+      <Field label="What your company does">
+        <textarea name="description" defaultValue={project.description} rows={5} />
+      </Field>
+      <Field label="Product features" hint="One feature per line.">
+        <textarea name="features" defaultValue={project.features.join("\n")} rows={5} />
+      </Field>
+      <Field label="Value proposition">
+        <textarea name="value" defaultValue={project.valueProposition} rows={3} />
+      </Field>
+      <Field label="Industry">
+        <input name="industry" defaultValue={project.industry} />
+      </Field>
+      <Field label="Keywords buyers use" hint="One phrase per line.">
+        <textarea name="keywords" defaultValue={project.keywords.join("\n")} rows={4} />
+      </Field>
+      <Field label="Measured in">
+        <select value={locale} onChange={(event) => setLocale(event.target.value)}>
+          {locales.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      </Field>
       {error ? <p className="prompt-error">{error}</p> : null}
-      <div className="flow-nav">
-        <Button type="submit" loading={busy} style={{ background: "#2f6fed", color: "white", borderColor: "#2f6fed" }}>
-          Continue
-        </Button>
+      <div className="nav-row">
+        <span />
+        <button className="btn-next" type="submit" disabled={busy}>
+          {busy ? "Saving…" : "Continue"}
+        </button>
       </div>
     </form>
   );
@@ -331,9 +367,11 @@ function MarketStep({
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
-      <h1>Who buys from you, and who do you compete with?</h1>
-      <p className="lede">These names are used to write prompts and to rank you against the right brands.</p>
+    <form className="stack sheet" onSubmit={submit}>
+      <div>
+        <h1>Who buys from you, and who do you compete with?</h1>
+        <p className="lede">These names are used to write prompts and to rank you against the right brands.</p>
+      </div>
       <div className="repeat">
         <div className="repeat-head">
           <h2>Competitors</h2>
@@ -341,32 +379,36 @@ function MarketStep({
         </div>
         {competitors.map((item, index) => (
           <div className="pair" key={`competitor-${index}`}>
-            <Input
-              label="Name"
-              value={item.name}
-              onChange={(event) =>
-                setCompetitors((rows) => rows.map((row, i) => (i === index ? { ...row, name: event.target.value } : row)))
-              }
-            />
-            <Input
-              label="Domain"
-              value={item.domain}
-              onChange={(event) =>
-                setCompetitors((rows) =>
-                  rows.map((row, i) => (i === index ? { ...row, domain: event.target.value } : row)),
-                )
-              }
-            />
+            <Field label="Name">
+              <input
+                value={item.name}
+                onChange={(event) =>
+                  setCompetitors((rows) =>
+                    rows.map((row, i) => (i === index ? { ...row, name: event.target.value } : row)),
+                  )
+                }
+              />
+            </Field>
+            <Field label="Domain">
+              <input
+                value={item.domain}
+                onChange={(event) =>
+                  setCompetitors((rows) =>
+                    rows.map((row, i) => (i === index ? { ...row, domain: event.target.value } : row)),
+                  )
+                }
+              />
+            </Field>
           </div>
         ))}
         {competitors.length < 8 ? (
-          <Button
+          <button
             type="button"
-            variant="ghost"
+            className="text-action"
             onClick={() => setCompetitors((rows) => [...rows, { name: "", domain: "" }])}
           >
             Add competitor
-          </Button>
+          </button>
         ) : null}
       </div>
       <div className="repeat">
@@ -376,44 +418,48 @@ function MarketStep({
         </div>
         {audiences.map((item, index) => (
           <div className="stack tight" key={`audience-${index}`}>
-            <Input
-              label="Audience"
-              value={item.title}
-              onChange={(event) =>
-                setAudiences((rows) => rows.map((row, i) => (i === index ? { ...row, title: event.target.value } : row)))
-              }
-            />
-            <Textarea
-              label="What they need"
-              value={item.description}
-              rows={2}
-              onChange={(event) =>
-                setAudiences((rows) =>
-                  rows.map((row, i) => (i === index ? { ...row, description: event.target.value } : row)),
-                )
-              }
-            />
+            <Field label="Audience">
+              <input
+                value={item.title}
+                onChange={(event) =>
+                  setAudiences((rows) =>
+                    rows.map((row, i) => (i === index ? { ...row, title: event.target.value } : row)),
+                  )
+                }
+              />
+            </Field>
+            <Field label="What they need">
+              <textarea
+                rows={2}
+                value={item.description}
+                onChange={(event) =>
+                  setAudiences((rows) =>
+                    rows.map((row, i) => (i === index ? { ...row, description: event.target.value } : row)),
+                  )
+                }
+              />
+            </Field>
           </div>
         ))}
         {audiences.length < 5 ? (
-          <Button
+          <button
             type="button"
-            variant="ghost"
+            className="text-action"
             onClick={() => setAudiences((rows) => [...rows, { title: "", description: "" }])}
           >
             Add audience
-          </Button>
+          </button>
         ) : null}
       </div>
       {error ? <p className="prompt-error">{error}</p> : null}
       {busy ? <p className="flow-note">Saving the market, then writing questions in batches…</p> : null}
-      <div className="flow-nav">
-        <Button type="button" variant="ghost" onClick={onBack}>
+      <div className="nav-row">
+        <button type="button" className="btn-back" onClick={onBack}>
           Back
-        </Button>
-        <Button type="submit" loading={busy} style={{ background: "#2f6fed", color: "white", borderColor: "#2f6fed" }}>
-          Continue
-        </Button>
+        </button>
+        <button className="btn-next" type="submit" disabled={busy}>
+          {busy ? "Writing questions…" : "Continue"}
+        </button>
       </div>
     </form>
   );
@@ -431,24 +477,38 @@ export function PromptLibrary() {
       <div className="stack">
         <h1>No project yet</h1>
         <p className="lede">Start with a website and we will draft the questions.</p>
-        <Button onClick={() => router.push("/")}>Add a website</Button>
+        <div className="nav-row">
+          <span />
+          <button type="button" className="btn-next" onClick={() => router.push("/")}>
+            Add a website
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="stack">
-      <h1>Questions for {project.name}</h1>
-      <p className="lede">{project.domain}</p>
       {projects.length > 1 ? (
-        <Select
-          label="Project"
-          value={project._id}
-          options={projects.map((item) => ({ value: item._id, label: item.name || item.domain }))}
-          onValueChange={(value) => setPicked(value as Id<"projects">)}
-        />
+        <Field label="Project">
+          <select
+            value={project._id}
+            onChange={(event) => setPicked(event.target.value as Id<"projects">)}
+          >
+            {projects.map((item) => (
+              <option key={item._id} value={item._id}>
+                {item.name || item.domain}
+              </option>
+            ))}
+          </select>
+        </Field>
       ) : null}
-      <PromptBoard projectId={project._id} notes={project.notes} />
+      <PromptBoard
+        projectId={project._id}
+        notes={project.notes}
+        heading={`Questions for ${project.name}`}
+        lede={project.domain}
+      />
     </div>
   );
 }
