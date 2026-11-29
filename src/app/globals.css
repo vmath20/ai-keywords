@@ -219,6 +219,46 @@
   font-size: 14px;
 }
 
+.home-legal {
+  display: flex;
+  gap: 18px;
+  padding-bottom: 28px;
+}
+
+.legal {
+  width: min(680px, calc(100% - 32px));
+  margin: 0 auto;
+  padding-bottom: 80px;
+}
+
+.legal h1 {
+  margin: 8vh 0 18px;
+  font-size: clamp(36px, 5vw, 52px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.legal p,
+.legal li {
+  color: #c4c4cc;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.legal p + p,
+.legal ul {
+  margin-top: 14px;
+}
+
+.legal ul {
+  padding-left: 18px;
+}
+
+.legal a {
+  color: #f5f5f5;
+}
+
 .home-hero {
   padding: 8vh 0 10vh;
 }

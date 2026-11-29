@@ -27,6 +27,14 @@ export default function HomePage() {
         </p>
         <WebsiteForm ready={Boolean(process.env.NEXT_PUBLIC_CONVEX_URL)} />
       </section>
+      <footer className="home-legal">
+        <Link href="/privacy" className="home-link">
+          Privacy
+        </Link>
+        <Link href="/terms" className="home-link">
+          Terms
+        </Link>
+      </footer>
     </main>
   );
 }
