@@ -56,42 +56,74 @@
    Visual pass follows unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
    https://github.com/heydamir/unslop */
 :root {
-  --background: #fafafa;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717;
-  --primary-foreground: #fafafa;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #171717;
-  --muted: #f4f4f5;
-  --muted-foreground: #737373;
-  --accent: #f4f4f5;
-  --accent-foreground: #171717;
-  --destructive: #dc2626;
-  --border: color-mix(in srgb, #171717 8%, transparent);
-  --input: #f4f4f5;
-  --ring: #171717;
-  --chart-1: #8a5a12;
+  --background: #070708;
+  --foreground: #f4f4f5;
+  --card: #141416;
+  --card-foreground: #f4f4f5;
+  --popover: #141416;
+  --popover-foreground: #f4f4f5;
+  --primary: #f4f4f5;
+  --primary-foreground: #070708;
+  --secondary: #1c1c1f;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1c1c1f;
+  --muted-foreground: #a1a1aa;
+  --accent: #1c1c1f;
+  --accent-foreground: #f4f4f5;
+  --destructive: #ff5d5d;
+  --border: #2a2a2e;
+  --input: #121214;
+  --ring: #f4f4f5;
+  --chart-1: #2f6fed;
   --chart-2: #a3a3a3;
-  --chart-3: #dc2626;
-  --chart-4: #525252;
-  --chart-5: #16a34a;
+  --chart-3: #ff5d5d;
+  --chart-4: #f6d36b;
+  --chart-5: #5ee4a3;
   --radius: 0.75rem;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #171717;
-  --sidebar-primary: #8a5a12;
-  --sidebar-primary-foreground: #171717;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: color-mix(in srgb, #171717 8%, transparent);
-  --sidebar-ring: #171717;
-  --ink: #171717;
-  --mist: #fafafa;
-  --harbor: #8a5a12;
-  --signal: #8a5a12;
+  --sidebar: #070708;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #2f6fed;
+  --sidebar-primary-foreground: #fff;
+  --sidebar-accent: #1c1c1f;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: #2a2a2e;
+  --sidebar-ring: #f4f4f5;
+  --ink: #f4f4f5;
+  --mist: #070708;
+  --harbor: #2f6fed;
+  --signal: #2f6fed;
+  --surface: #121214;
+  --surface-muted: #1c1c1f;
+  --surface-raised: #1a1a1d;
+  --border-strong: #3a3a40;
+  --text-muted: #8d8d95;
+  --text-secondary: #c4c4cc;
+  --danger: #ff5d5d;
+  --focus-ring: rgba(47, 111, 237, 0.35);
+  --control-on: #2f6fed;
+  --control-glyph: #f4f4f5;
+  --radius-control: 10px;
+  --control-height-sm: 32px;
+  --control-height-md: 40px;
+  --control-height-lg: 48px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-field: 15px;
+  --leading-body: 1.45;
+  --tracking-body: -0.011em;
+  --duration-instant: 80ms;
+  --duration-fast: 140ms;
+  --duration-standard: 200ms;
+  --duration-spring: 280ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-resting: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-floating: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
 @layer base {
@@ -647,6 +679,192 @@
   border-radius: 10px;
   padding: 10px 14px;
   font-weight: 600;
+}
+
+.flow {
+  min-height: 100vh;
+  background: #070708;
+  color: #f5f5f5;
+}
+
+.flow-body {
+  width: min(760px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 12px 0 80px;
+}
+
+.flow-body.narrow {
+  width: min(460px, calc(100% - 40px));
+  padding-top: 10vh;
+}
+
+.flow h1 {
+  font-size: clamp(32px, 4vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+
+.lede,
+.flow-note {
+  margin-top: 10px;
+  color: #a1a1aa;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.steps {
+  display: flex;
+  gap: 18px;
+  margin: 8px 0 28px;
+  color: #8d8d95;
+  font-size: 13px;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.steps span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  border: 1px solid #3a3a40;
+}
+
+.steps li[data-on="true"] {
+  color: white;
+}
+
+.steps li[data-on="true"] span {
+  background: #2f6fed;
+  border-color: #2f6fed;
+}
+
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.stack.tight {
+  gap: 8px;
+}
+
+.flow-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.text-button {
+  color: white;
+  text-decoration: underline;
+}
+
+.repeat {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.repeat-head,
+.board-tools,
+.topic h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.repeat h2,
+.topic h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pair,
+.add-prompt,
+.topic li {
+  display: grid;
+  grid-template-columns: 1fr 180px auto auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.pair {
+  grid-template-columns: 1fr 1fr;
+}
+
+.add-prompt {
+  grid-template-columns: 1.4fr 1fr 180px auto;
+  margin-top: 28px;
+  align-items: end;
+}
+
+.topic {
+  margin-top: 22px;
+}
+
+.topic h2 span,
+.repeat-head span {
+  color: #8d8d95;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.topic ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.question {
+  width: 100%;
+}
+
+.intent label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.board-tools {
+  margin: 18px 0;
+  align-items: end;
+}
+
+.board-tools p {
+  color: #a1a1aa;
+  font-size: 14px;
+  padding-bottom: 10px;
+}
+
+.home-link {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .pair,
+  .add-prompt,
+  .topic li,
+  .board-tools {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 860px) {

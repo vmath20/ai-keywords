@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PromptForm } from "@/components/geo/prompt-form";
+import { WebsiteForm } from "@/components/onboard/website-form";
 
 export const maxDuration = 60;
 
@@ -22,10 +22,10 @@ export default function HomePage() {
           name your brand.
         </h1>
         <p>
-          One website. We read the brand, then measure the prompts people ask
-          across 10 countries.
+          Start with a website. We read the company, then draft the questions
+          buyers ask ChatGPT, Gemini, and Perplexity.
         </p>
-        <PromptForm />
+        <WebsiteForm ready={Boolean(process.env.NEXT_PUBLIC_CONVEX_URL)} />
       </section>
     </main>
   );

@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
+import { AuthShell } from "@/components/auth-shell";
 import "./globals.css";
 
 const geist = Geist({
@@ -10,13 +12,21 @@ const geist = Geist({
 export const metadata: Metadata = {
   title: "AI Keywords",
   description:
-    "Paste a website. See the AI search prompts that matter, by country, and whether Google AI Overviews name the brand.",
+    "Paste a website. We read the company and draft the questions buyers ask AI assistants.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geist.variable} h-full antialiased`}>
-      <body className="min-h-full bg-[#070708] font-sans text-white">{children}</body>
+      <body className="min-h-full bg-[#070708] font-sans text-white">
+        {process.env.NEXT_PUBLIC_CONVEX_URL ? (
+          <Suspense fallback={<div className="home" />}>
+            <AuthShell>{children}</AuthShell>
+          </Suspense>
+        ) : (
+          children
+        )}
+      </body>
     </html>
   );
 }
