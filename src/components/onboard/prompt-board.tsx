@@ -29,7 +29,10 @@ function IntentMenu({
     <div className="intent">
       <button type="button" className="intent-btn" aria-label="Intent" onClick={() => setOpen((current) => !current)}>
         <em className="dot" data-intent={value} />
-        {intentLabel[value]}
+        <span>{intentLabel[value]}</span>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
       </button>
       {open ? (
         <div className="intent-menu" role="listbox">
@@ -140,11 +143,31 @@ export function PromptBoard({
           <span>Intent</span>
         </div>
       ) : null}
-      {groups.map((group) => (
-        <section key={group.name} className="topic-block">
-          <h2>
-            {group.name} ({group.rows.length})
-          </h2>
+      {groups.map((group, index) => (
+        <section key={group.name} className="topic-block" id={`topic-${index}`}>
+          <div className="topic-head">
+            <button
+              type="button"
+              className="topic-arrow"
+              aria-label="Previous category"
+              disabled={index === 0}
+              onClick={() => document.getElementById(`topic-${index - 1}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              ‹
+            </button>
+            <h2>
+              {group.name} ({group.rows.length})
+            </h2>
+            <button
+              type="button"
+              className="topic-arrow"
+              aria-label="Next category"
+              disabled={index === groups.length - 1}
+              onClick={() => document.getElementById(`topic-${index + 1}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              ›
+            </button>
+          </div>
           {group.rows.map((row) => (
             <div key={row._id} className="q-line">
               <div className="question-wrap">

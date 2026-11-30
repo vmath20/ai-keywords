@@ -14,24 +14,15 @@ import { cleanDomain, useBrandLogos } from "./use-logos";
 
 type Step = "referral" | "describe" | "market" | "prompts";
 
-const locales = [
-  "United States, English",
-  "United Kingdom, English",
-  "Canada, English",
-  "Australia, English",
-  "Germany, German",
-  "France, French",
-  "Spain, Spanish",
-  "Italy, Italian",
-  "Brazil, Portuguese",
-  "Japan, Japanese",
-];
-
 const sources = [
-  "AI search",
+  "ChatGPT",
+  "Claude",
+  "Gemini",
+  "Perplexity",
   "Google search",
   "LinkedIn",
   "X",
+  "Reddit",
   "A friend or colleague",
   "Newsletter or podcast",
   "Other",
@@ -256,6 +247,7 @@ function ReferralStep({ projectId, onContinue }: { projectId: Id<"projects">; on
             data-on={source === item ? "true" : "false"}
             onClick={() => setSource(item)}
           >
+            <SourceMark name={item} />
             {item}
           </button>
         ))}
@@ -289,13 +281,8 @@ function DescribeStep({
 }) {
   const project = useQuery(api.projects.get, { projectId });
   const save = useMutation(api.projects.saveDescribe);
-  const [locale, setLocale] = useState(locales[0]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (project?.locale) setLocale(project.locale);
-  }, [project?.locale]);
 
   if (!project) return <p className="studio-copy">Loading the company profile…</p>;
 
@@ -313,7 +300,7 @@ function DescribeStep({
         valueProposition: project?.valueProposition ?? "",
         industry: project?.industry ?? "",
         keywords: project?.keywords ?? [],
-        locale,
+        locale: project?.locale || "United States, English",
       });
       onContinue();
     } catch (caught) {
@@ -337,16 +324,6 @@ function DescribeStep({
       <p className="hint">
         Keyword Ninja uses this to describe you to AI answers and to choose the prompts it tracks.
       </p>
-      <label className="measure">
-        Measured in
-        <select value={locale} onChange={(event) => setLocale(event.target.value)}>
-          {locales.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-      </label>
       {error ? <p className="prompt-error">{error}</p> : null}
       <div className="studio-nav">
         <button type="button" className="back-link" onClick={onBack}>
@@ -383,8 +360,8 @@ function MarketStep({
 
   useEffect(() => {
     if (!project || ready) return;
-    setCompetitors(project.competitors.length ? project.competitors : [{ name: "", domain: "" }]);
-    setAudiences(project.audiences.length ? project.audiences : [{ title: "", description: "" }]);
+    setCompetitors(project.competitors.length ? project.competitors.slice(0, 8) : [{ name: "", domain: "" }]);
+    setAudiences(project.audiences.length ? project.audiences.slice(0, 5) : [{ title: "", description: "" }]);
     setReady(true);
   }, [project, ready]);
 
@@ -435,6 +412,14 @@ function MarketStep({
               }
             />
           </label>
+          <button
+            type="button"
+            className="trash"
+            aria-label="Remove competitor"
+            onClick={() => setCompetitors((rows) => rows.filter((_, i) => i !== index))}
+          >
+            <TrashGlyph />
+          </button>
         </div>
       ))}
       {competitors.length < 8 ? (
@@ -453,25 +438,27 @@ function MarketStep({
       </div>
       {audiences.map((item, index) => (
         <div className="audience" key={`audience-${index}`}>
-          <input
-            className="audience-title"
-            aria-label="Audience"
-            value={item.title}
-            onChange={(event) =>
-              setAudiences((rows) => rows.map((row, i) => (i === index ? { ...row, title: event.target.value } : row)))
-            }
-          />
-          <textarea
-            className="audience-copy"
-            aria-label="What they need"
-            rows={2}
-            value={item.description}
-            onChange={(event) =>
-              setAudiences((rows) =>
-                rows.map((row, i) => (i === index ? { ...row, description: event.target.value } : row)),
-              )
-            }
-          />
+          <div className="audience-box">
+            <input
+              className="audience-title"
+              aria-label="Audience"
+              value={item.title}
+              onChange={(event) =>
+                setAudiences((rows) => rows.map((row, i) => (i === index ? { ...row, title: event.target.value } : row)))
+              }
+            />
+            <textarea
+              className="audience-copy"
+              aria-label="What they need"
+              rows={2}
+              value={item.description}
+              onChange={(event) =>
+                setAudiences((rows) =>
+                  rows.map((row, i) => (i === index ? { ...row, description: event.target.value } : row)),
+                )
+              }
+            />
+          </div>
           <button
             type="button"
             className="trash"
@@ -479,9 +466,7 @@ function MarketStep({
             style={{ position: "absolute", top: 0, right: 0 }}
             onClick={() => setAudiences((rows) => rows.filter((_, i) => i !== index))}
           >
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M3 4.5h10M6.5 4.5V3.2h3V4.5M4.5 4.5l.5 8.2h6l.5-8.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-            </svg>
+            <TrashGlyph />
           </button>
         </div>
       ))}
@@ -506,6 +491,100 @@ function MarketStep({
         </button>
       </div>
     </form>
+  );
+}
+
+function TrashGlyph() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3 4.5h10M6.5 4.5V3.2h3V4.5M4.5 4.5l.5 8.2h6l.5-8.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function SourceMark({ name }: { name: string }) {
+  const common = { width: 16, height: 16, viewBox: "0 0 16 16", "aria-hidden": true as const };
+  if (name === "ChatGPT") {
+    return (
+      <svg {...common} fill="none">
+        <path d="M8 2.2 9.2 6.8 13.8 8 9.2 9.2 8 13.8 6.8 9.2 2.2 8 6.8 6.8 8 2.2Z" stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+    );
+  }
+  if (name === "Claude") {
+    return (
+      <svg {...common} fill="none">
+        <path d="M8 1.8v12.4M3.2 4.4l9.6 7.2M12.8 4.4 3.2 11.6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (name === "Gemini") {
+    return (
+      <svg {...common} fill="none">
+        <path d="M8 2c1.2 2.6 2.4 3.8 5 5-2.6 1.2-3.8 2.4-5 5-1.2-2.6-2.4-3.8-5-5 2.6-1.2 3.8-2.4 5-5Z" stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+    );
+  }
+  if (name === "Perplexity") {
+    return (
+      <svg {...common} fill="none">
+        <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M8 2v2.2M8 11.8V14M2 8h2.2M11.8 8H14M3.8 3.8l1.6 1.6M10.6 10.6l1.6 1.6M12.2 3.8l-1.6 1.6M5.4 10.6l-1.6 1.6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (name === "Google search") {
+    return (
+      <svg {...common}>
+        <text x="2" y="12" fontSize="11" fontFamily="Arial, sans-serif" fill="currentColor">G</text>
+      </svg>
+    );
+  }
+  if (name === "LinkedIn") {
+    return (
+      <svg {...common}>
+        <text x="1" y="12" fontSize="10" fontFamily="Arial, sans-serif" fill="currentColor">in</text>
+      </svg>
+    );
+  }
+  if (name === "X") {
+    return (
+      <svg {...common} fill="currentColor">
+        <path d="M3 3.4 6.7 8.2 3.2 12.6h1.5l2.6-3.1 2.3 3.1H13L9.1 7.5 12.4 3.4h-1.5L8.5 6.3 6.4 3.4H3Z" />
+      </svg>
+    );
+  }
+  if (name === "Reddit") {
+    return (
+      <svg {...common} fill="none">
+        <circle cx="8" cy="8.4" r="4.2" stroke="currentColor" strokeWidth="1.2" />
+        <circle cx="6.6" cy="8" r="0.6" fill="currentColor" />
+        <circle cx="9.4" cy="8" r="0.6" fill="currentColor" />
+        <path d="M6.6 10.1c.4.4.9.6 1.4.6s1-.2 1.4-.6" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (name === "A friend or colleague") {
+    return (
+      <svg {...common} fill="none">
+        <circle cx="8" cy="5.2" r="2" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M4.2 12.2c.6-2 2-3 3.8-3s3.2 1 3.8 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (name === "Newsletter or podcast") {
+    return (
+      <svg {...common} fill="none">
+        <rect x="2.5" y="3.5" width="11" height="8" stroke="currentColor" strokeWidth="1.2" />
+        <path d="m2.8 4 5.2 4 5.2-4" stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common} fill="none">
+      <circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M8 5.2v3.2M8 10.4v.4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
   );
 }
 
