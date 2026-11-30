@@ -11,6 +11,8 @@ import { Menu } from "./menu";
 import { AnswersView } from "./answers-view";
 import { PagesView } from "./pages-view";
 import { SourcesView } from "./sources-view";
+import { PromptsView } from "./prompts-view";
+import { AccuracyView } from "./accuracy-view";
 import "./dashboard.css";
 
 const aiTabs = ["Overview", "Prompts", "Competitors", "Answers", "Sources", "Pages", "Accuracy"];
@@ -32,17 +34,22 @@ export function Dashboard() {
   const [volumeNote, setVolumeNote] = useState("");
   const [pageNote, setPageNote] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [platforms, setPlatforms] = useState<{ id: string; label: string; available: boolean; note: string }[]>([]);
+  const [scanEvery, setScanEvery] = useState<"day" | "week" | "month">("week");
+  const [scanProviders, setScanProviders] = useState<string[]>([]);
   const [now, setNow] = useState<number | null>(null);
   const pulled = useRef(false);
   const discovered = useRef(false);
   const { signOut } = useAuthActions();
-  const rerun = useAction(api.check.runQuickCheck);
+  const rerun = useAction(api.scan.start);
   const pull = useAction(api.gsc.pull);
   const linkConsole = useAction(api.composio.link);
   const syncConsole = useAction(api.composio.sync);
   const saveComposio = useMutation(api.gsc.saveComposioSnapshot);
   const saveKeywords = useMutation(api.gsc.saveKeywords);
   const discoverPages = useAction(api.pages.discover);
+  const saveScan = useMutation(api.projects.saveScan);
+  const loadPlatforms = useAction(api.scan.platforms);
 
   useEffect(() => {
     const days = range === "7" ? 7 : 30;
@@ -70,6 +77,8 @@ export function Dashboard() {
     project ? { projectId: project._id, from: since, provider: provider || undefined, category: category || undefined } : "skip",
   );
   const sitePages = useQuery(api.pagesData.list, project && mode === "ai" && tab === "Pages" ? { projectId: project._id } : "skip");
+  const promptRows = useQuery(api.prompts.list, project && mode === "ai" && tab === "Prompts" ? { projectId: project._id } : "skip");
+  const scanProgress = useQuery(api.scanData.progress, project ? { projectId: project._id } : "skip");
   const names = [...(board?.chart.map((item) => item.name) ?? []), ...(board?.topics.flatMap((item) => item.brands) ?? [])];
   const logoMap = useBrandLogos([project?.domain, ...(project?.competitors.map((item) => item.domain) ?? [])]);
   const named = useNamedLogos(names);
@@ -79,6 +88,20 @@ export function Dashboard() {
   useEffect(() => {
     setNow(Date.now());
   }, [board?.scannedAt]);
+
+  useEffect(() => {
+    if (!project) return;
+    if (project.scanEvery) setScanEvery(project.scanEvery);
+    if (project.scanProviders?.length) setScanProviders(project.scanProviders);
+  }, [project]);
+
+  useEffect(() => {
+    if (!settingsOpen || platforms.length) return;
+    void loadPlatforms({}).then((rows) => {
+      setPlatforms(rows);
+      setScanProviders((current) => current.length ? current : rows.filter((item) => item.available && item.note !== "DataForSEO").map((item) => item.id));
+    }).catch(() => setNotice("Platform settings did not load."));
+  }, [loadPlatforms, platforms.length, settingsOpen]);
 
   useEffect(() => {
     if (!project || pulled.current) return;
@@ -211,13 +234,60 @@ export function Dashboard() {
             <span className="dash-meta">Updated {now ? "just now" : "…"}</span>
             <span className="dash-meta">Last scan {scanned}</span>
             <button type="button" onClick={() => window.location.reload()}><RefreshIcon /> Refresh</button>
-            <button type="button" disabled={!project} onClick={() => project && void rerun({ projectId: project._id })}>
-              Rerun scan
+            <button
+              type="button"
+              disabled={!project || scanProgress?.running}
+              onClick={() => {
+                if (!project) return;
+                void rerun({ projectId: project._id }).then((result) => {
+                  if ("error" in result) setNotice(result.error);
+                  else setNotice(`Scanning ${result.total} prompt checks on ${result.providers.join(", ")}.`);
+                }).catch(() => setNotice("The scan did not start."));
+              }}
+            >
+              {scanProgress?.running ? `Scanning ${scanProgress.done} of ${scanProgress.total}` : "Rerun scan"}
             </button>
             <div className="menu end">
               <button type="button" onClick={() => setSettingsOpen((open) => !open)}>Settings</button>
               {settingsOpen ? (
-                <div className="menu-panel">
+                <div className="menu-panel settings-panel">
+                  <p className="dash-copy">Scan tracked prompts</p>
+                  <Menu
+                    value={scanEvery}
+                    options={[
+                      { value: "day", label: "Every day" },
+                      { value: "week", label: "Every week" },
+                      { value: "month", label: "Every month" },
+                    ]}
+                    onChange={(value) => setScanEvery(value as "day" | "week" | "month")}
+                  />
+                  {platforms.map((item) => (
+                    <label key={item.id}>
+                      <input
+                        type="checkbox"
+                        disabled={!item.available}
+                        checked={scanProviders.includes(item.id)}
+                        onChange={(event) => {
+                          setScanProviders((current) =>
+                            event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id),
+                          );
+                        }}
+                      />
+                      <span>{item.label}{item.available ? "" : " · needs a key"}</span>
+                    </label>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={!project}
+                    onClick={() => {
+                      if (!project) return;
+                      void saveScan({ projectId: project._id, every: scanEvery, providers: scanProviders })
+                        .then(() => setNotice("Scan settings saved."))
+                        .catch((caught) => setNotice(caught instanceof Error ? caught.message : "Settings did not save."));
+                    }}
+                  >
+                    Save schedule
+                  </button>
                   <button type="button" onClick={() => void signOut()}>Sign out</button>
                 </div>
               ) : null}
@@ -546,13 +616,38 @@ export function Dashboard() {
             />
           </>
         ) : null}
-        {mode === "ai" && (tab === "Prompts" || tab === "Competitors" || tab === "Accuracy") ? (
-          <p className="dash-copy">This view uses the same saved answers. Overview, Answers, Sources, and Pages are filled in.</p>
+        {mode === "ai" && tab === "Prompts" && project && promptRows ? (
+          <PromptsView
+            projectId={project._id}
+            prompts={promptRows}
+            topics={project.customTopics ?? []}
+            every={project.scanEvery ?? ""}
+            providerLabels={(project.scanProviders ?? ["chatgpt", "perplexity", "claude", "gemini"]).map(platformLabel)}
+          />
+        ) : null}
+        {mode === "ai" && tab === "Accuracy" && library ? (
+          <AccuracyView rows={library.answers} domain={project?.domain ?? ""} />
+        ) : null}
+        {mode === "ai" && tab === "Competitors" ? (
+          <p className="dash-copy">Competitor share of voice is the visibility chart on Overview. It updates after each scan.</p>
         ) : null}
         {!board && mode === "ai" ? <p className="dash-copy">Loading the saved answers…</p> : null}
       </main>
     </div>
   );
+}
+
+function platformLabel(id: string) {
+  const labels: Record<string, string> = {
+    chatgpt: "ChatGPT",
+    perplexity: "Perplexity",
+    claude: "Claude",
+    gemini: "Gemini",
+    google_overview: "Google AI Overviews",
+    google_ai_mode: "Google AI Mode",
+    copilot: "Copilot Search (Bing)",
+  };
+  return labels[id] ?? id;
 }
 
 function FilterBar({

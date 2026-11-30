@@ -409,6 +409,89 @@
   color: #71717a;
 }
 
+.cap {
+  color: #3f3f46;
+  font-size: 13px;
+}
+
+.topic-block {
+  margin-top: 14px;
+  border: 1px solid #e6e6e8;
+  background: #fff;
+}
+
+.topic-block header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #f6f6f7;
+}
+
+.topic-block header span {
+  color: #71717a;
+  font-size: 12px;
+}
+
+.topic-block header button {
+  margin-left: auto;
+}
+
+.topic-block header button + button {
+  margin-left: 0;
+}
+
+.topic-block article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  border-top: 1px solid #eee;
+}
+
+.topic-block article p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.topic-block article small {
+  color: #71717a;
+  font-size: 12px;
+}
+
+.topic-block article[data-paused="true"] p {
+  color: #71717a;
+}
+
+.prompt-edit {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.prompt-edit input {
+  flex: 1;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #171717;
+  border-radius: 0;
+  font: inherit;
+  font-size: 14px;
+}
+
+.settings-panel {
+  width: 280px;
+}
+
+.settings-panel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
 .dash-main h2 {
   margin: 26px 0 0;
   font-size: 16px;

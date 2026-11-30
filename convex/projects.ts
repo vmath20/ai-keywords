@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { lines, requireProject, requireUserId } from "./guard";
 
@@ -235,5 +236,28 @@ export const upsertIntake = internalMutation({
       step: "referral",
       ...fields,
     });
+  },
+});
+
+export const saveScan = mutation({
+  args: {
+    projectId: v.id("projects"),
+    every: v.union(v.literal("day"), v.literal("week"), v.literal("month")),
+    providers: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const project = await requireProject(ctx, args.projectId, userId);
+    const providers = [...new Set(args.providers.map((item) => item.trim()).filter(Boolean))].slice(0, 7);
+    if (!providers.length) throw new Error("Choose at least one platform.");
+    const days = args.every === "day" ? 1 : args.every === "week" ? 7 : 30;
+    const first = !project.scanEvery;
+    await ctx.db.patch(args.projectId, {
+      scanEvery: args.every,
+      scanProviders: providers,
+      nextScanAt: Date.now() + days * 24 * 60 * 60 * 1000,
+      updatedAt: Date.now(),
+    });
+    if (first) await ctx.scheduler.runAfter(0, internal.scan.startInternal, { projectId: args.projectId });
   },
 });

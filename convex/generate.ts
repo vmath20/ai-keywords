@@ -173,7 +173,7 @@ export const writePrompts = action({
       throw new Error(`Only ${prompts.length} valid questions came back. Try again.`);
     }
     prompts.sort((a, b) => b.priority - a.priority);
-    const kept = prompts.slice(0, 100);
+    const kept = prompts.slice(0, 50);
     notes.unshift(`${kept.length} questions saved. ${kept.filter((row) => row.monitored).length} start monitored.`);
     await ctx.runMutation(internal.prompts.replaceAll, {
       projectId: args.projectId,
@@ -182,5 +182,34 @@ export const writePrompts = action({
       notes,
     });
     return { count: kept.length };
+  },
+});
+
+export const suggestMore = action({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, args): Promise<{ added: number }> => {
+    const userId = await requireUserId(ctx);
+    const project = await ctx.runQuery(internal.projects.getOwned, { projectId: args.projectId, userId });
+    const existing = await ctx.runQuery(internal.prompts.inventory, { projectId: args.projectId, userId });
+    const room = 50 - existing.count;
+    if (room <= 0) throw new Error("50 prompts is the maximum. Remove one to add another.");
+    const competitorNames = project.competitors.map((item) => item.name);
+    const system = [
+      "Write new buyer questions for this product. Do not repeat questions already listed.",
+      "Return JSON only: {\"prompts\":[{\"question\":\"\",\"category\":\"\",\"intent\":\"\",\"difficulty\":50,\"competitors\":[],\"priority\":50}]}",
+      `category must be one of: ${CATEGORIES.join(" | ")}`,
+      "intent must be one of: pain | exploring | ready | comparing | brand",
+    ].join(" ");
+    const user = [
+      `Company: ${project.name}`,
+      `Description: ${project.description}`,
+      `Competitors: ${competitorNames.join(", ") || "none"}`,
+      `Already asked: ${existing.questions.slice(0, 50).join(" | ") || "none"}`,
+      `Write ${Math.min(room, 12)} new questions.`,
+    ].join("\n");
+    const content = await ask(system, user);
+    const drafts = parseBatch(content, competitorNames).slice(0, room);
+    const added = await ctx.runMutation(internal.prompts.insertMany, { projectId: args.projectId, userId, prompts: drafts });
+    return { added };
   },
 });

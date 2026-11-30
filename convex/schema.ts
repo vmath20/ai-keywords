@@ -36,6 +36,9 @@ export default defineSchema({
     locale: v.string(),
     referral: v.optional(v.string()),
     customTopics: v.optional(v.array(v.string())),
+    scanEvery: v.optional(v.union(v.literal("day"), v.literal("week"), v.literal("month"))),
+    scanProviders: v.optional(v.array(v.string())),
+    nextScanAt: v.optional(v.number()),
     step,
     notes: v.array(v.string()),
     updatedAt: v.number(),
@@ -49,6 +52,15 @@ export default defineSchema({
     name: v.optional(v.string()),
     updatedAt: v.number(),
   }).index("by_domain", ["domain"]),
+
+  scanJobs: defineTable({
+    runId: v.id("checkRuns"),
+    projectId: v.id("projects"),
+    promptId: v.id("prompts"),
+    provider: v.string(),
+    question: v.string(),
+    status: v.union(v.literal("pending"), v.literal("done"), v.literal("error")),
+  }).index("by_run", ["runId"]),
 
   checkRuns: defineTable({
     projectId: v.id("projects"),
