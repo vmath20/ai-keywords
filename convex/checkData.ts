@@ -132,6 +132,7 @@ export const latest = query({
         error: run.error ?? null,
         providers: run.providers,
         promptCount: run.promptIds.length,
+        startedAt: run.startedAt,
         you: project.name,
         rows: [] as RankRow[],
       };
@@ -177,6 +178,7 @@ export const latest = query({
       error: run.error ?? null,
       providers: run.providers,
       promptCount: run.promptIds.length,
+      startedAt: run.startedAt,
       you: project.name,
       rows: [...listed, ...extras],
     };
@@ -308,8 +310,29 @@ export const metrics = query({
         .filter((item) => competitorKeys.has(canonicalKey(item.normalized, aliases)) || item.role === "competitor")
         .map((item) => String(item.promptId)),
     );
+    let citedAnswers = 0;
+    let answersWithCitations = 0;
+    const domain = project.domain.toLowerCase();
+    for (const run of runs) {
+      if (!runIds.has(run._id)) continue;
+      const answers = await ctx.db
+        .query("checkAnswers")
+        .withIndex("by_run", (q) => q.eq("runId", run._id))
+        .collect();
+      for (const answer of answers) {
+        if (args.provider && answer.provider !== args.provider) continue;
+        if (!answer.citations.length) continue;
+        answersWithCitations += 1;
+        if (answer.citations.some((item) => item.url.toLowerCase().includes(domain))) citedAnswers += 1;
+      }
+    }
+    const providerNames = [
+      ...new Set(runs.filter((run) => runIds.has(run._id)).flatMap((run) => run.providers)),
+    ];
     return {
       promptCount: promptIds.size,
+      providers: providerNames,
+      citationShare: answersWithCitations ? Math.round((citedAnswers / answersWithCitations) * 100) : 0,
       competitorMentionRate: Math.round((competitorPrompts.size / total) * 100),
       you: { name: project.name, ...score(project.name), shareOfVoice: share(project.name) },
       competitors: project.competitors.map((item) => ({

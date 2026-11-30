@@ -857,6 +857,66 @@ a.jam-next {
   cursor: pointer;
 }
 
+.check-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.check-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #71717a;
+  font-size: 14px;
+}
+
+.check-spin {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 2px solid #e4e4e7;
+  border-top-color: #171717;
+  border-radius: 50%;
+  animation: check-spin 0.8s linear infinite;
+}
+
+.check-skel {
+  display: grid;
+  grid-template-columns: 36px 1fr 52px;
+  gap: 12px;
+  align-items: center;
+}
+
+.check-skel span {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #f3f3f5 0%, #e7e7eb 45%, #f3f3f5 100%);
+  background-size: 200% 100%;
+  animation: check-shimmer 1.2s ease-in-out infinite;
+}
+
+.check-skel span:first-child {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+@keyframes check-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes check-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+.paywall-empty {
+  flex: 1;
+  min-height: 420px;
+}
+
 .alias-box {
   margin-top: 18px;
 }

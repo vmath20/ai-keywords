@@ -10,9 +10,9 @@ import { api } from "../../../convex/_generated/api";
 import { PENDING_SITE_KEY, errorText, siteOrigin } from "@/lib/pending-site";
 import { BrandMark, ProductPreview, Studio } from "@/components/studio/chrome";
 import { PromptBoard } from "./prompt-board";
-import { cleanDomain, useBrandLogos } from "./use-logos";
+import { brandNameKey, cleanDomain, useBrandLogos, useNamedLogos } from "./use-logos";
 
-type Step = "referral" | "describe" | "market" | "prompts" | "check";
+type Step = "referral" | "describe" | "market" | "prompts" | "check" | "paywall";
 
 const sources = [
   "ChatGPT",
@@ -34,6 +34,7 @@ const dotFor: Record<Step, number> = {
   market: 3,
   prompts: 4,
   check: 5,
+  paywall: 6,
 };
 
 function BackIcon() {
@@ -45,10 +46,12 @@ function BackIcon() {
 }
 
 export function Wizard() {
+  const router = useRouter();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const projects = useQuery(api.projects.listMine, isAuthenticated ? {} : "skip");
   const readWebsite = useAction(api.intake.readWebsite);
   const markReady = useMutation(api.projects.markReady);
+  const openPaywall = useMutation(api.projects.openPaywall);
   const { signOut } = useAuthActions();
   const [step, setStep] = useState<Step | null>(null);
   const [reading, setReading] = useState(false);
@@ -89,7 +92,8 @@ export function Wizard() {
 
   useEffect(() => {
     if (!project || step) return;
-    setStep(project.step === "ready" ? "prompts" : project.step === "check" ? "check" : project.step);
+    const stored = project.step === "ready" ? "prompts" : project.step;
+    setStep(stored);
   }, [project, step]);
 
   const promptRows = useQuery(api.prompts.list, project ? { projectId: project._id } : "skip");
@@ -195,7 +199,19 @@ export function Wizard() {
             logoUrl: logoMap[cleanDomain(item.domain)] ?? null,
           }))}
           onBack={() => setStep("prompts")}
-          onDone={() => void markReady({ projectId: project._id })}
+          onContinue={() => {
+            void openPaywall({ projectId: project._id });
+            setStep("paywall");
+          }}
+        />
+      ) : null}
+      {project && current === "paywall" ? (
+        <PaywallStep
+          onBack={() => setStep("check")}
+          onContinue={() => {
+            void markReady({ projectId: project._id });
+            router.push("/dashboard");
+          }}
         />
       ) : null}
     </Studio>
@@ -209,15 +225,14 @@ function CheckStep({
   brand,
   competitors,
   onBack,
-  onDone,
+  onContinue,
 }: {
   projectId: Id<"projects">;
   brand: { name: string; domain: string; logoUrl?: string | null };
   competitors: { name: string; domain: string; logoUrl?: string | null }[];
   onBack: () => void;
-  onDone: () => void;
+  onContinue: () => void;
 }) {
-  const router = useRouter();
   const latest = useQuery(api.checkData.latest, { projectId });
   const run = useAction(api.check.runQuickCheck);
   const add = useMutation(api.projects.addCompetitor);
@@ -236,10 +251,19 @@ function CheckStep({
   const you = latest?.rows.find((row) => row.role === "customer");
   const missing = latest?.status === "done" && (you?.rate ?? 0) === 0;
   const listed = latest?.rows.filter((row) => row.role !== "other" && row.rate > 0) ?? [];
+  const loading = latest === undefined || latest === null || latest.status === "running";
+  const unnamed = (latest?.rows ?? [])
+    .filter((row) => {
+      if (row.role === "customer" && brand.logoUrl) return false;
+      const match = competitors.find((item) => item.name.toLowerCase() === row.name.toLowerCase());
+      return !match?.logoUrl;
+    })
+    .map((row) => row.name);
+  const namedLogos = useNamedLogos(unnamed);
   const logoFor = (name: string, role: string) => {
-    if (role === "customer") return brand.logoUrl;
+    if (role === "customer" && brand.logoUrl) return brand.logoUrl;
     const match = competitors.find((item) => item.name.toLowerCase() === name.toLowerCase());
-    return match?.logoUrl;
+    return match?.logoUrl || namedLogos[brandNameKey(name)] || null;
   };
 
   return (
@@ -253,9 +277,7 @@ function CheckStep({
         From a quick check of {latest?.promptCount ?? 10} of your prompts
         {latest?.providers.length ? ` on ${latest.providers.join(", ")}` : ""}.
       </p>
-      {latest === undefined || latest === null || latest.status === "running" ? (
-        <p className="hint">Checking the questions. This usually takes a minute.</p>
-      ) : null}
+      {loading ? <CheckLoading /> : null}
       {error ? <p className="prompt-error">{error}</p> : null}
       {latest?.status === "error" && latest.error ? <p className="prompt-error">{latest.error}</p> : null}
       {latest?.status === "error" ? (
@@ -318,20 +340,48 @@ function CheckStep({
           </tbody>
         </table>
       ) : null}
-      <p className="hint">Based on the answers returned for this check.</p>
+      {latest?.status === "done" ? <p className="hint">Based on the answers returned for this check.</p> : null}
       <AliasEditor projectId={projectId} />
       <div className="studio-nav">
         <button type="button" className="back-link" onClick={onBack}>
           <BackIcon /> Back
         </button>
-        <button
-          type="button"
-          className="jam-next"
-          onClick={() => {
-            onDone();
-            router.push("/prompts");
-          }}
-        >
+        <button type="button" className="jam-next" onClick={onContinue} disabled={loading}>
+          Continue
+        </button>
+      </div>
+    </>
+  );
+}
+
+function CheckLoading() {
+  return (
+    <div className="check-loading" aria-live="polite">
+      <div className="check-status">
+        <span className="check-spin" />
+        Checking the questions. This usually takes a minute.
+      </div>
+      {Array.from({ length: 6 }, (_, index) => (
+        <div className="check-skel" key={index}>
+          <span />
+          <span />
+          <span />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PaywallStep({ onBack, onContinue }: { onBack: () => void; onContinue: () => void }) {
+  return (
+    <>
+      <h1>Plans</h1>
+      <div className="paywall-empty" />
+      <div className="studio-nav">
+        <button type="button" className="back-link" onClick={onBack}>
+          <BackIcon /> Back
+        </button>
+        <button type="button" className="jam-next" onClick={onContinue}>
           Continue
         </button>
       </div>

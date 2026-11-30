@@ -1,6 +1,17 @@
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
 import { v } from "convex/values";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
+import { requireUserId } from "./guard";
+
+export const me = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx);
+    const user = await ctx.db.get(userId);
+    if (!user) return null;
+    return { name: user.name ?? "", email: user.email ?? "", image: user.image ?? null };
+  },
+});
 
 export const createFromGoogle = internalMutation({
   args: {

@@ -10,7 +10,7 @@ export async function proxy(request: NextRequest) {
     // The OAuth return carries the one-time code. Let the page redeem it
     // before treating the visitor as signed out.
     if (params.has("convexAuthCode") || params.has("convexAuthError")) return;
-    const guarded = path.startsWith("/onboard") || path.startsWith("/prompts");
+    const guarded = path.startsWith("/onboard") || path.startsWith("/prompts") || path.startsWith("/dashboard");
     if (guarded && !(await ctx.isAuthenticated())) {
       const next = `${path}${incoming.nextUrl.search}`;
       return auth.nextjsProxyRedirect(
@@ -22,5 +22,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/onboard/:path*", "/prompts/:path*"],
+  matcher: ["/onboard/:path*", "/prompts/:path*", "/dashboard", "/dashboard/:path*"],
 };

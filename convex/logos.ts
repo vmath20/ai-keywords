@@ -26,11 +26,21 @@ function pickLogo(logos: Array<{ url?: string; type?: string; mode?: string }> |
   return chosen?.url;
 }
 
+function nameKey(name: string) {
+  return `name:${name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}`;
+}
+
+function logoKey(value: string) {
+  const raw = value.trim();
+  if (raw.startsWith("name:")) return raw;
+  return cleanDomain(raw);
+}
+
 async function load(ctx: QueryCtx, domains: string[]) {
   const result: Record<string, string | null> = {};
-  for (const raw of domains.slice(0, 20)) {
-    const domain = cleanDomain(raw);
-    if (!domain.includes(".")) continue;
+  for (const raw of domains.slice(0, 24)) {
+    const domain = logoKey(raw);
+    if (!domain.startsWith("name:") && !domain.includes(".")) continue;
     const row = await ctx.db
       .query("brandLogos")
       .withIndex("by_domain", (q) => q.eq("domain", domain))
@@ -61,8 +71,8 @@ export const save = internalMutation({
     name: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const domain = cleanDomain(args.domain);
-    if (!domain.includes(".")) return;
+    const domain = logoKey(args.domain);
+    if (!domain.startsWith("name:") && !domain.includes(".")) return;
     const existing = await ctx.db
       .query("brandLogos")
       .withIndex("by_domain", (q) => q.eq("domain", domain))
@@ -97,6 +107,56 @@ async function fetchLogo(domain: string) {
     name: payload.brand?.title?.trim() || undefined,
   };
 }
+
+async function fetchByName(name: string) {
+  const key = process.env.CONTEXT_DEV_API_KEY?.trim();
+  if (!key || name.trim().length < 3) return null;
+  const response = await fetch("https://api.context.dev/v1/brand/retrieve", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({ type: "by_name", name: name.trim().slice(0, 30), maxSpeed: true, timeoutMS: 20_000 }),
+  });
+  if (!response.ok) return { logoUrl: undefined, name: undefined, domain: undefined };
+  const payload = (await response.json()) as {
+    brand?: { title?: string; domain?: string; logos?: Array<{ url?: string; type?: string; mode?: string }> };
+  };
+  return {
+    logoUrl: pickLogo(payload.brand?.logos),
+    name: payload.brand?.title?.trim() || undefined,
+    domain: payload.brand?.domain ? cleanDomain(payload.brand.domain) : undefined,
+  };
+}
+
+export const ensureNames = action({
+  args: { names: v.array(v.string()) },
+  handler: async (ctx, args) => {
+    await requireUserId(ctx);
+    const names = [...new Set(args.names.map((name) => name.replace(/\s+/g, " ").trim()).filter((name) => name.length >= 3))].slice(0, 8);
+    const cached = await ctx.runQuery(internal.logos.readCached, { domains: names.map(nameKey) });
+    const missing = names.filter((name) => !(nameKey(name) in cached));
+    await Promise.all(
+      missing.map(async (name) => {
+        const brand = await fetchByName(name);
+        if (!brand) return;
+        await ctx.runMutation(internal.logos.save, {
+          domain: nameKey(name),
+          logoUrl: brand.logoUrl,
+          name: brand.name ?? name,
+        });
+        if (brand.domain?.includes(".")) {
+          await ctx.runMutation(internal.logos.save, {
+            domain: brand.domain,
+            logoUrl: brand.logoUrl,
+            name: brand.name ?? name,
+          });
+        }
+      }),
+    );
+  },
+});
 
 export const ensure = action({
   args: { domains: v.array(v.string()) },

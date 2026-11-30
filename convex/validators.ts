@@ -14,5 +14,6 @@ export const step = v.union(
   v.literal("market"),
   v.literal("prompts"),
   v.literal("check"),
+  v.literal("paywall"),
   v.literal("ready"),
 );

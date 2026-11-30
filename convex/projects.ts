@@ -166,6 +166,15 @@ export const addCompetitor = mutation({
   },
 });
 
+export const openPaywall = mutation({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    await requireProject(ctx, args.projectId, userId);
+    await ctx.db.patch(args.projectId, { step: "paywall", updatedAt: Date.now() });
+  },
+});
+
 export const markReady = mutation({
   args: { projectId: v.id("projects") },
   handler: async (ctx, args) => {

@@ -13,6 +13,33 @@ export function cleanDomain(value: string) {
     .toLowerCase();
 }
 
+export function brandNameKey(name: string) {
+  return `name:${name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}`;
+}
+
+export function useNamedLogos(names: Array<string | undefined>) {
+  const keyIn = names.filter(Boolean).join("|");
+  const list = useMemo(() => {
+    const seen = new Set<string>();
+    for (const name of keyIn.split("|")) {
+      const clean = name.replace(/\s+/g, " ").trim();
+      if (clean.length >= 3) seen.add(clean);
+    }
+    return [...seen].sort();
+  }, [keyIn]);
+  const keys = list.map(brandNameKey);
+  const cached = useQuery(api.logos.lookup, keys.length ? { domains: keys } : "skip");
+  const ensure = useAction(api.logos.ensureNames);
+  const missing = list.filter((name) => cached && !(brandNameKey(name) in cached)).join("|");
+
+  useEffect(() => {
+    if (!missing) return;
+    void ensure({ names: missing.split("|").slice(0, 8) });
+  }, [ensure, missing]);
+
+  return cached ?? {};
+}
+
 export function useBrandLogos(domains: Array<string | undefined>) {
   const keyIn = domains.filter(Boolean).join("|");
   const list = useMemo(() => {
