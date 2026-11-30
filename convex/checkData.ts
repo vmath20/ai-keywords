@@ -344,6 +344,138 @@ export const metrics = query({
   },
 });
 
+export const overview = query({
+  args: {
+    projectId: v.id("projects"),
+    provider: v.optional(v.string()),
+    category: v.optional(v.string()),
+    from: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const project = await requireProject(ctx, args.projectId, userId);
+    const [runs, prompts, aliases, mentions] = await Promise.all([
+      ctx.db.query("checkRuns").withIndex("by_project", (q) => q.eq("projectId", args.projectId)).collect(),
+      ctx.db.query("prompts").withIndex("by_project", (q) => q.eq("projectId", args.projectId)).collect(),
+      ctx.db.query("brandAliases").withIndex("by_project", (q) => q.eq("projectId", args.projectId)).collect(),
+      ctx.db.query("checkMentions").withIndex("by_project", (q) => q.eq("projectId", args.projectId)).collect(),
+    ]);
+    const done = runs.filter(
+      (run) => run.status === "done" && (args.from === undefined || run.startedAt >= args.from),
+    );
+    const runIds = new Set(done.map((run) => run._id));
+    const answers = [];
+    for (const run of done) {
+      const batch = await ctx.db.query("checkAnswers").withIndex("by_run", (q) => q.eq("runId", run._id)).collect();
+      answers.push(...batch);
+    }
+    const allowed = new Set(
+      prompts.filter((item) => !args.category || item.category === args.category).map((item) => String(item._id)),
+    );
+    const visibleAnswers = answers.filter(
+      (item) =>
+        runIds.has(item.runId) &&
+        allowed.has(String(item.promptId)) &&
+        (!args.provider || item.provider === args.provider),
+    );
+    const visibleMentions = mentions.filter(
+      (item) =>
+        runIds.has(item.runId) &&
+        allowed.has(String(item.promptId)) &&
+        (!args.provider || item.provider === args.provider),
+    );
+    const domain = project.domain.toLowerCase();
+    const promptIds = new Set(visibleAnswers.map((item) => String(item.promptId)));
+    const youKey = canonicalKey(normalizeName(project.name), aliases);
+    const grouped = new Map<string, { name: string; role: string; prompts: Set<string> }>();
+    for (const mention of visibleMentions) {
+      const key = canonicalKey(mention.normalized, aliases);
+      const current = grouped.get(key) ?? { name: mention.name, role: mention.role, prompts: new Set<string>() };
+      if (mention.role === "customer" || key === youKey) current.role = "customer";
+      current.prompts.add(String(mention.promptId));
+      grouped.set(key, current);
+    }
+    if (!grouped.has(youKey)) grouped.set(youKey, { name: project.name, role: "customer", prompts: new Set() });
+    const chart = [...grouped.values()]
+      .map((item) => ({
+        name: item.name,
+        role: item.role === "customer" ? "customer" : item.role === "competitor" ? "competitor" : "other",
+        rate: promptIds.size ? Math.round((item.prompts.size / Math.max(promptIds.size, 1)) * 100) : 0,
+      }))
+      .filter((item) => item.role === "customer" || item.rate > 0)
+      .sort((a, b) => b.rate - a.rate || a.name.localeCompare(b.name));
+    const providers = [...new Set(visibleAnswers.map((item) => item.provider))].map((name) => {
+      const rows = visibleAnswers.filter((item) => item.provider === name && item.status === "ok");
+      const ids = new Set(rows.map((item) => String(item.promptId)));
+      const mine = visibleMentions.filter(
+        (item) => item.provider === name && canonicalKey(item.normalized, aliases) === youKey,
+      );
+      const cited = rows.filter((item) => item.citations.length);
+      const hits = cited.filter((item) => item.citations.some((cite) => cite.url.toLowerCase().includes(domain)));
+      const positions = mine.map((item) => item.position).filter((value): value is number => typeof value === "number");
+      return {
+        name,
+        visibility: ids.size ? Math.round((new Set(mine.map((item) => String(item.promptId))).size / ids.size) * 100) : 0,
+        citationShare: cited.length ? Math.round((hits.length / cited.length) * 100) : 0,
+        averagePosition: positions.length
+          ? Math.round((positions.reduce((sum, value) => sum + value, 0) / positions.length) * 10) / 10
+          : null,
+        answers: rows.length,
+        active: rows.length > 0,
+      };
+    });
+    const segments = [...new Set(prompts.map((item) => item.category))].map((name) => ({
+      name,
+      count: prompts.filter((item) => item.category === name).length,
+    }));
+    const topics = segments
+      .filter((item) => !args.category || item.name === args.category)
+      .map((segment) => {
+        const ids = new Set(prompts.filter((item) => item.category === segment.name).map((item) => String(item._id)));
+        const topicMentions = visibleMentions.filter((item) => ids.has(String(item.promptId)));
+        const brands = new Map<string, { name: string; prompts: Set<string> }>();
+        for (const mention of topicMentions) {
+          const key = canonicalKey(mention.normalized, aliases);
+          const current = brands.get(key) ?? { name: mention.name, prompts: new Set<string>() };
+          current.prompts.add(String(mention.promptId));
+          brands.set(key, current);
+        }
+        const ranked = [...brands.entries()]
+          .map(([key, item]) => ({ key, name: key === youKey ? project.name : item.name, count: item.prompts.size }))
+          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+        const place = ranked.findIndex((item) => item.key === youKey);
+        return {
+          name: segment.name,
+          promptCount: ids.size,
+          youPlace: place >= 0 && (brands.get(youKey)?.prompts.size ?? 0) > 0 ? place + 1 : null,
+          brands: ranked.filter((item) => item.count > 0).slice(0, 6).map((item) => item.name),
+        };
+      });
+    const youMentions = visibleMentions.filter((item) => canonicalKey(item.normalized, aliases) === youKey);
+    const youPrompts = new Set(youMentions.map((item) => String(item.promptId)));
+    const cited = visibleAnswers.filter((item) => item.citations.length);
+    const domainHits = cited.filter((item) => item.citations.some((cite) => cite.url.toLowerCase().includes(domain)));
+    const positions = youMentions.map((item) => item.position).filter((value): value is number => typeof value === "number");
+    return {
+      answerCount: visibleAnswers.filter((item) => item.status === "ok").length,
+      promptCount: promptIds.size || allowed.size,
+      scannedAt: done.reduce((latest, run) => Math.max(latest, run.finishedAt ?? run.startedAt), 0) || null,
+      youNamed: youPrompts.size,
+      you: {
+        mentionRate: promptIds.size ? Math.round((youPrompts.size / Math.max(promptIds.size, 1)) * 100) : 0,
+        citationShare: cited.length ? Math.round((domainHits.length / cited.length) * 100) : 0,
+        averagePosition: positions.length
+          ? Math.round((positions.reduce((sum, value) => sum + value, 0) / positions.length) * 10) / 10
+          : null,
+      },
+      chart: chart.slice(0, 7),
+      providers,
+      segments,
+      topics,
+    };
+  },
+});
+
 function canonicalKey(
   normalized: string,
   aliases: { normalized: string; canonical: string }[],
