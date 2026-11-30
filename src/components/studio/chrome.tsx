@@ -27,7 +27,7 @@ export function Studio({
         <header className="studio-top">
           <Wordmark />
           <ol className="dots" aria-label="Progress">
-            {Array.from({ length: 5 }, (_, index) => (
+            {Array.from({ length: 6 }, (_, index) => (
               <li key={index} data-on={index === step ? "true" : "false"} />
             ))}
           </ol>

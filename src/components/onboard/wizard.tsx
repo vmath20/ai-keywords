@@ -8,11 +8,11 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { api } from "../../../convex/_generated/api";
 import { PENDING_SITE_KEY, errorText, siteOrigin } from "@/lib/pending-site";
-import { ProductPreview, Studio } from "@/components/studio/chrome";
+import { BrandMark, ProductPreview, Studio } from "@/components/studio/chrome";
 import { PromptBoard } from "./prompt-board";
 import { cleanDomain, useBrandLogos } from "./use-logos";
 
-type Step = "referral" | "describe" | "market" | "prompts";
+type Step = "referral" | "describe" | "market" | "prompts" | "check";
 
 const sources = [
   "ChatGPT",
@@ -33,6 +33,7 @@ const dotFor: Record<Step, number> = {
   describe: 2,
   market: 3,
   prompts: 4,
+  check: 5,
 };
 
 function BackIcon() {
@@ -88,7 +89,7 @@ export function Wizard() {
 
   useEffect(() => {
     if (!project || step) return;
-    setStep(project.step === "ready" ? "prompts" : project.step);
+    setStep(project.step === "ready" ? "prompts" : project.step === "check" ? "check" : project.step);
   }, [project, step]);
 
   const promptRows = useQuery(api.prompts.list, project ? { projectId: project._id } : "skip");
@@ -177,14 +178,226 @@ export function Wizard() {
               <button type="button" className="back-link" onClick={() => setStep("market")}>
                 <BackIcon /> Back
               </button>
-              <Link href="/prompts" className="jam-next" onClick={() => void markReady({ projectId: project._id })}>
+              <button type="button" className="jam-next" onClick={() => setStep("check")}>
                 Continue
-              </Link>
+              </button>
             </div>
           }
         />
       ) : null}
+      {project && current === "check" ? (
+        <CheckStep
+          projectId={project._id}
+          brand={{ name: project.name, domain: project.domain, logoUrl: companyLogo }}
+          competitors={project.competitors.map((item) => ({
+            name: item.name,
+            domain: item.domain,
+            logoUrl: logoMap[cleanDomain(item.domain)] ?? null,
+          }))}
+          onBack={() => setStep("prompts")}
+          onDone={() => void markReady({ projectId: project._id })}
+        />
+      ) : null}
     </Studio>
+  );
+}
+
+const checksStarted = new Set<string>();
+
+function CheckStep({
+  projectId,
+  brand,
+  competitors,
+  onBack,
+  onDone,
+}: {
+  projectId: Id<"projects">;
+  brand: { name: string; domain: string; logoUrl?: string | null };
+  competitors: { name: string; domain: string; logoUrl?: string | null }[];
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const router = useRouter();
+  const latest = useQuery(api.checkData.latest, { projectId });
+  const run = useAction(api.check.runQuickCheck);
+  const add = useMutation(api.projects.addCompetitor);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const key = String(projectId);
+    if (latest !== null || checksStarted.has(key)) return;
+    checksStarted.add(key);
+    void run({ projectId }).catch((caught) => {
+      checksStarted.delete(key);
+      setError(errorText(caught));
+    });
+  }, [latest, projectId, run]);
+
+  const you = latest?.rows.find((row) => row.role === "customer");
+  const missing = latest?.status === "done" && (you?.rate ?? 0) === 0;
+  const listed = latest?.rows.filter((row) => row.role !== "other" && row.rate > 0) ?? [];
+  const logoFor = (name: string, role: string) => {
+    if (role === "customer") return brand.logoUrl;
+    const match = competitors.find((item) => item.name.toLowerCase() === name.toLowerCase());
+    return match?.logoUrl;
+  };
+
+  return (
+    <>
+      <h1>
+        {missing
+          ? "Your competitors are showing up in AI answers. You are not yet."
+          : "Here is who shows up in AI answers."}
+      </h1>
+      <p className="studio-copy">
+        From a quick check of {latest?.promptCount ?? 10} of your prompts
+        {latest?.providers.length ? ` on ${latest.providers.join(", ")}` : ""}.
+      </p>
+      {latest === undefined || latest === null || latest.status === "running" ? (
+        <p className="hint">Checking the questions. This usually takes a minute.</p>
+      ) : null}
+      {error ? <p className="prompt-error">{error}</p> : null}
+      {latest?.status === "error" && latest.error ? <p className="prompt-error">{latest.error}</p> : null}
+      {latest?.status === "error" ? (
+        <button
+          type="button"
+          className="jam-next"
+          onClick={() => {
+            checksStarted.delete(String(projectId));
+            setError("");
+            checksStarted.add(String(projectId));
+            void run({ projectId }).catch((caught) => {
+              checksStarted.delete(String(projectId));
+              setError(errorText(caught));
+            });
+          }}
+        >
+          Try again
+        </button>
+      ) : null}
+      {latest?.status === "done" ? (
+        <table className="rank-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Brand</th>
+              <th>Mentioned in</th>
+            </tr>
+          </thead>
+          <tbody>
+            {latest.rows.map((row) => {
+              const onList = competitors.some((item) => item.name.toLowerCase() === row.name.toLowerCase());
+              const rank =
+                row.role === "other" || row.rate === 0
+                  ? "–"
+                  : listed.findIndex((item) => item.name === row.name) + 1;
+              return (
+                <tr key={row.name} data-you={row.role === "customer" ? "true" : "false"}>
+                  <td>{rank}</td>
+                  <td>
+                    <div className="rank-brand">
+                      <BrandMark name={row.name} logoUrl={logoFor(row.name, row.role)} />
+                      <span>{row.name}</span>
+                      {row.role === "customer" ? <span className="rank-note">You</span> : null}
+                      {row.role === "other" && !onList ? <span className="rank-note">Not on your list</span> : null}
+                      {row.role === "other" && !onList ? (
+                        <button
+                          type="button"
+                          className="rank-add"
+                          onClick={() => void add({ projectId, name: row.name })}
+                        >
+                          Add
+                        </button>
+                      ) : null}
+                    </div>
+                  </td>
+                  <td>{row.rate}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : null}
+      <p className="hint">Based on the answers returned for this check.</p>
+      <AliasEditor projectId={projectId} />
+      <div className="studio-nav">
+        <button type="button" className="back-link" onClick={onBack}>
+          <BackIcon /> Back
+        </button>
+        <button
+          type="button"
+          className="jam-next"
+          onClick={() => {
+            onDone();
+            router.push("/prompts");
+          }}
+        >
+          Continue
+        </button>
+      </div>
+    </>
+  );
+}
+
+function AliasEditor({ projectId }: { projectId: Id<"projects"> }) {
+  const aliases = useQuery(api.checkData.listAliases, { projectId });
+  const save = useMutation(api.checkData.saveAlias);
+  const remove = useMutation(api.checkData.removeAlias);
+  const [open, setOpen] = useState(false);
+  const [canonical, setCanonical] = useState("");
+  const [alias, setAlias] = useState("");
+  const [error, setError] = useState("");
+
+  return (
+    <div className="alias-box">
+      <button type="button" className="text-link" onClick={() => setOpen((value) => !value)}>
+        Name spellings
+      </button>
+      {open ? (
+        <>
+          <p className="hint">Map another spelling, abbreviation, or product name to the same company.</p>
+          <form
+            className="alias-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setError("");
+              void save({ projectId, canonical, alias })
+                .then(() => setAlias(""))
+                .catch((caught) => setError(errorText(caught)));
+            }}
+          >
+            <input
+              className="jam-input"
+              value={canonical}
+              placeholder="Company"
+              onChange={(event) => setCanonical(event.target.value)}
+            />
+            <input
+              className="jam-input"
+              value={alias}
+              placeholder="Also called"
+              onChange={(event) => setAlias(event.target.value)}
+            />
+            <button className="jam-next" type="submit">
+              Save
+            </button>
+          </form>
+          {error ? <p className="prompt-error">{error}</p> : null}
+          <ul className="alias-list">
+            {(aliases ?? []).map((row) => (
+              <li key={row.id}>
+                <span>
+                  {row.alias} → {row.canonical}
+                </span>
+                <button type="button" className="text-link" onClick={() => void remove({ projectId, aliasId: row.id })}>
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </div>
   );
 }
 

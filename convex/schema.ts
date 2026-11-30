@@ -50,6 +50,59 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_domain", ["domain"]),
 
+  checkRuns: defineTable({
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+    status: v.union(v.literal("running"), v.literal("done"), v.literal("error")),
+    startedAt: v.number(),
+    finishedAt: v.optional(v.number()),
+    promptIds: v.array(v.id("prompts")),
+    providers: v.array(v.string()),
+    error: v.optional(v.string()),
+  }).index("by_project", ["projectId"]),
+
+  checkAnswers: defineTable({
+    runId: v.id("checkRuns"),
+    projectId: v.id("projects"),
+    promptId: v.id("prompts"),
+    provider: v.string(),
+    model: v.string(),
+    promptText: v.string(),
+    answer: v.string(),
+    status: v.union(v.literal("ok"), v.literal("error")),
+    error: v.optional(v.string()),
+    latencyMs: v.number(),
+    createdAt: v.number(),
+    citations: v.array(v.object({ url: v.string(), title: v.optional(v.string()) })),
+  }).index("by_run", ["runId"]),
+
+  checkMentions: defineTable({
+    runId: v.id("checkRuns"),
+    answerId: v.id("checkAnswers"),
+    projectId: v.id("projects"),
+    promptId: v.id("prompts"),
+    provider: v.string(),
+    name: v.string(),
+    normalized: v.string(),
+    role: v.union(v.literal("customer"), v.literal("competitor"), v.literal("other")),
+    recommended: v.boolean(),
+    position: v.optional(v.number()),
+    sentiment: v.union(v.literal("positive"), v.literal("neutral"), v.literal("negative")),
+    context: v.string(),
+    kind: v.string(),
+    features: v.array(v.string()),
+  })
+    .index("by_run", ["runId"])
+    .index("by_project", ["projectId"]),
+
+  brandAliases: defineTable({
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+    canonical: v.string(),
+    alias: v.string(),
+    normalized: v.string(),
+  }).index("by_project", ["projectId"]),
+
   prompts: defineTable({
     projectId: v.id("projects"),
     userId: v.id("users"),

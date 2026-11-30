@@ -144,6 +144,28 @@ export const saveMarket = mutation({
   },
 });
 
+export const addCompetitor = mutation({
+  args: { projectId: v.id("projects"), name: v.string(), domain: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const project = await requireProject(ctx, args.projectId, userId);
+    const name = args.name.replace(/\s+/g, " ").trim();
+    if (name.length < 2) throw new Error("Name the competitor.");
+    if (project.competitors.some((item) => item.name.toLowerCase() === name.toLowerCase())) return;
+    if (project.competitors.length >= 8) throw new Error("You can track 8 competitors.");
+    await ctx.db.patch(args.projectId, {
+      competitors: [
+        ...project.competitors,
+        {
+          name,
+          domain: (args.domain ?? "").replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].trim(),
+        },
+      ],
+      updatedAt: Date.now(),
+    });
+  },
+});
+
 export const markReady = mutation({
   args: { projectId: v.id("projects") },
   handler: async (ctx, args) => {

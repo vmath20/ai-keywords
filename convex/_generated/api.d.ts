@@ -9,6 +9,8 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as check from "../check.js";
+import type * as checkData from "../checkData.js";
 import type * as generate from "../generate.js";
 import type * as guard from "../guard.js";
 import type * as intake from "../intake.js";
@@ -27,6 +29,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  check: typeof check;
+  checkData: typeof checkData;
   generate: typeof generate;
   guard: typeof guard;
   intake: typeof intake;
