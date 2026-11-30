@@ -150,6 +150,47 @@
   font-variant-numeric: tabular-nums;
 }
 
+.lookup-traffic {
+  margin-top: 8px;
+}
+
+.lookup-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.lookup-metrics div {
+  border-top: 1px solid #ddd4c4;
+  padding-top: 10px;
+}
+
+.lookup-metrics dt {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b645b;
+}
+
+.lookup-metrics dd {
+  margin: 8px 0 0;
+  font-size: 28px;
+  letter-spacing: -0.04em;
+}
+
+.lookup-metrics dd[data-missing="true"] {
+  color: #c4bdb2;
+}
+
+.lookup-pages {
+  margin-top: 20px;
+}
+
+.lookup-pages .lookup-bars li {
+  grid-template-columns: minmax(160px, 1.4fr) 1fr 64px;
+}
+
 .lookup-split {
   display: grid;
   grid-template-columns: 1.4fr 0.8fr;
@@ -298,8 +339,14 @@
   .lookup-search,
   .lookup-head,
   .lookup-split,
-  .lookup-stats {
-    grid-template-columns: 1fr;
+  .lookup-stats,
+  .lookup-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lookup-pages .lookup-bars li,
+  .lookup-bars li {
+    grid-template-columns: minmax(90px, 120px) 1fr 52px;
   }
 
   .lookup-head h1 {

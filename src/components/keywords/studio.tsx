@@ -3,7 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { lookupKeywords, type KeywordReport, type KeywordRow } from "@/app/keywords/lookup";
+import { lookupKeywords, type KeywordReport, type KeywordRow, type TrafficReport } from "@/app/keywords/lookup";
 const INTENTS = ["informational", "commercial", "transactional", "navigational"] as const;
 
 export function KeywordStudio() {
@@ -59,7 +59,7 @@ export function KeywordStudio() {
           />
         </label>
         <button type="submit" disabled={busy || !website.trim()}>
-          {busy ? "Looking up…" : "Show keywords"}
+          {busy ? "Looking up…" : "Look up"}
         </button>
       </form>
 
@@ -69,27 +69,29 @@ export function KeywordStudio() {
         <section className="lookup-report">
           <div className="lookup-head">
             <div>
-              <p className="lookup-kicker">Google · United States</p>
+              <p className="lookup-kicker">Google search estimates</p>
               <h1>{report.domain}</h1>
               <p className="lookup-note">
-                {report.total.toLocaleString()} ranking keywords in the index. Showing the {report.rows.length} with the highest search volume.
+                Visits are estimated Google search traffic, not the site’s own analytics. {report.total.toLocaleString()} ranking keywords in the US index.
               </p>
             </div>
             <dl className="lookup-stats">
               <div>
-                <dt>Monthly searches</dt>
-                <dd>{formatCompact(sum(report.rows, "volume"))}</dd>
+                <dt>US organic visits</dt>
+                <dd>{report.traffic.organicVisits === null ? "—" : formatCompact(report.traffic.organicVisits)}</dd>
+              </div>
+              <div>
+                <dt>US paid visits</dt>
+                <dd>{report.traffic.paidVisits === null ? "—" : formatCompact(report.traffic.paidVisits)}</dd>
               </div>
               <div>
                 <dt>Median CPC</dt>
-                <dd>{money(median(report.rows.map((row) => row.cpc)))}</dd>
-              </div>
-              <div>
-                <dt>Est. traffic</dt>
-                <dd>{formatCompact(sum(report.rows, "traffic"))}</dd>
+                <dd>{report.rows.length ? money(median(report.rows.map((row) => row.cpc))) : "—"}</dd>
               </div>
             </dl>
           </div>
+
+          <TrafficView traffic={report.traffic} />
 
           {report.rows.length === 0 ? (
             <p className="lookup-empty">No Google ranking keywords came back for this domain.</p>
@@ -159,8 +161,90 @@ export function KeywordStudio() {
           )}
         </section>
       ) : (
-        <p className="lookup-lead">Enter a domain. The list is the keywords it ranks for on Google, with search volume, cost per click, and search intent.</p>
+        <p className="lookup-lead">Enter a domain. You get estimated Google visits, the pages and countries they come from, then the keywords behind them.</p>
       )}
+    </div>
+  );
+}
+
+const MISSING = ["Unique visitors", "Page views", "Pages / visit", "Visit duration", "Bounce rate"] as const;
+
+function TrafficView({ traffic }: { traffic: TrafficReport }) {
+  const sourcePeak = Math.max(1, traffic.organicVisits ?? 0, traffic.paidVisits ?? 0);
+  const pagePeak = Math.max(1, ...traffic.pages.map((page) => page.visits));
+  const countryPeak = Math.max(1, ...traffic.countries.map((country) => country.visits));
+  const sources = [
+    { label: "Organic search", visits: traffic.organicVisits },
+    { label: "Paid search", visits: traffic.paidVisits },
+  ];
+
+  return (
+    <div className="lookup-traffic">
+      <dl className="lookup-metrics">
+        {MISSING.map((name) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd data-missing="true">—</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="lookup-note">
+        Direct, referral, and social traffic are not in this source, and neither are the five measures above. The visit counts are estimated clicks from Google.
+      </p>
+
+      <div className="lookup-split">
+        <div className="lookup-panel">
+          <h2>Traffic sources · United States</h2>
+          <ul className="lookup-bars">
+            {sources.map((source) => (
+              <li key={source.label}>
+                <span>{source.label}</span>
+                <span className="lookup-track">
+                  <span style={{ width: `${source.visits ? Math.max(4, (source.visits / sourcePeak) * 100) : 0}%` }} />
+                </span>
+                <strong>{source.visits === null ? "—" : formatCompact(source.visits)}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="lookup-panel">
+          <h2>Countries · organic</h2>
+          {traffic.countries.length === 0 ? (
+            <p className="lookup-empty">No country estimates came back.</p>
+          ) : (
+            <ul className="lookup-bars">
+              {traffic.countries.map((country) => (
+                <li key={country.label}>
+                  <span>{country.label}</span>
+                  <span className="lookup-track">
+                    <span style={{ width: `${Math.max(4, (country.visits / countryPeak) * 100)}%` }} />
+                  </span>
+                  <strong>{formatCompact(country.visits)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div className="lookup-panel lookup-pages">
+        <h2>Pages · United States organic</h2>
+        {traffic.pages.length === 0 ? (
+          <p className="lookup-empty">No page estimates came back.</p>
+        ) : (
+          <ul className="lookup-bars">
+            {traffic.pages.map((page) => (
+              <li key={page.page}>
+                <span>{page.page}</span>
+                <span className="lookup-track">
+                  <span style={{ width: `${Math.max(4, (page.visits / pagePeak) * 100)}%` }} />
+                </span>
+                <strong>{formatCompact(page.visits)}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
@@ -196,10 +280,6 @@ function sortRows(rows: KeywordRow[], key: SortKey) {
     return right - left;
   });
   return copy;
-}
-
-function sum(rows: KeywordRow[], key: "volume" | "traffic") {
-  return rows.reduce((total, row) => total + row[key], 0);
 }
 
 function median(values: number[]) {
