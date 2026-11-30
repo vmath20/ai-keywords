@@ -13,7 +13,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Keyword Ninja",
   description:
-    "Paste a website. We read the company and draft the questions buyers ask AI assistants.",
+    "Paste a website and see the Google keywords it ranks for, with search volume, CPC, and intent.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

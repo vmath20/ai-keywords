@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useConvexAuth } from "convex/react";
 import { useSignInWithGoogle, useOauth } from "@convex-dev/auth/methods/google/react";
 import { api } from "../../../convex/_generated/api";
-import { ProductPreview, Studio } from "@/components/studio/chrome";
+import "@/components/landing/home.css";
 
 export default function LoginPage() {
   if (!process.env.NEXT_PUBLIC_CONVEX_URL) {
@@ -23,9 +23,9 @@ export default function LoginPage() {
 }
 
 function destinationPath(next: string | null) {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/onboard";
-  const path = next.split("?")[0] || "/onboard";
-  return path === "/login" ? "/onboard" : path;
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/keywords";
+  const path = next.split("?")[0] || "/keywords";
+  return path === "/login" ? "/keywords" : path;
 }
 
 function LoginForm() {
@@ -51,11 +51,14 @@ function LoginForm() {
   }, [destination, isAuthenticated, isLoading, next]);
 
   return (
-    <Studio step={0} preview={<ProductPreview name="Keyword Ninja" variant="overview" />}>
-      <h1>Sign in to save this website.</h1>
-      <p className="studio-copy">
-        Google is used only to keep the company profile and the questions on your account.
-      </p>
+    <main className="land">
+      <header className="land-bar">
+        <a className="land-home" href="/">Keyword Ninja</a>
+      </header>
+      <section className="land-hero">
+      <p>Google search data</p>
+      <h1>Sign in to look up a domain.</h1>
+      <p className="land-copy">Google is used only to keep your account.</p>
       {flowError ? (
         <p className="prompt-error">
           {flowError.error === "ACCESS_DENIED"
@@ -68,7 +71,7 @@ function LoginForm() {
       {error ? <p className="prompt-error">{error}</p> : null}
       <button
         type="button"
-        className="google-button"
+        className="land-go"
         disabled={busy}
         onClick={() => {
           setBusy(true);
@@ -82,7 +85,8 @@ function LoginForm() {
         <GoogleMark />
         {busy ? "Opening Google…" : "Sign in with Google"}
       </button>
-    </Studio>
+      </section>
+    </main>
   );
 }
 
