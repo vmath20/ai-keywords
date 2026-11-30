@@ -277,6 +277,8 @@ async function extract(
   competitors: string[],
   aliases: { alias: string; canonical: string }[],
 ) {
+  const read = await readMentions(answers, customer, competitors);
+  if (read.length) return read;
   const names = [...new Set([customer, ...competitors, ...aliases.map((item) => item.alias), ...aliases.map((item) => item.canonical)])];
   const rows = [];
   for (const answer of answers) {
@@ -305,6 +307,70 @@ async function extract(
     }
   }
   return rows;
+}
+
+async function readMentions(
+  answers: { answerId: Id<"checkAnswers">; provider: string; promptId: Id<"prompts">; answer: string }[],
+  customer: string,
+  competitors: string[],
+) {
+  const key = process.env.OPENROUTER_API_KEY?.trim();
+  if (!key) return [];
+  const packed = answers.map((item, index) => `[${index}] ${item.answer.slice(0, 1600)}`).join("\n\n");
+  try {
+    const payload = await postJson(
+      "https://openrouter.ai/api/v1/chat/completions",
+      {
+        model: process.env.OPENROUTER_MODEL?.trim() || "openai/gpt-4o-mini",
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              'Extract companies and products named in each answer. Return JSON {"mentions":[{"index":0,"name":"","recommended":false,"position":1,"sentiment":"neutral","context":""}]}. sentiment is positive, neutral, or negative.',
+          },
+          { role: "user", content: packed },
+        ],
+      },
+      { Authorization: `Bearer ${key}`, "HTTP-Referer": "https://ai-keywords-mu.vercel.app", "X-Title": "Keyword Ninja" },
+    );
+    const content = String(payload.choices?.[0]?.message?.content ?? "");
+    const start = content.indexOf("{");
+    const end = content.lastIndexOf("}");
+    const parsed = JSON.parse(content.slice(start, end + 1)) as {
+      mentions?: Array<{ index?: number; name?: string; recommended?: boolean; position?: number; sentiment?: string; context?: string }>;
+    };
+    const rows = [];
+    for (const item of parsed.mentions ?? []) {
+      const source = answers[Number(item.index)];
+      const name = String(item.name ?? "").replace(/\s+/g, " ").trim();
+      if (!source || name.length < 2) continue;
+      const sentiment: "positive" | "neutral" | "negative" =
+        item.sentiment === "positive" || item.sentiment === "negative" ? item.sentiment : "neutral";
+      const role = name.toLowerCase() === customer.toLowerCase()
+        ? "customer" as const
+        : competitors.some((competitor) => competitor.toLowerCase() === name.toLowerCase())
+          ? "competitor" as const
+          : "other" as const;
+      rows.push({
+        answerId: source.answerId,
+        promptId: source.promptId,
+        provider: source.provider,
+        name,
+        normalized: name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
+        role,
+        recommended: Boolean(item.recommended),
+        ...(typeof item.position === "number" ? { position: item.position } : {}),
+        sentiment,
+        context: String(item.context ?? "").slice(0, 280),
+        kind: "mention",
+        features: [] as string[],
+      });
+    }
+    return rows;
+  } catch {
+    return [];
+  }
 }
 
 async function postJson(url: string, body: unknown, headers: Record<string, string>) {
