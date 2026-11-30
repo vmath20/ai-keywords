@@ -12,6 +12,19 @@ export type KeywordRow = {
   position: number;
   traffic: number;
   competition: number | null;
+  url: string | null;
+};
+
+export type Opportunity = {
+  keyword: string;
+  volume: number;
+  cpc: number;
+  difficulty: number | null;
+  intent: string;
+  seed: string;
+  startUrl: string | null;
+  startKeyword: string | null;
+  startPosition: number | null;
 };
 
 export type TrafficSlice = {
@@ -24,9 +37,39 @@ export type PageTraffic = {
   visits: number;
 };
 
+export type RankBand = {
+  label: string;
+  keywords: number;
+};
+
+export type PaidKeyword = {
+  keyword: string;
+  volume: number;
+  cpc: number | null;
+  clicks: number | null;
+  cost: number | null;
+  competitors: number | null;
+};
+
+export type MonthStats = {
+  label: string;
+  organicClicks: number | null;
+  paidClicks: number | null;
+  adBudget: number | null;
+  averageOrganicRank: number | null;
+  averageAdRank: number | null;
+  organicKeywords: number | null;
+  adsPurchased: number | null;
+};
+
 export type TrafficReport = {
   organicVisits: number | null;
   paidVisits: number | null;
+  organicBands: RankBand[];
+  paidBands: RankBand[];
+  paidKeywords: PaidKeyword[];
+  paidKeywordTotal: number | null;
+  month: MonthStats | null;
   pages: PageTraffic[];
   countries: TrafficSlice[];
 };
@@ -35,6 +78,7 @@ export type KeywordReport = {
   domain: string;
   total: number;
   rows: KeywordRow[];
+  opportunities: Opportunity[];
   traffic: TrafficReport;
 };
 
@@ -56,7 +100,7 @@ export async function lookupKeywords(input: string): Promise<KeywordReport> {
   if (!key) throw new Error("Keyword lookup is not configured.");
 
   const { domain } = siteOrigin(input);
-  const [keywordPayload, pagesPayload, ...marketPayloads] = await Promise.all([
+  const [keywordPayload, pagesPayload, spyfuPayload, paidPayload, ...marketPayloads] = await Promise.all([
     treg(key, "serpstat.google.domain.ranked_keywords", {
       method: "SerpstatDomainProcedure.getDomainKeywords",
       id: "1",
@@ -68,6 +112,14 @@ export async function lookupKeywords(input: string): Promise<KeywordReport> {
         sort: { region_queries_count: "desc" },
       },
     }),
+    treg(key, "spyfu.google.domain.overview", { domain, countryCode: "US", pastNMonths: 1 }, "GET"),
+    treg(key, "spyfu.google.domain.paid_keywords", {
+      query: domain,
+      countryCode: "US",
+      pageSize: 12,
+      sortBy: "SearchVolume",
+      sortOrder: "Descending",
+    }, "GET"),
     treg(key, "dataforseo.x.dataforseo-labs-google-relevant-pages-live", [
       {
         target: domain,
@@ -99,6 +151,7 @@ export async function lookupKeywords(input: string): Promise<KeywordReport> {
 
   const data = Array.isArray(payload?.result?.data) ? payload.result.data : [];
   const rows = dedupe(data.map(readRow).filter((row): row is KeywordRow => row !== null));
+  const opportunities = await relatedOpenings(key, domain, rows);
   const countries: TrafficSlice[] = [];
   MARKETS.forEach((market, index) => {
     const visits = organicVisits(marketPayloads[index]?.body);
@@ -112,24 +165,38 @@ export async function lookupKeywords(input: string): Promise<KeywordReport> {
     domain,
     total: typeof payload?.result?.summary_info?.total === "number" ? payload.result.summary_info.total : rows.length,
     rows,
+    opportunities,
     traffic: {
       organicVisits: unitedStates === null ? null : Math.round(unitedStates),
       paidVisits: paid === null ? null : Math.round(paid),
+      organicBands: readBands(marketPayloads[0]?.body, "organic"),
+      paidBands: readBands(marketPayloads[0]?.body, "paid"),
+      paidKeywords: readPaid(paidPayload?.body),
+      paidKeywordTotal: paidTotal(paidPayload?.body),
+      month: readMonth(spyfuPayload?.body),
       pages: readPages(pagesPayload?.body),
       countries: countries.sort((a, b) => b.visits - a.visits),
     },
   };
 }
 
-async function treg(key: string, endpoint: string, body: unknown) {
-  const response = await fetch(`${TREG}/${endpoint}`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-treg-token": key,
-      "x-treg-route-max-cost": "0.08",
-    },
-    body: JSON.stringify(body),
+async function treg(key: string, endpoint: string, body: unknown, method: "GET" | "POST" = "POST") {
+  const url = new URL(`${TREG}/${endpoint}`);
+  const headers: Record<string, string> = {
+    "x-treg-token": key,
+    "x-treg-route-max-cost": "0.08",
+  };
+  if (method === "GET" && body && typeof body === "object") {
+    for (const [name, value] of Object.entries(body)) {
+      if (value !== undefined && value !== null) url.searchParams.set(name, String(value));
+    }
+  } else {
+    headers["content-type"] = "application/json";
+  }
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: method === "POST" ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });
   const payload = await response.json().catch(() => null);
@@ -153,6 +220,7 @@ function readRow(value: unknown): KeywordRow | null {
     position,
     traffic: numberOr(row.traff, 0),
     competition: typeof row.concurrency === "number" ? row.concurrency : null,
+    url: typeof row.url === "string" ? row.url : null,
   };
 }
 
@@ -214,6 +282,156 @@ function taskItems(body: unknown) {
   if (task.status_code !== 20000 || !Array.isArray(task.result) || !task.result[0]) return null;
   const result = task.result[0] as { items?: unknown };
   return Array.isArray(result.items) ? result.items : null;
+}
+
+const BANDS: [string, string][] = [
+  ["pos_1", "Position 1"],
+  ["pos_2_3", "Positions 2–3"],
+  ["pos_4_10", "Positions 4–10"],
+  ["pos_11_20", "Positions 11–20"],
+  ["pos_21_30", "Positions 21–30"],
+  ["pos_31_40", "Positions 31–40"],
+  ["pos_41_50", "Positions 41–50"],
+  ["pos_51_60", "Positions 51–60"],
+  ["pos_61_70", "Positions 61–70"],
+  ["pos_71_80", "Positions 71–80"],
+  ["pos_81_90", "Positions 81–90"],
+  ["pos_91_100", "Positions 91–100"],
+];
+
+const MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function readBands(body: unknown, channel: "organic" | "paid"): RankBand[] {
+  const metrics = firstMetrics(body);
+  const block = metrics?.[channel];
+  if (!block || typeof block !== "object") return [];
+  const record = block as Record<string, unknown>;
+  return BANDS.flatMap(([key, label]) => {
+    const keywords = record[key];
+    return typeof keywords === "number" && keywords > 0 ? [{ label, keywords: Math.round(keywords) }] : [];
+  });
+}
+
+function readPaid(body: unknown): PaidKeyword[] {
+  return spyfuRows(body).flatMap((row) => {
+    if (typeof row.keyword !== "string" || !row.keyword.trim()) return [];
+    return [{
+      keyword: row.keyword.trim(),
+      volume: Math.round(numberOr(row.searchVolume, 0)),
+      cpc: finite(row.exactCostPerClick),
+      clicks: finite(row.exactMonthlyClicks),
+      cost: finite(row.exactMonthlyCost),
+      competitors: finite(row.paidCompetitors),
+    }];
+  });
+}
+
+function paidTotal(body: unknown) {
+  if (!body || typeof body !== "object") return null;
+  const total = (body as { totalMatchingResults?: unknown }).totalMatchingResults;
+  return typeof total === "number" && Number.isFinite(total) ? Math.round(total) : null;
+}
+
+function readMonth(body: unknown): MonthStats | null {
+  const row = spyfuRows(body)[0];
+  if (!row) return null;
+  const month = numberOr(row.searchMonth, 0);
+  const year = numberOr(row.searchYear, 0);
+  return {
+    label: month >= 1 && month <= 12 && year ? `${MONTHS[month]} ${year}` : "Latest month",
+    organicClicks: finite(row.monthlyOrganicClicks),
+    paidClicks: finite(row.monthlyPaidClicks),
+    adBudget: finite(row.monthlyBudget),
+    averageOrganicRank: finite(row.averageOrganicRank),
+    averageAdRank: finite(row.averageAdRank),
+    organicKeywords: finite(row.totalOrganicResults),
+    adsPurchased: finite(row.totalAdsPurchased),
+  };
+}
+
+function spyfuRows(body: unknown) {
+  if (!body || typeof body !== "object") return [];
+  const results = (body as { results?: unknown }).results;
+  if (!Array.isArray(results)) return [];
+  return results.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object");
+}
+
+function finite(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+async function relatedOpenings(key: string, domain: string, rows: KeywordRow[]): Promise<Opportunity[]> {
+  const seed = pickSeed(domain, rows);
+  if (!seed) return [];
+  const response = await treg(key, "serpstat.google.keywords.ideas", {
+    method: "SerpstatKeywordProcedure.getRelatedKeywords",
+    id: "1",
+    params: {
+      keyword: seed.keyword,
+      se: "g_us",
+      withIntents: true,
+      size: 15,
+      sort: { region_queries_count: "desc" },
+    },
+  });
+  if (!response.ok) return [];
+  const body = response.body as { result?: { data?: unknown } } | null;
+  const ideas = Array.isArray(body?.result?.data) ? body.result.data : [];
+  const owned = new Set(rows.map((row) => row.keyword.toLowerCase()));
+  const openings: Opportunity[] = [];
+  for (const idea of ideas) {
+    const row = readIdea(idea);
+    if (!row || owned.has(row.keyword.toLowerCase()) || row.keyword.toLowerCase() === seed.keyword.toLowerCase()) continue;
+    const start = closestPage(row.keyword, rows) ?? seed;
+    openings.push({
+      keyword: row.keyword,
+      volume: row.volume,
+      cpc: row.cpc,
+      difficulty: row.difficulty,
+      intent: row.intent,
+      seed: seed.keyword,
+      startUrl: start.url,
+      startKeyword: start.keyword,
+      startPosition: start.position,
+    });
+  }
+  return openings.sort((a, b) => b.volume - a.volume).slice(0, 8);
+}
+
+function readIdea(value: unknown) {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  if (typeof row.keyword !== "string" || !row.keyword.trim()) return null;
+  const intents = Array.isArray(row.intents) ? row.intents.filter((item): item is string => typeof item === "string") : [];
+  return {
+    keyword: row.keyword.trim(),
+    volume: Math.round(numberOr(row.region_queries_count, 0)),
+    cpc: numberOr(row.cost, 0),
+    difficulty: typeof row.difficulty === "number" ? row.difficulty : null,
+    intent: intents[0] || "unspecified",
+  };
+}
+
+function pickSeed(domain: string, rows: KeywordRow[]) {
+  const brand = domain.split(".")[0]?.toLowerCase() ?? "";
+  const topical = rows.filter((row) => brand.length < 3 || !row.keyword.toLowerCase().includes(brand));
+  const pool = topical.length ? topical : rows;
+  return [...pool].sort((a, b) => b.volume - a.volume)[0] ?? null;
+}
+
+function closestPage(keyword: string, rows: KeywordRow[]) {
+  const words = new Set(keyword.toLowerCase().split(/\s+/).filter((word) => word.length > 2));
+  let best: KeywordRow | null = null;
+  let score = 0;
+  for (const row of rows) {
+    if (!row.url) continue;
+    const overlap = row.keyword.toLowerCase().split(/\s+/).filter((word) => words.has(word)).length;
+    if (overlap > score) {
+      score = overlap;
+      best = row;
+    }
+  }
+  return score > 0 ? best : null;
 }
 
 function shortPage(url: string) {

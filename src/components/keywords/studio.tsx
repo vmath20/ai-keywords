@@ -3,7 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { lookupKeywords, type KeywordReport, type KeywordRow, type TrafficReport } from "@/app/keywords/lookup";
+import { lookupKeywords, type KeywordReport, type KeywordRow, type Opportunity, type TrafficReport } from "@/app/keywords/lookup";
 const INTENTS = ["informational", "commercial", "transactional", "navigational"] as const;
 
 export function KeywordStudio() {
@@ -91,7 +91,9 @@ export function KeywordStudio() {
             </dl>
           </div>
 
-          <TrafficView traffic={report.traffic} />
+          <Actions rows={report.rows} opportunities={report.opportunities} />
+
+          <TrafficView traffic={report.traffic} rows={report.rows} />
 
           {report.rows.length === 0 ? (
             <p className="lookup-empty">No Google ranking keywords came back for this domain.</p>
@@ -161,52 +163,167 @@ export function KeywordStudio() {
           )}
         </section>
       ) : (
-        <p className="lookup-lead">Enter a domain. You get estimated Google visits, the pages and countries they come from, then the keywords behind them.</p>
+        <p className="lookup-lead">Enter a domain. You get the keywords to move up, the queries you do not rank for yet, and the page to start from.</p>
       )}
     </div>
   );
 }
 
-const MISSING = ["Unique visitors", "Page views", "Pages / visit", "Visit duration", "Bounce rate"] as const;
+function Actions({ rows, opportunities }: { rows: KeywordRow[]; opportunities: Opportunity[] }) {
+  const improve = [...rows].filter((row) => row.position >= 4 && row.volume > 0).sort((a, b) => b.volume - a.volume).slice(0, 6);
+  if (!improve.length && !opportunities.length) return null;
+  return (
+    <div className="lookup-split lookup-actions">
+      <div className="lookup-panel">
+        <h2>Move these up</h2>
+        <p className="lookup-caption">You already rank. These are outside the top 3, ordered by search volume.</p>
+        {improve.length === 0 ? (
+          <p className="lookup-empty">Every keyword you rank for is already in the top 3.</p>
+        ) : (
+          <ul className="lookup-tasks">
+            {improve.map((row) => (
+              <li key={row.keyword}>
+                <div>
+                  <strong>{row.keyword}</strong>
+                  <span>Position {row.position} · {formatCompact(row.volume)} searches · {money(row.cpc)} CPC</span>
+                </div>
+                <p>Strengthen the page that already ranks.</p>
+                {row.url ? <a href={row.url}>{shortPath(row.url)}</a> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="lookup-panel">
+        <h2>Rank for these next</h2>
+        <p className="lookup-caption">Related queries you do not rank for, from the same topic as your biggest keyword.</p>
+        {opportunities.length === 0 ? (
+          <p className="lookup-empty">No related queries came back beyond the keywords you already rank for.</p>
+        ) : (
+          <ul className="lookup-tasks">
+            {opportunities.map((row) => (
+              <li key={row.keyword}>
+                <div>
+                  <strong>{row.keyword}</strong>
+                  <span>
+                    {formatCompact(row.volume)} searches · {money(row.cpc)} CPC
+                    {row.difficulty == null ? "" : ` · difficulty ${Math.round(row.difficulty)}`}
+                    {row.intent === "unspecified" ? "" : ` · ${label(row.intent)}`}
+                  </span>
+                </div>
+                <p>
+                  You do not rank for this.
+                  {row.startKeyword ? ` The closest query you do rank for is “${row.startKeyword}” at position ${row.startPosition}.` : ""}
+                </p>
+                {row.startUrl ? <a href={row.startUrl}>Start from {shortPath(row.startUrl)}</a> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
 
-function TrafficView({ traffic }: { traffic: TrafficReport }) {
-  const sourcePeak = Math.max(1, traffic.organicVisits ?? 0, traffic.paidVisits ?? 0);
+function shortPath(url: string) {
+  try {
+    const parsed = new URL(url);
+    const path = parsed.pathname === "/" ? parsed.hostname : `${parsed.hostname.replace(/^www\./, "")}${parsed.pathname}`;
+    return path.length > 64 ? `${path.slice(0, 61)}…` : path;
+  } catch {
+    return url;
+  }
+}
+
+function TrafficView({ traffic, rows }: { traffic: TrafficReport; rows: KeywordRow[] }) {
   const pagePeak = Math.max(1, ...traffic.pages.map((page) => page.visits));
   const countryPeak = Math.max(1, ...traffic.countries.map((country) => country.visits));
-  const sources = [
-    { label: "Organic search", visits: traffic.organicVisits },
-    { label: "Paid search", visits: traffic.paidVisits },
-  ];
+  const organicKeywords = [...rows].sort((a, b) => b.traffic - a.traffic || b.volume - a.volume).slice(0, 12);
+  const bandPeak = Math.max(1, ...traffic.organicBands.map((band) => band.keywords), ...traffic.paidBands.map((band) => band.keywords));
+  const month = traffic.month;
 
   return (
     <div className="lookup-traffic">
       <dl className="lookup-metrics">
-        {MISSING.map((name) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd data-missing="true">—</dd>
-          </div>
-        ))}
+        <Metric label={month ? `Organic clicks · ${month.label}` : "Organic clicks"} value={count(month?.organicClicks)} />
+        <Metric label={month ? `Paid clicks · ${month.label}` : "Paid clicks"} value={count(month?.paidClicks)} />
+        <Metric label="Ad budget" value={month?.adBudget == null ? "—" : money(month.adBudget)} />
+        <Metric label="Avg. organic rank" value={rank(month?.averageOrganicRank)} />
+        <Metric label="Avg. ad rank" value={rank(month?.averageAdRank)} />
       </dl>
       <p className="lookup-note">
-        Direct, referral, and social traffic are not in this source, and neither are the five measures above. The visit counts are estimated clicks from Google.
+        {month ? `${month.label}, United States, from SpyFu.` : "United States."} Organic clicks, paid clicks, ad budget, and average rank are monthly Google search figures. Unique visitors, page views, pages per visit, visit duration, and bounce rate are not published for a domain without its own analytics.
       </p>
 
-      <div className="lookup-split">
-        <div className="lookup-panel">
-          <h2>Traffic sources · United States</h2>
+      <div className="lookup-panel">
+        <h2>Organic search · where the rankings sit</h2>
+        {traffic.organicBands.length === 0 ? (
+          <p className="lookup-empty">No organic rank breakdown came back.</p>
+        ) : (
           <ul className="lookup-bars">
-            {sources.map((source) => (
-              <li key={source.label}>
-                <span>{source.label}</span>
+            {traffic.organicBands.map((band) => (
+              <li key={band.label}>
+                <span>{band.label}</span>
                 <span className="lookup-track">
-                  <span style={{ width: `${source.visits ? Math.max(4, (source.visits / sourcePeak) * 100) : 0}%` }} />
+                  <span style={{ width: `${Math.max(4, (band.keywords / bandPeak) * 100)}%` }} />
                 </span>
-                <strong>{source.visits === null ? "—" : formatCompact(source.visits)}</strong>
+                <strong>{band.keywords.toLocaleString()}</strong>
               </li>
             ))}
           </ul>
-        </div>
+        )}
+        <KeywordTable
+          caption="Keywords sending the estimated organic visits"
+          rows={organicKeywords.map((row) => [
+            row.keyword,
+            String(row.position),
+            row.volume.toLocaleString(),
+            formatCompact(row.traffic),
+            money(row.cpc),
+            label(row.intent),
+          ])}
+          headers={["Keyword", "Position", "Volume", "Est. visits", "CPC", "Type"]}
+        />
+      </div>
+
+      <div className="lookup-panel lookup-pages">
+        <h2>
+          Paid search
+          {traffic.paidKeywordTotal ? ` · ${traffic.paidKeywordTotal.toLocaleString()} keywords` : ""}
+          {month?.adsPurchased != null ? ` · ${Math.round(month.adsPurchased).toLocaleString()} ads purchased` : ""}
+        </h2>
+        {traffic.paidBands.length > 0 ? (
+          <ul className="lookup-bars">
+            {traffic.paidBands.map((band) => (
+              <li key={band.label}>
+                <span>{band.label}</span>
+                <span className="lookup-track">
+                  <span style={{ width: `${Math.max(4, (band.keywords / bandPeak) * 100)}%` }} />
+                </span>
+                <strong>{band.keywords.toLocaleString()}</strong>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {traffic.paidKeywords.length === 0 ? (
+          <p className="lookup-empty">No paid keywords came back.</p>
+        ) : (
+          <KeywordTable
+            caption="Highest-volume Google Ads keywords"
+            headers={["Keyword", "Volume", "Exact CPC", "Monthly clicks", "Monthly cost", "Competitors"]}
+            rows={traffic.paidKeywords.map((row) => [
+              row.keyword,
+              row.volume.toLocaleString(),
+              row.cpc == null ? "—" : money(row.cpc),
+              row.clicks == null ? "—" : formatCompact(row.clicks),
+              row.cost == null ? "—" : money(row.cost),
+              row.competitors == null ? "—" : String(Math.round(row.competitors)),
+            ])}
+          />
+        )}
+      </div>
+
+      <div className="lookup-split">
         <div className="lookup-panel">
           <h2>Countries · organic</h2>
           {traffic.countries.length === 0 ? (
@@ -225,7 +342,6 @@ function TrafficView({ traffic }: { traffic: TrafficReport }) {
             </ul>
           )}
         </div>
-      </div>
 
       <div className="lookup-panel lookup-pages">
         <h2>Pages · United States organic</h2>
@@ -245,8 +361,53 @@ function TrafficView({ traffic }: { traffic: TrafficReport }) {
           </ul>
         )}
       </div>
+      </div>
     </div>
   );
+}
+
+function Metric({ label: name, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd data-missing={value === "—" ? "true" : "false"}>{value}</dd>
+    </div>
+  );
+}
+
+function KeywordTable({ caption, headers, rows }: { caption: string; headers: string[]; rows: string[][] }) {
+  if (!rows.length) return null;
+  return (
+    <div className="lookup-table-wrap">
+      <p className="lookup-caption">{caption}</p>
+      <table className="lookup-table">
+        <thead>
+          <tr>
+            {headers.map((header) => (
+              <th key={header}>{header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row[0]}>
+              {row.map((cell, index) => (
+                <td key={`${row[0]}-${index}`}>{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function count(value: number | null | undefined) {
+  return value == null ? "—" : formatCompact(value);
+}
+
+function rank(value: number | null | undefined) {
+  return value == null ? "—" : value.toFixed(1);
 }
 
 type SortKey = "keyword" | "volume" | "cpc" | "intent" | "difficulty" | "position";
