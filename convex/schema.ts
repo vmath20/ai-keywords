@@ -107,10 +107,13 @@ export default defineSchema({
     projectId: v.id("projects"),
     userId: v.id("users"),
     siteUrl: v.string(),
-    refreshToken: v.string(),
+    refreshToken: v.optional(v.string()),
     accessToken: v.optional(v.string()),
     accessExpiresAt: v.optional(v.number()),
     connectedAt: v.number(),
+    provider: v.optional(v.union(v.literal("google"), v.literal("composio"))),
+    connectedAccountId: v.optional(v.string()),
+    sites: v.optional(v.array(v.string())),
   }).index("by_project", ["projectId"]),
 
   gscStates: defineTable({
@@ -129,6 +132,13 @@ export default defineSchema({
     position: v.number(),
     updatedAt: v.number(),
   }).index("by_project_kind", ["projectId", "kind"]),
+
+  sitePages: defineTable({
+    projectId: v.id("projects"),
+    path: v.string(),
+    source: v.union(v.literal("sitemap"), v.literal("crawl"), v.literal("citation"), v.literal("shipped")),
+    updatedAt: v.number(),
+  }).index("by_project", ["projectId"]),
 
   keywordStats: defineTable({
     projectId: v.id("projects"),

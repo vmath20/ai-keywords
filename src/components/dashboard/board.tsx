@@ -2,10 +2,15 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useAction, useMutation, useQuery, useConvexAuth } from "convex/react";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { api } from "../../../convex/_generated/api";
 import { BrandMark } from "@/components/studio/chrome";
 import { brandNameKey, cleanDomain, useBrandLogos, useNamedLogos } from "@/components/onboard/use-logos";
 import { loadKeywordVolumes } from "@/app/dashboard/volumes";
+import { Menu } from "./menu";
+import { AnswersView } from "./answers-view";
+import { PagesView } from "./pages-view";
+import { SourcesView } from "./sources-view";
 import "./dashboard.css";
 
 const aiTabs = ["Overview", "Prompts", "Competitors", "Answers", "Sources", "Pages", "Accuracy"];
@@ -25,12 +30,19 @@ export function Dashboard() {
   const [openTopic, setOpenTopic] = useState("");
   const [notice, setNotice] = useState("");
   const [volumeNote, setVolumeNote] = useState("");
+  const [pageNote, setPageNote] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [now, setNow] = useState<number | null>(null);
   const pulled = useRef(false);
+  const discovered = useRef(false);
+  const { signOut } = useAuthActions();
   const rerun = useAction(api.check.runQuickCheck);
-  const begin = useAction(api.gsc.begin);
   const pull = useAction(api.gsc.pull);
+  const linkConsole = useAction(api.composio.link);
+  const syncConsole = useAction(api.composio.sync);
+  const saveComposio = useMutation(api.gsc.saveComposioSnapshot);
   const saveKeywords = useMutation(api.gsc.saveKeywords);
+  const discoverPages = useAction(api.pages.discover);
 
   useEffect(() => {
     const days = range === "7" ? 7 : 30;
@@ -38,9 +50,10 @@ export function Dashboard() {
   }, [range]);
 
   useEffect(() => {
-    const flag = new URLSearchParams(window.location.search).get("gsc");
+    const params = new URLSearchParams(window.location.search);
+    const flag = params.get("gsc");
     if (flag === "connected") setNotice("Google Search Console is connected.");
-    if (flag === "error") setNotice("Google Search Console did not connect. Try again.");
+    if (flag === "error" || params.get("status") === "failed") setNotice("Google Search Console did not connect. Try again.");
     if (flag === "missing") setNotice("That Google account has no Search Console property for this site.");
   }, []);
 
@@ -52,6 +65,11 @@ export function Dashboard() {
   const queries = useQuery(api.gsc.rows, project && mode === "search" ? { projectId: project._id, kind: "query" } : "skip");
   const pages = useQuery(api.gsc.rows, project && mode === "search" && tab === "Pages" ? { projectId: project._id, kind: "page" } : "skip");
   const storedKeywords = useQuery(api.gsc.keywordStats, project ? { projectId: project._id } : "skip");
+  const library = useQuery(
+    api.checkData.library,
+    project ? { projectId: project._id, from: since, provider: provider || undefined, category: category || undefined } : "skip",
+  );
+  const sitePages = useQuery(api.pagesData.list, project && mode === "ai" && tab === "Pages" ? { projectId: project._id } : "skip");
   const names = [...(board?.chart.map((item) => item.name) ?? []), ...(board?.topics.flatMap((item) => item.brands) ?? [])];
   const logoMap = useBrandLogos([project?.domain, ...(project?.competitors.map((item) => item.domain) ?? [])]);
   const named = useNamedLogos(names);
@@ -63,10 +81,40 @@ export function Dashboard() {
   }, [board?.scannedAt]);
 
   useEffect(() => {
-    if (!project || !gsc?.connected || pulled.current) return;
+    if (!project || pulled.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const returning = params.get("gsc") === "composio" && params.get("status") !== "failed";
+    if (!returning && !gsc?.connected) return;
     pulled.current = true;
+    if (returning || gsc?.provider === "composio") {
+      void syncConsole({ projectId: project._id }).then(async (result) => {
+        if ("error" in result) {
+          setNotice(result.error);
+          return;
+        }
+        await saveComposio({
+          projectId: project._id,
+          siteUrl: result.siteUrl,
+          sites: result.sites,
+          connectedAccountId: result.connectedAccountId,
+          queries: result.queries,
+          pages: result.pages,
+        });
+        setNotice(`Search Console is reading ${result.siteUrl}.`);
+      }).catch(() => setNotice("Search Console data did not refresh."));
+      return;
+    }
     void pull({ projectId: project._id }).catch(() => setNotice("Search Console data did not refresh."));
-  }, [gsc?.connected, project, pull]);
+  }, [gsc?.connected, gsc?.provider, project, pull, saveComposio, syncConsole]);
+
+  useEffect(() => {
+    if (!project || mode !== "ai" || tab !== "Pages" || discovered.current) return;
+    discovered.current = true;
+    setPageNote("Reading the sitemap…");
+    void discoverPages({ projectId: project._id })
+      .then((result) => setPageNote(result.found === "sitemap" ? "" : result.found === "crawl" ? "" : ""))
+      .catch(() => setPageNote("The site pages could not be read. Cited pages still show below."));
+  }, [discoverPages, mode, project, tab]);
 
   function logoFor(name: string) {
     if (project && name.toLowerCase() === project.name.toLowerCase()) return companyLogo;
@@ -76,6 +124,40 @@ export function Dashboard() {
       if (cached) return cached;
     }
     return named[brandNameKey(name)] ?? null;
+  }
+
+  async function connectConsole() {
+    if (!project) return;
+    try {
+      const result = await linkConsole({ projectId: project._id });
+      if ("error" in result) setNotice(result.error);
+      else window.location.href = result.url;
+    } catch {
+      setNotice("Search Console did not open. Check that COMPOSIO_API_KEY is set on Convex.");
+    }
+  }
+
+  async function chooseSite(siteUrl: string) {
+    if (!project) return;
+    let result: Awaited<ReturnType<typeof syncConsole>>;
+    try {
+      result = await syncConsole({ projectId: project._id, siteUrl });
+    } catch {
+      setNotice("Search Console data did not refresh.");
+      return;
+    }
+    if ("error" in result) {
+      setNotice(result.error);
+      return;
+    }
+    await saveComposio({
+      projectId: project._id,
+      siteUrl: result.siteUrl,
+      sites: result.sites,
+      connectedAccountId: result.connectedAccountId,
+      queries: result.queries,
+      pages: result.pages,
+    });
   }
 
   async function loadVolumes() {
@@ -108,7 +190,6 @@ export function Dashboard() {
           <span><NavIcon name="pulse" /> Pulse</span>
           <span data-on="true"><NavIcon name="analytics" /> Analytics</span>
           <span><NavIcon name="actions" /> Actions</span>
-          <span><NavIcon name="search" /> Search</span>
         </nav>
         <div className="dash-user">
           {me?.image ? <img src={me.image} alt="" /> : <BrandMark name={me?.name || "You"} />}
@@ -127,11 +208,20 @@ export function Dashboard() {
             </div>
           </div>
           <div className="dash-actions">
-            <span className="dash-meta">Updated {scanned}</span>
-            <button type="button" onClick={() => window.location.reload()}>Refresh</button>
+            <span className="dash-meta">Updated {now ? "just now" : "…"}</span>
+            <span className="dash-meta">Last scan {scanned}</span>
+            <button type="button" onClick={() => window.location.reload()}><RefreshIcon /> Refresh</button>
             <button type="button" disabled={!project} onClick={() => project && void rerun({ projectId: project._id })}>
               Rerun scan
             </button>
+            <div className="menu end">
+              <button type="button" onClick={() => setSettingsOpen((open) => !open)}>Settings</button>
+              {settingsOpen ? (
+                <div className="menu-panel">
+                  <button type="button" onClick={() => void signOut()}>Sign out</button>
+                </div>
+              ) : null}
+            </div>
           </div>
         </header>
         <div className="dash-tabbar">
@@ -143,35 +233,27 @@ export function Dashboard() {
             ))}
           </div>
           <div className="dash-actions">
-            <button type="button" data-on={mode === "search" ? "true" : "false"} onClick={() => { setMode("search"); setTab("Overview"); }}>
-              Search
+            <button type="button" className="mode-button" data-on={mode === "search" ? "true" : "false"} onClick={() => { setMode("search"); setTab("Overview"); }}>
+              <GoogleMark /> Search
             </button>
-            <button type="button" data-on={mode === "ai" ? "true" : "false"} onClick={() => { setMode("ai"); setTab("Overview"); }}>
-              AI
+            <button type="button" className="mode-button" data-on={mode === "ai" ? "true" : "false"} onClick={() => { setMode("ai"); setTab("Overview"); }}>
+              <Spark /> AI
             </button>
           </div>
         </div>
 
         {mode === "ai" && tab === "Overview" && board ? (
           <>
-            <div className="dash-filters">
-              <select value={range} onChange={(event) => setRange(event.target.value as "30" | "7" | "all")}>
-                <option value="30">Last 30 days</option>
-                <option value="7">Last 7 days</option>
-                <option value="all">All time</option>
-              </select>
-              <span className="dash-quiet">Comparable prior period unavailable</span>
-              <select value={provider} onChange={(event) => setProvider(event.target.value)}>
-                <option value="">All providers</option>
-                {board.providers.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
-              </select>
-              <select value={category} onChange={(event) => setCategory(event.target.value)}>
-                <option value="">All segments</option>
-                {board.segments.map((item) => (
-                  <option key={item.name} value={item.name}>{item.name}</option>
-                ))}
-              </select>
-            </div>
+            <FilterBar
+              range={range}
+              provider={provider}
+              category={category}
+              providers={board.providers}
+              segments={board.segments}
+              onRange={setRange}
+              onProvider={setProvider}
+              onCategory={setCategory}
+            />
             <h2>Visibility score</h2>
             <p className="dash-copy">
               How often {project?.name || "you"} appears in AI answers across {board.providers.length} providers
@@ -288,15 +370,21 @@ export function Dashboard() {
             <h2>Search performance</h2>
             <p className="dash-copy">Your clicks from Google over time, from Search Console.</p>
             {gsc?.connected ? (
-              <p className="dash-copy">Connected to {gsc.siteUrl}.</p>
+              <div className="dash-filters">
+                <p className="dash-copy">Connected to {gsc.siteUrl}.</p>
+                {(gsc.sites ?? []).length > 1 ? (
+                  <Menu
+                    value={gsc.siteUrl ?? ""}
+                    options={(gsc.sites ?? []).map((site) => ({ value: site, label: site }))}
+                    onChange={(site) => void chooseSite(site)}
+                    wide
+                  />
+                ) : null}
+              </div>
             ) : (
               <p className="dash-connect">
                 Connect Google Search Console to see the clicks, searches and pages that bring people to your site.
-                <button
-                  type="button"
-                  disabled={!project}
-                  onClick={() => project && void begin({ projectId: project._id }).then((url) => { window.location.href = url; })}
-                >
+                <button type="button" disabled={!project} onClick={() => void connectConsole()}>
                   Connect Search Console
                 </button>
               </p>
@@ -422,11 +510,93 @@ export function Dashboard() {
           </>
         ) : null}
 
-        {mode === "ai" && tab !== "Overview" ? (
-          <p className="dash-copy">This view uses the same saved answers. Open Overview for the score, topics, and provider table.</p>
+        {mode === "ai" && tab !== "Overview" && board ? (
+          <FilterBar
+            range={range}
+            provider={provider}
+            category={category}
+            providers={board.providers}
+            segments={board.segments}
+            onRange={setRange}
+            onProvider={setProvider}
+            onCategory={setCategory}
+          />
+        ) : null}
+        {mode === "ai" && tab === "Answers" && library ? (
+          <AnswersView
+            rows={library.answers}
+            provider={provider}
+            category={category}
+            providers={board?.providers ?? []}
+            segments={board?.segments ?? []}
+            onProvider={setProvider}
+            onCategory={setCategory}
+          />
+        ) : null}
+        {mode === "ai" && tab === "Sources" && library ? <SourcesView rows={library.answers} domain={project?.domain ?? ""} /> : null}
+        {mode === "ai" && tab === "Pages" && library ? (
+          <>
+            {pageNote ? <p className="dash-copy">{pageNote}</p> : null}
+            <PagesView
+              domain={project?.domain ?? ""}
+              pages={sitePages ?? []}
+              answers={library.answers}
+              connected={Boolean(gsc?.connected)}
+              onConnect={() => void connectConsole()}
+            />
+          </>
+        ) : null}
+        {mode === "ai" && (tab === "Prompts" || tab === "Competitors" || tab === "Accuracy") ? (
+          <p className="dash-copy">This view uses the same saved answers. Overview, Answers, Sources, and Pages are filled in.</p>
         ) : null}
         {!board && mode === "ai" ? <p className="dash-copy">Loading the saved answers…</p> : null}
       </main>
+    </div>
+  );
+}
+
+function FilterBar({
+  range,
+  provider,
+  category,
+  providers,
+  segments,
+  onRange,
+  onProvider,
+  onCategory,
+}: {
+  range: "30" | "7" | "all";
+  provider: string;
+  category: string;
+  providers: { name: string }[];
+  segments: { name: string; count: number }[];
+  onRange: (value: "30" | "7" | "all") => void;
+  onProvider: (value: string) => void;
+  onCategory: (value: string) => void;
+}) {
+  return (
+    <div className="dash-filters">
+      <Menu
+        value={range}
+        options={[
+          { value: "30", label: "Last 30 days" },
+          { value: "7", label: "Last 7 days" },
+          { value: "all", label: "All time" },
+        ]}
+        onChange={(value) => onRange(value as "30" | "7" | "all")}
+      />
+      <span className="dash-quiet">Comparable prior period unavailable</span>
+      <Menu
+        value={provider}
+        options={[{ value: "", label: "All providers" }, ...providers.map((item) => ({ value: item.name, label: item.name }))]}
+        onChange={onProvider}
+      />
+      <Menu
+        wide
+        value={category}
+        options={[{ value: "", label: "All segments" }, ...segments.map((item) => ({ value: item.name, label: item.name, count: item.count }))]}
+        onChange={onCategory}
+      />
     </div>
   );
 }
@@ -444,7 +614,35 @@ function timeAgo(stamp: number, now: number) {
   return `${Math.round(hours / 24)}d ago`;
 }
 
-function NavIcon({ name }: { name: "pulse" | "analytics" | "actions" | "search" }) {
+function RefreshIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M13.5 8A5.5 5.5 0 1 1 8 2.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M8 1.2 10.4 3.4 8 5.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true">
+      <path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.8H9v3.4h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5Z" />
+      <path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.2l-2.9-2.2c-.8.6-1.9.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H.9v2.3A9 9 0 0 0 9 18Z" />
+      <path fill="#FBBC05" d="M3.9 10.7A5.4 5.4 0 0 1 3.6 9c0-.6.1-1.2.3-1.7V5H.9A9 9 0 0 0 0 9c0 1.4.3 2.8.9 4l3-2.3Z" />
+      <path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 .9 5l3 2.3C4.6 5.2 6.6 3.6 9 3.6Z" />
+    </svg>
+  );
+}
+
+function Spark() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.2 9.3 6.2 14.2 7.5 9.3 8.8 8 13.8 6.7 8.8 1.8 7.5 6.7 6.2Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function NavIcon({ name }: { name: "pulse" | "analytics" | "actions" }) {
   if (name === "analytics") {
     return (
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -456,14 +654,6 @@ function NavIcon({ name }: { name: "pulse" | "analytics" | "actions" | "search" 
     return (
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path d="M3 13V8M8 13V3M13 13V6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (name === "search") {
-    return (
-      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <circle cx="7" cy="7" r="4.2" stroke="currentColor" strokeWidth="1.4" />
-        <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     );
   }

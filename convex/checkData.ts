@@ -476,6 +476,104 @@ export const overview = query({
   },
 });
 
+export const library = query({
+  args: {
+    projectId: v.id("projects"),
+    provider: v.optional(v.string()),
+    category: v.optional(v.string()),
+    from: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const project = await requireProject(ctx, args.projectId, userId);
+    const [runs, prompts, aliases, mentions] = await Promise.all([
+      ctx.db.query("checkRuns").withIndex("by_project", (q) => q.eq("projectId", args.projectId)).collect(),
+      ctx.db.query("prompts").withIndex("by_project", (q) => q.eq("projectId", args.projectId)).collect(),
+      ctx.db.query("brandAliases").withIndex("by_project", (q) => q.eq("projectId", args.projectId)).collect(),
+      ctx.db.query("checkMentions").withIndex("by_project", (q) => q.eq("projectId", args.projectId)).collect(),
+    ]);
+    const done = new Set(
+      runs
+        .filter((run) => run.status === "done" && (args.from === undefined || run.startedAt >= args.from))
+        .map((run) => run._id),
+    );
+    const allowed = new Set(
+      prompts.filter((item) => !args.category || item.category === args.category).map((item) => String(item._id)),
+    );
+    const promptCategory = new Map(prompts.map((item) => [String(item._id), item.category]));
+    const youKey = canonicalKey(normalizeName(project.name), aliases);
+    const byAnswer = new Map<string, typeof mentions>();
+    for (const mention of mentions) {
+      if (!done.has(mention.runId) || !allowed.has(String(mention.promptId))) continue;
+      if (args.provider && mention.provider !== args.provider) continue;
+      const key = String(mention.answerId);
+      const list = byAnswer.get(key) ?? [];
+      list.push(mention);
+      byAnswer.set(key, list);
+    }
+    const answers = [];
+    for (const runId of done) {
+      const batch = await ctx.db.query("checkAnswers").withIndex("by_run", (q) => q.eq("runId", runId)).collect();
+      for (const answer of batch) {
+        if (answer.status !== "ok" || !allowed.has(String(answer.promptId))) continue;
+        if (args.provider && answer.provider !== args.provider) continue;
+        const rows = byAnswer.get(String(answer._id)) ?? [];
+        const yours = rows.filter((item) => canonicalKey(item.normalized, aliases) === youKey);
+        const competitors = [...new Set(rows.filter((item) => item.role === "competitor").map((item) => item.name))];
+        const position = yours.map((item) => item.position).find((value): value is number => typeof value === "number") ?? null;
+        answers.push({
+          id: String(answer._id),
+          createdAt: answer.createdAt,
+          provider: answer.provider,
+          category: promptCategory.get(String(answer.promptId)) ?? "",
+          sentiment: sentimentOf(yours),
+          position,
+          question: answer.promptText,
+          answer: answer.answer,
+          competitors,
+          youMentioned: yours.length > 0,
+          citations: answer.citations
+            .map((cite) => ({
+              url: cite.url,
+              title: cite.title ?? null,
+              domain: hostOf(cite.url),
+              path: pathOf(cite.url),
+            }))
+            .filter((cite) => cite.domain),
+        });
+      }
+    }
+    answers.sort((a, b) => b.createdAt - a.createdAt);
+    return { answers: answers.slice(0, 200) };
+  },
+});
+
+function sentimentOf(rows: { sentiment: "positive" | "neutral" | "negative" }[]) {
+  if (!rows.length) return "unavailable" as const;
+  const score = { positive: 0, neutral: 0, negative: 0 };
+  for (const row of rows) score[row.sentiment] += 1;
+  if (score.negative > 0 && score.negative >= score.positive && score.negative >= score.neutral) return "negative" as const;
+  if (score.positive > 0 && score.positive >= score.neutral) return "positive" as const;
+  return "neutral" as const;
+}
+
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function pathOf(url: string) {
+  try {
+    const path = new URL(url).pathname || "/";
+    return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+  } catch {
+    return "";
+  }
+}
+
 function canonicalKey(
   normalized: string,
   aliases: { normalized: string; canonical: string }[],

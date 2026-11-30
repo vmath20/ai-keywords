@@ -14,8 +14,13 @@ export const status = query({
       .query("searchConnections")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
       .unique();
-    if (!row) return { connected: false, siteUrl: null as string | null };
-    return { connected: true, siteUrl: row.siteUrl };
+    if (!row) return { connected: false, siteUrl: null as string | null, provider: null as string | null, sites: [] as string[] };
+    return {
+      connected: true,
+      siteUrl: row.siteUrl,
+      provider: row.provider ?? "google",
+      sites: row.sites ?? [row.siteUrl],
+    };
   },
 });
 
@@ -84,6 +89,52 @@ export const saveKeywords = mutation({
         updatedAt: Date.now(),
       });
     }
+  },
+});
+
+export const saveComposioSnapshot = mutation({
+  args: {
+    projectId: v.id("projects"),
+    siteUrl: v.string(),
+    sites: v.array(v.string()),
+    connectedAccountId: v.optional(v.string()),
+    queries: v.array(v.object({ label: v.string(), clicks: v.number(), impressions: v.number(), position: v.number() })),
+    pages: v.array(v.object({ label: v.string(), clicks: v.number(), impressions: v.number(), position: v.number() })),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    await requireProject(ctx, args.projectId, userId);
+    const existing = await ctx.db
+      .query("searchConnections")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .unique();
+    const fields = {
+      siteUrl: args.siteUrl,
+      sites: args.sites.slice(0, 30),
+      provider: "composio" as const,
+      connectedAccountId: args.connectedAccountId,
+      connectedAt: Date.now(),
+    };
+    if (existing) await ctx.db.patch(existing._id, fields);
+    else {
+      await ctx.db.insert("searchConnections", {
+        projectId: args.projectId,
+        userId,
+        ...fields,
+      });
+    }
+    const replace = async (kind: "query" | "page", rows: typeof args.queries) => {
+      const current = await ctx.db
+        .query("searchRows")
+        .withIndex("by_project_kind", (q) => q.eq("projectId", args.projectId).eq("kind", kind))
+        .collect();
+      for (const row of current) await ctx.db.delete(row._id);
+      for (const row of rows.slice(0, 50)) {
+        await ctx.db.insert("searchRows", { projectId: args.projectId, kind, ...row, updatedAt: Date.now() });
+      }
+    };
+    await replace("query", args.queries);
+    await replace("page", args.pages);
   },
 });
 
@@ -215,7 +266,7 @@ export const connectionFor = internalQuery({
       .query("searchConnections")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
       .unique();
-    if (!row) return null;
+    if (!row?.refreshToken || row.provider === "composio") return null;
     return {
       id: row._id,
       siteUrl: row.siteUrl,
