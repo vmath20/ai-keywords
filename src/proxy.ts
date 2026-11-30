@@ -10,16 +10,16 @@ export async function proxy(request: NextRequest) {
     // The OAuth return carries the one-time code. Let the page redeem it
     // before treating the visitor as signed out.
     if (params.has("convexAuthCode") || params.has("convexAuthError")) return;
-    const retired = path.startsWith("/onboard") || path.startsWith("/prompts") || path.startsWith("/dashboard");
-    if (path.startsWith("/keywords") || retired) {
+    const retired = path.startsWith("/onboard") || path.startsWith("/prompts") || path.startsWith("/dashboard") || path.startsWith("/keywords");
+    if (path.startsWith("/reddit") || retired) {
       if (!(await ctx.isAuthenticated())) {
-        return auth.nextjsProxyRedirect(incoming, "/login?next=%2Fkeywords");
+        return auth.nextjsProxyRedirect(incoming, "/login?next=%2Freddit");
       }
-      if (retired) return auth.nextjsProxyRedirect(incoming, "/keywords");
+      if (retired) return auth.nextjsProxyRedirect(incoming, "/reddit");
     }
   })(request);
 }
 
 export const config = {
-  matcher: ["/keywords", "/keywords/:path*", "/onboard/:path*", "/prompts/:path*", "/dashboard", "/dashboard/:path*"],
+  matcher: ["/reddit", "/reddit/:path*", "/keywords", "/keywords/:path*", "/onboard/:path*", "/prompts/:path*", "/dashboard", "/dashboard/:path*"],
 };

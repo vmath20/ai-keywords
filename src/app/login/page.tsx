@@ -23,9 +23,9 @@ export default function LoginPage() {
 }
 
 function destinationPath(next: string | null) {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/keywords";
-  const path = next.split("?")[0] || "/keywords";
-  return path === "/login" ? "/keywords" : path;
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/reddit";
+  const path = next.split("?")[0] || "/reddit";
+  return path === "/login" ? "/reddit" : path;
 }
 
 function LoginForm() {
@@ -53,11 +53,11 @@ function LoginForm() {
   return (
     <main className="land">
       <header className="land-bar">
-        <a className="land-home" href="/">Keyword Ninja</a>
+        <a className="land-home" href="/">Reddit Ninja</a>
       </header>
       <section className="land-hero">
-      <p>Google search</p>
-      <h1>Sign in to find the pages to change.</h1>
+      <p>Reddit</p>
+      <h1>Sign in to find the threads.</h1>
       <p className="land-copy">Google is used only to keep your account.</p>
       {flowError ? (
         <p className="prompt-error">

@@ -11,9 +11,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Keyword Ninja",
+  title: "Reddit Ninja",
   description:
-    "Paste a domain and get three pages to edit, the query each one should win, and the page already ahead of it.",
+    "Paste a domain and get the subreddits, posts, and comments where that product fits.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

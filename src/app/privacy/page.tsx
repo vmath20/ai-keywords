@@ -4,15 +4,15 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy">
       <p>
-        Keyword Ninja uses Google sign-in so you can save a company and the
-        questions you want watched. Google gives us your name, email address,
-        and profile picture. We store those with the website you submit, the
-        company profile you edit, and the questions you keep.
+        Reddit Ninja uses Google sign-in so you can look up a website. Google
+        gives us your name, email address, and profile picture. We store those
+        with the website you submit.
       </p>
       <p>
-        To draft that profile, we read public pages on the website you enter
-        and request brand information for that domain. We do not ask Google for
-        your contacts, files, or mailbox.
+        To find those threads, we read public pages on the website you enter,
+        request brand information for that domain, and search public Reddit
+        posts and comments. We do not ask Google for your contacts, files, or
+        mailbox, and we do not post to Reddit for you.
       </p>
       <p>
         We use this information to run your account and the product. We do not
