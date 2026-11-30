@@ -11,35 +11,35 @@ export function Landing() {
     <main className="land">
       <header className="land-bar">
         <span>Keyword Ninja</span>
-        <Link href={href}>{isLoading ? "Sign in" : isAuthenticated ? "Open keywords" : "Sign in"}</Link>
+        <Link href={href}>{isLoading ? "Sign in" : isAuthenticated ? "Find pages" : "Sign in"}</Link>
       </header>
       <section className="land-hero">
-        <p>Google search data</p>
-        <h1>The keywords a website already ranks for.</h1>
+        <p>Google search</p>
+        <h1>The pages to change so a site ranks higher.</h1>
         <p className="land-copy">
-          Sign in, paste a domain, and read search volume, cost per click, and intent for the queries it shows up on.
+          Paste a domain. You get three pages to edit, the query each one should win, the page already ahead of it, and the sections that page has which yours does not.
         </p>
         <Link className="land-go" href={href}>
-          {isAuthenticated ? "Look up a domain" : "Sign in with Google"}
+          {isAuthenticated ? "Find pages" : "Sign in with Google"}
         </Link>
       </section>
-      <section className="land-sample" aria-label="Sample of the metrics">
-        <p className="land-sample-label">Sample row</p>
+      <section className="land-sample" aria-label="Sample of a page to edit">
+        <p className="land-sample-label">Sample</p>
         <div>
-          <span>Volume</span>
-          <strong>823K</strong>
+          <span>Edit</span>
+          <strong>example.com/pricing</strong>
         </div>
         <div>
-          <span>CPC</span>
-          <strong>$0.75</strong>
+          <span>Win</span>
+          <strong>ai image generator</strong>
         </div>
         <div>
-          <span>Type</span>
-          <strong>Informational</strong>
+          <span>Beat</span>
+          <strong>canva.com</strong>
         </div>
         <div>
-          <span>Position</span>
-          <strong>1</strong>
+          <span>Add</span>
+          <strong>How it works</strong>
         </div>
       </section>
     </main>

@@ -3,7 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { lookupKeywords, type KeywordReport, type KeywordRow, type Opportunity, type TrafficReport } from "@/app/keywords/lookup";
+import { lookupKeywords, type KeywordReport, type KeywordRow, type PageBrief, type TrafficReport } from "@/app/keywords/lookup";
 const INTENTS = ["informational", "commercial", "transactional", "navigational"] as const;
 
 export function KeywordStudio() {
@@ -59,7 +59,7 @@ export function KeywordStudio() {
           />
         </label>
         <button type="submit" disabled={busy || !website.trim()}>
-          {busy ? "Looking up…" : "Look up"}
+          {busy ? "Comparing pages…" : "Find pages"}
         </button>
       </form>
 
@@ -69,7 +69,7 @@ export function KeywordStudio() {
         <section className="lookup-report">
           <div className="lookup-head">
             <div>
-              <p className="lookup-kicker">Google search estimates</p>
+              <p className="lookup-kicker">Pages to change</p>
               <h1>{report.domain}</h1>
               <p className="lookup-note">
                 Visits are estimated Google search traffic, not the site’s own analytics. {report.total.toLocaleString()} ranking keywords in the US index.
@@ -91,7 +91,7 @@ export function KeywordStudio() {
             </dl>
           </div>
 
-          <Actions rows={report.rows} opportunities={report.opportunities} />
+          <Work briefs={report.briefs} />
 
           <TrafficView traffic={report.traffic} rows={report.rows} />
 
@@ -163,66 +163,81 @@ export function KeywordStudio() {
           )}
         </section>
       ) : (
-        <p className="lookup-lead">Enter a domain. You get the keywords to move up, the queries you do not rank for yet, and the page to start from.</p>
+        <p className="lookup-lead">Enter a domain. You get three pages to edit, the query each one should win, the page already ahead of it, and the sections that page has which yours does not.</p>
       )}
     </div>
   );
 }
 
-function Actions({ rows, opportunities }: { rows: KeywordRow[]; opportunities: Opportunity[] }) {
-  const improve = [...rows].filter((row) => row.position >= 4 && row.volume > 0).sort((a, b) => b.volume - a.volume).slice(0, 6);
-  if (!improve.length && !opportunities.length) return null;
+function Work({ briefs }: { briefs: PageBrief[] }) {
   return (
-    <div className="lookup-split lookup-actions">
-      <div className="lookup-panel">
-        <h2>Move these up</h2>
-        <p className="lookup-caption">You already rank. These are outside the top 3, ordered by search volume.</p>
-        {improve.length === 0 ? (
-          <p className="lookup-empty">Every keyword you rank for is already in the top 3.</p>
-        ) : (
-          <ul className="lookup-tasks">
-            {improve.map((row) => (
-              <li key={row.keyword}>
-                <div>
-                  <strong>{row.keyword}</strong>
-                  <span>Position {row.position} · {formatCompact(row.volume)} searches · {money(row.cpc)} CPC</span>
-                </div>
-                <p>Strengthen the page that already ranks.</p>
-                {row.url ? <a href={row.url}>{shortPath(row.url)}</a> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div className="lookup-panel">
-        <h2>Rank for these next</h2>
-        <p className="lookup-caption">Related queries you do not rank for, from the same topic as your biggest keyword.</p>
-        {opportunities.length === 0 ? (
-          <p className="lookup-empty">No related queries came back beyond the keywords you already rank for.</p>
-        ) : (
-          <ul className="lookup-tasks">
-            {opportunities.map((row) => (
-              <li key={row.keyword}>
-                <div>
-                  <strong>{row.keyword}</strong>
-                  <span>
-                    {formatCompact(row.volume)} searches · {money(row.cpc)} CPC
-                    {row.difficulty == null ? "" : ` · difficulty ${Math.round(row.difficulty)}`}
-                    {row.intent === "unspecified" ? "" : ` · ${label(row.intent)}`}
-                  </span>
-                </div>
+    <section className="lookup-work">
+      <h2>Do these three</h2>
+      <p className="lookup-caption">Each card is a page to edit. The sections are copied from the page currently ahead of it on Google.</p>
+      {briefs.length === 0 ? (
+        <p className="lookup-empty">No page to change came back. The keyword table below is what the index returned.</p>
+      ) : (
+        <ol className="lookup-jobs">
+          {briefs.map((brief, index) => (
+            <li key={brief.keyword}>
+              <p className="lookup-kicker">{index + 1}</p>
+              <h3>{brief.keyword}</h3>
+              <p>
+                {brief.position ? `You rank ${brief.position}.` : "You do not rank for this."}
+                {` ${formatCompact(brief.volume)} searches a month. ${money(brief.cpc)} CPC.`}
+                {brief.difficulty == null ? "" : ` Difficulty ${Math.round(brief.difficulty)}.`}
+                {brief.intent === "unspecified" ? "" : ` ${label(brief.intent)}.`}
+              </p>
+              {brief.yourUrl ? (
                 <p>
-                  You do not rank for this.
-                  {row.startKeyword ? ` The closest query you do rank for is “${row.startKeyword}” at position ${row.startPosition}.` : ""}
+                  Edit <a href={brief.yourUrl}>{shortPath(brief.yourUrl)}</a>
+                  {brief.yourHeading ? `. Its heading is “${brief.yourHeading}”.` : "."}
                 </p>
-                {row.startUrl ? <a href={row.startUrl}>Start from {shortPath(row.startUrl)}</a> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+              ) : null}
+              {brief.yourHeading && brief.rival && headingMissesQuery(brief.yourHeading, brief.keyword) && headingHasQuery(brief.rival.title, brief.keyword) ? (
+                <p>Put the query in that heading. The page ahead of you uses “{brief.rival.title}”.</p>
+              ) : null}
+              {brief.rival ? (
+                <p>
+                  Beat <a href={brief.rival.url}>{brief.rival.title}</a>
+                  {` on ${brief.rival.domain}. It is result ${brief.rival.position}.`}
+                </p>
+              ) : (
+                <p>The current Google result for this query did not come back.</p>
+              )}
+              {brief.missing.length > 0 ? (
+                <>
+                  <p>Add these sections. They are on that page and not on yours.</p>
+                  <ul className="lookup-missing">
+                    {brief.missing.map((heading) => (
+                      <li key={heading}>{heading}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : brief.rival && brief.yourUrl ? (
+                <p>The two pages did not return headings to compare.</p>
+              ) : null}
+              {brief.alsoSearch.length > 0 ? <p>People also search {brief.alsoSearch.join(", ")}.</p> : null}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
+}
+
+function headingHasQuery(title: string, keyword: string) {
+  const words = keyword.toLowerCase().split(/\s+/).filter((word) => word.length > 3);
+  if (!words.length) return false;
+  const hay = title.toLowerCase();
+  return words.every((word) => hay.includes(word));
+}
+
+function headingMissesQuery(title: string, keyword: string) {
+  const words = keyword.toLowerCase().split(/\s+/).filter((word) => word.length > 3);
+  if (!words.length) return false;
+  const hay = title.toLowerCase();
+  return words.some((word) => !hay.includes(word));
 }
 
 function shortPath(url: string) {

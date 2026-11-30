@@ -150,6 +150,68 @@
   font-variant-numeric: tabular-nums;
 }
 
+.lookup-work {
+  margin-top: 36px;
+}
+
+.lookup-work > h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  font-weight: 560;
+}
+
+.lookup-jobs {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.lookup-jobs > li {
+  display: grid;
+  gap: 8px;
+  padding: 22px 0;
+  border-top: 1px solid #ddd4c4;
+}
+
+.lookup-jobs h3 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 560;
+}
+
+.lookup-jobs p {
+  margin: 0;
+  max-width: 68ch;
+  color: #3f3a34;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.lookup-jobs a {
+  color: #1f6b4a;
+}
+
+.lookup-missing {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.lookup-missing li {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.lookup-missing li::before {
+  content: "+ ";
+  color: #1f6b4a;
+}
+
 .lookup-actions {
   margin-top: 28px;
 }

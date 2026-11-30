@@ -56,8 +56,8 @@ function LoginForm() {
         <a className="land-home" href="/">Keyword Ninja</a>
       </header>
       <section className="land-hero">
-      <p>Google search data</p>
-      <h1>Sign in to look up a domain.</h1>
+      <p>Google search</p>
+      <h1>Sign in to find the pages to change.</h1>
       <p className="land-copy">Google is used only to keep your account.</p>
       {flowError ? (
         <p className="prompt-error">

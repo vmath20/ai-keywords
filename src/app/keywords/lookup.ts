@@ -27,6 +27,27 @@ export type Opportunity = {
   startPosition: number | null;
 };
 
+export type RivalPage = {
+  title: string;
+  url: string;
+  domain: string;
+  position: number;
+};
+
+export type PageBrief = {
+  keyword: string;
+  volume: number;
+  cpc: number;
+  difficulty: number | null;
+  intent: string;
+  position: number | null;
+  yourUrl: string | null;
+  yourHeading: string | null;
+  rival: RivalPage | null;
+  missing: string[];
+  alsoSearch: string[];
+};
+
 export type TrafficSlice = {
   label: string;
   visits: number;
@@ -79,6 +100,7 @@ export type KeywordReport = {
   total: number;
   rows: KeywordRow[];
   opportunities: Opportunity[];
+  briefs: PageBrief[];
   traffic: TrafficReport;
 };
 
@@ -152,6 +174,7 @@ export async function lookupKeywords(input: string): Promise<KeywordReport> {
   const data = Array.isArray(payload?.result?.data) ? payload.result.data : [];
   const rows = dedupe(data.map(readRow).filter((row): row is KeywordRow => row !== null));
   const opportunities = await relatedOpenings(key, domain, rows);
+  const briefs = await pageBriefs(key, domain, rows, opportunities);
   const countries: TrafficSlice[] = [];
   MARKETS.forEach((market, index) => {
     const visits = organicVisits(marketPayloads[index]?.body);
@@ -166,6 +189,7 @@ export async function lookupKeywords(input: string): Promise<KeywordReport> {
     total: typeof payload?.result?.summary_info?.total === "number" ? payload.result.summary_info.total : rows.length,
     rows,
     opportunities,
+    briefs,
     traffic: {
       organicVisits: unitedStates === null ? null : Math.round(unitedStates),
       paidVisits: paid === null ? null : Math.round(paid),
@@ -180,7 +204,7 @@ export async function lookupKeywords(input: string): Promise<KeywordReport> {
   };
 }
 
-async function treg(key: string, endpoint: string, body: unknown, method: "GET" | "POST" = "POST") {
+async function treg(key: string, endpoint: string, body: unknown, method: "GET" | "POST" = "POST", timeoutMs = 25000) {
   const url = new URL(`${TREG}/${endpoint}`);
   const headers: Record<string, string> = {
     "x-treg-token": key,
@@ -193,14 +217,19 @@ async function treg(key: string, endpoint: string, body: unknown, method: "GET" 
   } else {
     headers["content-type"] = "application/json";
   }
-  const response = await fetch(url, {
-    method,
-    headers,
-    body: method === "POST" ? JSON.stringify(body) : undefined,
-    cache: "no-store",
-  });
-  const payload = await response.json().catch(() => null);
-  return { ok: response.ok, body: payload };
+  try {
+    const response = await fetch(url, {
+      method,
+      headers,
+      body: method === "POST" ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const payload = await response.json().catch(() => null);
+    return { ok: response.ok, body: payload };
+  } catch {
+    return { ok: false, body: null };
+  }
 }
 
 function readRow(value: unknown): KeywordRow | null {
@@ -358,6 +387,203 @@ function spyfuRows(body: unknown) {
 
 function finite(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+type BriefSeed = {
+  keyword: string;
+  volume: number;
+  cpc: number;
+  difficulty: number | null;
+  intent: string;
+  position: number | null;
+  yourUrl: string | null;
+};
+
+async function pageBriefs(key: string, domain: string, rows: KeywordRow[], opportunities: Opportunity[]): Promise<PageBrief[]> {
+  const seeds = pickBriefs(domain, rows, opportunities);
+  const settled = await Promise.all(seeds.map((seed) => oneBrief(key, domain, seed)));
+  return settled.filter((brief): brief is PageBrief => brief !== null).slice(0, 3);
+}
+
+function pickBriefs(domain: string, rows: KeywordRow[], opportunities: Opportunity[]): BriefSeed[] {
+  const brand = domain.split(".")[0]?.toLowerCase() ?? "";
+  const topical = (keyword: string) => brand.length < 3 || !keyword.toLowerCase().includes(brand);
+  const ranked = rows
+    .filter((row) => row.url && row.position >= 4 && row.position <= 30 && row.volume >= 50 && topical(row.keyword))
+    .sort((a, b) => b.volume / a.position - a.volume / b.position);
+  const seeds: BriefSeed[] = ranked.slice(0, 5).map((row) => ({
+    keyword: row.keyword,
+    volume: row.volume,
+    cpc: row.cpc,
+    difficulty: row.difficulty,
+    intent: row.intent,
+    position: row.position,
+    yourUrl: row.url,
+  }));
+  for (const opening of opportunities) {
+    if (seeds.length >= 5) break;
+    if (!opening.startUrl || opening.volume < 50 || !topical(opening.keyword)) continue;
+    if (seeds.some((seed) => seed.keyword.toLowerCase() === opening.keyword.toLowerCase())) continue;
+    seeds.push({
+      keyword: opening.keyword,
+      volume: opening.volume,
+      cpc: opening.cpc,
+      difficulty: opening.difficulty,
+      intent: opening.intent,
+      position: null,
+      yourUrl: opening.startUrl,
+    });
+  }
+  return seeds;
+}
+
+async function oneBrief(key: string, domain: string, seed: BriefSeed): Promise<PageBrief | null> {
+  const serp = await treg(key, "treg.google.serp.organic", {
+    q: seed.keyword,
+    country: "us",
+    language: "en",
+    limit: 8,
+  }, "POST", 12000);
+  const { hits, related } = readSerp(serp.ok ? serp.body : null);
+  const own = hits.find((hit) => sameSite(hit.url, hit.domain, domain));
+  if (own?.position === 1) return null;
+  const rivalHit = hits.find((hit) => !sameSite(hit.url, hit.domain, domain));
+  const [yours, theirs] = await Promise.all([
+    seed.yourUrl ? pageOutline(key, seed.yourUrl) : Promise.resolve({ heading: null, headings: [] as string[] }),
+    rivalHit ? pageOutline(key, rivalHit.url) : Promise.resolve({ heading: null, headings: [] as string[] }),
+  ]);
+  return {
+    keyword: seed.keyword,
+    volume: seed.volume,
+    cpc: seed.cpc,
+    difficulty: seed.difficulty,
+    intent: seed.intent,
+    position: own?.position ?? seed.position,
+    yourUrl: seed.yourUrl,
+    yourHeading: yours.heading,
+    rival: rivalHit
+      ? { title: rivalHit.title, url: rivalHit.url, domain: rivalHit.domain, position: rivalHit.position }
+      : null,
+    missing: missingHeadings(theirs.headings, yours.headings),
+    alsoSearch: related.filter((query) => query.toLowerCase() !== seed.keyword.toLowerCase()).slice(0, 4),
+  };
+}
+
+async function pageOutline(key: string, url: string) {
+  const response = await treg(key, "treg.web.extract", { url }, "POST", 12000);
+  if (!response.ok) return { heading: null, headings: [] as string[] };
+  const markdown = readMarkdown(response.body);
+  return { heading: firstHeading(markdown), headings: collectHeadings(markdown) };
+}
+
+function readSerp(body: unknown) {
+  const hits: { title: string; url: string; domain: string; position: number }[] = [];
+  const related: string[] = [];
+  if (!body || typeof body !== "object") return { hits, related };
+  const record = body as { output?: { results?: unknown }; raw?: { results?: unknown; related_searches?: unknown }; results?: unknown };
+  const list = asArray(record.output?.results) ?? asArray(record.raw?.results) ?? asArray(record.results) ?? [];
+  for (const item of list) {
+    const hit = readHit(item);
+    if (hit) hits.push(hit);
+  }
+  const extra = record.raw && typeof record.raw === "object" ? (record.raw as { related_searches?: unknown }).related_searches : null;
+  if (Array.isArray(extra)) {
+    for (const item of extra) {
+      if (typeof item === "string" && item.trim()) related.push(item.trim());
+    }
+  }
+  return { hits, related };
+}
+
+function readHit(value: unknown) {
+  if (!value || typeof value !== "object") return null;
+  const row = value as { title?: unknown; url?: unknown; link?: unknown; domain?: unknown; position?: unknown };
+  const title = typeof row.title === "string" ? row.title.trim() : "";
+  const url = typeof row.url === "string" ? row.url : typeof row.link === "string" ? row.link : "";
+  if (!title || !url.startsWith("http")) return null;
+  const domain = typeof row.domain === "string" && row.domain.trim() ? row.domain.trim() : hostOf(url);
+  const position = typeof row.position === "number" && row.position > 0 ? Math.round(row.position) : 0;
+  if (!domain || position <= 0) return null;
+  return { title, url, domain, position };
+}
+
+function readMarkdown(body: unknown) {
+  if (!body || typeof body !== "object") return "";
+  const record = body as { output?: { pages?: unknown }; raw?: unknown };
+  const pages = asArray(record.output?.pages);
+  const page = pages?.[0] && typeof pages[0] === "object" ? pages[0] as Record<string, unknown> : record.raw && typeof record.raw === "object" ? record.raw as Record<string, unknown> : null;
+  if (!page) return "";
+  if (typeof page.markdown === "string") return page.markdown;
+  if (typeof page.content === "string") return page.content;
+  if (typeof page.text === "string") return page.text;
+  return "";
+}
+
+function firstHeading(markdown: string) {
+  const match = markdown.match(/^#\s+(.+)$/m);
+  return match ? cleanHeading(match[1]) : null;
+}
+
+function collectHeadings(markdown: string) {
+  const found: string[] = [];
+  const seen = new Set<string>();
+  for (const match of markdown.matchAll(/^#{2,3}\s+(.+)$/gm)) {
+    const heading = cleanHeading(match[1] ?? "");
+    const key = normalizeHeading(heading);
+    if (!heading || !key || key.length < 8 || seen.has(key) || skipHeading(heading)) continue;
+    seen.add(key);
+    found.push(heading);
+    if (found.length === 16) break;
+  }
+  return found;
+}
+
+function cleanHeading(value: string) {
+  return value
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function skipHeading(value: string) {
+  return /skip to|cookie|privacy|terms of|sign in|log in|more resources|discover more|footer|subscribe/i.test(value);
+}
+
+function missingHeadings(winner: string[], yours: string[]) {
+  const owned = yours.map(normalizeHeading);
+  const missing: string[] = [];
+  for (const heading of winner) {
+    const key = normalizeHeading(heading);
+    if (!key) continue;
+    const covered = owned.some((item) => item.includes(key) || key.includes(item));
+    if (covered) continue;
+    missing.push(heading);
+    if (missing.length === 6) break;
+  }
+  return missing;
+}
+
+function normalizeHeading(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function sameSite(url: string, domain: string, site: string) {
+  const host = (domain || hostOf(url)).toLowerCase().replace(/^www\./, "");
+  const target = site.toLowerCase().replace(/^www\./, "");
+  return host === target || host.endsWith(`.${target}`);
+}
+
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+function asArray(value: unknown) {
+  return Array.isArray(value) ? value : null;
 }
 
 async function relatedOpenings(key: string, domain: string, rows: KeywordRow[]): Promise<Opportunity[]> {
