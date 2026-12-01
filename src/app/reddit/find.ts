@@ -1,5 +1,7 @@
 "use server";
 
+import { ConvexHttpClient } from "convex/browser";
+import { api } from "../../../convex/_generated/api";
 import { authNext } from "@/lib/auth-server";
 import { crawlWebsite, hasFirecrawlCredentials } from "@/lib/providers/firecrawl";
 import { postJson } from "@/lib/providers/http";
@@ -19,7 +21,7 @@ export type RedditPost = {
   author: string | null;
   score: number | null;
   comments: number | null;
-  why: string;
+  query: string;
 };
 
 export type RedditComment = {
@@ -30,7 +32,7 @@ export type RedditComment = {
   postTitle: string;
   author: string | null;
   votes: number | null;
-  why: string;
+  query: string;
 };
 
 export type RedditReport = {
@@ -38,9 +40,11 @@ export type RedditReport = {
   name: string;
   summary: string;
   users: string[];
+  queries: string[];
   communities: RedditCommunity[];
   posts: RedditPost[];
   comments: RedditComment[];
+  runId: string | null;
 };
 
 const SKIP_SUBS = new Set([
@@ -72,6 +76,7 @@ type RawPost = {
   score: number | null;
   comments: number | null;
   text: string;
+  query: string;
 };
 
 type RawComment = {
@@ -82,6 +87,7 @@ type RawComment = {
   postTitle: string;
   author: string | null;
   votes: number | null;
+  query: string;
 };
 
 export async function findPlaces(input: string): Promise<RedditReport> {
@@ -104,19 +110,21 @@ export async function findPlaces(input: string): Promise<RedditReport> {
   const queries = product.queries.length ? product.queries : [product.name || domain];
   const [posts, comments] = await Promise.all([
     searchPosts(tregKey, queries),
-    searchComments(tregKey, queries.slice(0, 2)),
+    searchComments(tregKey, queries),
   ]);
-  const picked = await pickPlaces(product, posts, comments);
-
-  return {
+  const picked = rankPlaces(queries, posts, comments);
+  const report = {
     domain,
     name: product.name || domain,
     summary: product.summary,
     users: product.users,
+    queries,
     communities: picked.communities,
     posts: picked.posts,
     comments: picked.comments,
   };
+  const runId = await saveRun(token, report);
+  return { ...report, runId };
 }
 
 async function contextPost(path: string, body: unknown) {
@@ -177,18 +185,18 @@ async function readProduct(domain: string, source: string): Promise<ProductRead>
   const parsed = await askModel(
     [
       "Read the site notes and return JSON only.",
-      '{"name":"","summary":"","users":[""],"queries":["","",""]}',
+      '{"name":"","summary":"","users":[""],"queries":["","","","","","","",""]}',
       "name is the product name from the notes.",
       "summary is one sentence about what it does, using only the notes.",
       "users are the kinds of people the notes say it is for. Leave users empty if the notes do not say.",
-      "queries are three short Reddit searches a buyer would type when they have the problem this product solves. Do not use the brand name unless the notes say people search for it.",
+      "queries are eight different short Reddit searches a buyer would type when they have the problem this product solves. Cover different wordings of that problem. Do not use the brand name unless the notes say people search for it.",
     ].join(" "),
     source,
     700,
   );
   if (!parsed) return fallback;
   const users = strings(parsed.users).slice(0, 6);
-  const queries = strings(parsed.queries).map((query) => query.slice(0, 80)).filter((query) => query.length > 2).slice(0, 3);
+  const queries = strings(parsed.queries).map((query) => query.slice(0, 80)).filter((query) => query.length > 2).slice(0, 8);
   return {
     name: text(parsed.name) || domain,
     summary: text(parsed.summary),
@@ -198,91 +206,131 @@ async function readProduct(domain: string, source: string): Promise<ProductRead>
 }
 
 async function searchPosts(key: string, queries: string[]) {
-  const batches = await Promise.all(queries.map((query) => reddit(key, { query, sort: "relevance", filter: "posts", timeframe: "year" })));
-  const seen = new Set<string>();
-  const posts: RawPost[] = [];
-  for (const body of batches) {
-    for (const item of asList(body, "posts")) {
-      const post = readPost(item);
-      if (!post || seen.has(post.id) || SKIP_SUBS.has(post.subreddit.toLowerCase())) continue;
-      seen.add(post.id);
-      posts.push(post);
-    }
-  }
-  return posts.slice(0, 18);
+  return gather(key, queries, "posts", (item, query) => {
+    const post = readPost(item);
+    return post ? { ...post, query } : null;
+  });
 }
 
 async function searchComments(key: string, queries: string[]) {
-  const batches = await Promise.all(queries.map((query) => reddit(key, { query, sort: "relevance", filter: "comments", timeframe: "year" })));
-  const seen = new Set<string>();
-  const comments: RawComment[] = [];
-  for (const body of batches) {
-    for (const item of asList(body, "comments")) {
-      const comment = readComment(item);
-      if (!comment || seen.has(comment.id) || SKIP_SUBS.has(comment.subreddit.toLowerCase())) continue;
-      seen.add(comment.id);
-      comments.push(comment);
-    }
-  }
-  return comments.slice(0, 16);
+  return gather(key, queries, "comments", (item, query) => {
+    const comment = readComment(item);
+    return comment ? { ...comment, query } : null;
+  });
 }
 
-async function pickPlaces(product: ProductRead, posts: RawPost[], comments: RawComment[]) {
-  const empty = { communities: [] as RedditCommunity[], posts: [] as RedditPost[], comments: [] as RedditComment[] };
-  if (!posts.length && !comments.length) return empty;
-  const parsed = await askModel(
-    [
-      "Choose Reddit threads where a person could honestly mention this product because the thread is already about the problem it solves.",
-      "Use only the ids and subreddit names in the payload. Drop news, jokes, and threads that only share a word.",
-      "Return JSON only.",
-      '{"communities":[{"name":"","why":""}],"posts":[{"id":"","why":""}],"comments":[{"id":"","why":""}]}',
-      "why is one sentence and must quote a short phrase from that post title or comment.",
-      "At most 4 communities, 6 posts, and 5 comments.",
-    ].join(" "),
-    JSON.stringify({
-      product: product.name,
-      summary: product.summary,
-      users: product.users,
-      posts: posts.slice(0, 14).map((post) => ({ id: post.id, subreddit: post.subreddit, title: post.title, text: post.text.slice(0, 280) })),
-      comments: comments.slice(0, 12).map((comment) => ({ id: comment.id, subreddit: comment.subreddit, post: comment.postTitle, text: comment.excerpt.slice(0, 280) })),
-    }),
-    900,
-  );
+async function gather<T extends { id: string; subreddit: string }>(
+  key: string,
+  queries: string[],
+  kind: "posts" | "comments",
+  read: (item: unknown, query: string) => T | null,
+) {
+  const seen = new Set<string>();
+  const rows: T[] = [];
+  let cursors = queries.map((query) => ({ query, after: "" }));
+  for (let page = 0; page < 2 && rows.length < 160 && cursors.length; page += 1) {
+    const bodies = await Promise.all(cursors.map((cursor) => reddit(key, {
+      query: cursor.query,
+      sort: "relevance",
+      filter: kind,
+      timeframe: "year",
+      ...(cursor.after ? { after: cursor.after } : {}),
+    })));
+    const next: { query: string; after: string }[] = [];
+    bodies.forEach((body, index) => {
+      const query = cursors[index]?.query ?? "";
+      for (const item of asList(body, kind)) {
+        const row = read(item, query);
+        if (!row || seen.has(row.id) || SKIP_SUBS.has(row.subreddit.toLowerCase())) continue;
+        seen.add(row.id);
+        rows.push(row);
+      }
+      const after = text(body?.after);
+      if (after) next.push({ query, after });
+    });
+    cursors = next;
+  }
+  return rows;
+}
 
-  const postById = new Map(posts.map((post) => [post.id, post]));
-  const commentById = new Map(comments.map((comment) => [comment.id, comment]));
-  const chosenPosts = uniqueRows(parsed?.posts).flatMap((row) => {
-    const post = postById.get(text(row.id));
-    const why = text(row.why);
-    if (!post || !why) return [];
-    return [{ ...post, why }];
-  }).slice(0, 6);
-  const chosenComments = uniqueRows(parsed?.comments).flatMap((row) => {
-    const comment = commentById.get(text(row.id));
-    const why = text(row.why);
-    if (!comment || !why) return [];
-    return [{ ...comment, why }];
-  }).slice(0, 5);
+function rankPlaces(queries: string[], posts: RawPost[], comments: RawComment[]) {
+  const needles = [...new Set(queries.flatMap(tokens))];
+  const rankedPosts = posts
+    .map((post) => ({ post, score: overlap(`${post.title} ${post.text} ${post.subreddit}`, needles) }))
+    .filter((row) => row.score > 0)
+    .sort((a, b) => b.score - a.score || (b.post.score ?? 0) - (a.post.score ?? 0))
+    .slice(0, 100)
+    .map(({ post }) => ({
+      id: post.id,
+      title: post.title,
+      url: post.url,
+      subreddit: post.subreddit,
+      author: post.author,
+      score: post.score,
+      comments: post.comments,
+      query: post.query,
+    }));
+  const rankedComments = comments
+    .map((comment) => ({ comment, score: overlap(`${comment.excerpt} ${comment.postTitle} ${comment.subreddit}`, needles) }))
+    .filter((row) => row.score > 0)
+    .sort((a, b) => b.score - a.score || (b.comment.votes ?? 0) - (a.comment.votes ?? 0))
+    .slice(0, 100)
+    .map(({ comment }) => comment);
 
   const counts = new Map<string, number>();
-  for (const post of chosenPosts) counts.set(post.subreddit, (counts.get(post.subreddit) ?? 0) + 1);
-  for (const comment of chosenComments) counts.set(comment.subreddit, (counts.get(comment.subreddit) ?? 0) + 1);
-  const allowed = new Set([...counts.keys()].map((name) => name.toLowerCase()));
-  const communities = uniqueRows(parsed?.communities).flatMap((row) => {
-    const name = text(row.name).replace(/^r\//i, "");
-    const why = text(row.why);
-    if (!name || !why || !allowed.has(name.toLowerCase())) return [];
-    const mentions = counts.get(name) ?? counts.get([...counts.keys()].find((key) => key.toLowerCase() === name.toLowerCase()) ?? "") ?? 0;
-    return [{ name, why, mentions }];
-  }).slice(0, 4);
-
-  if (!communities.length) {
-    for (const [name, mentions] of [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4)) {
-      communities.push({ name, why: `${mentions} matching thread${mentions === 1 ? "" : "s"} in this community.`, mentions });
-    }
+  for (const post of posts) {
+    if (overlap(`${post.title} ${post.text} ${post.subreddit}`, needles) > 0) bump(counts, post.subreddit);
   }
+  for (const comment of comments) {
+    if (overlap(`${comment.excerpt} ${comment.postTitle} ${comment.subreddit}`, needles) > 0) bump(counts, comment.subreddit);
+  }
+  const communities = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 100)
+    .map(([name, mentions]) => ({
+      name,
+      mentions,
+      why: `${mentions} matching thread${mentions === 1 ? "" : "s"} in this search.`,
+    }));
+  return { communities, posts: rankedPosts, comments: rankedComments };
+}
 
-  return { communities, posts: chosenPosts, comments: chosenComments };
+function tokens(value: string) {
+  return value.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3 && !STOP.has(word));
+}
+
+function overlap(value: string, needles: string[]) {
+  if (!needles.length) return 1;
+  const words = new Set(tokens(value));
+  return needles.filter((needle) => words.has(needle)).length;
+}
+
+function bump(counts: Map<string, number>, name: string) {
+  const key = [...counts.keys()].find((item) => item.toLowerCase() === name.toLowerCase()) ?? name;
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
+const STOP = new Set(["this", "that", "with", "from", "your", "have", "what", "when", "where", "which", "would", "could", "about", "into", "just", "they", "them", "their", "been", "were", "will"]);
+
+async function saveRun(token: string, report: Omit<RedditReport, "runId">) {
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!url) return null;
+  try {
+    const client = new ConvexHttpClient(url);
+    client.setAuth(token);
+    return await client.mutation(api.reddit.save, {
+      domain: report.domain,
+      name: report.name,
+      summary: report.summary,
+      users: report.users,
+      queries: report.queries,
+      communities: report.communities,
+      posts: report.posts,
+      comments: report.comments,
+    });
+  } catch {
+    return null;
+  }
 }
 
 async function reddit(key: string, params: Record<string, string>) {
@@ -301,7 +349,7 @@ async function reddit(key: string, params: Record<string, string>) {
   }
 }
 
-function readPost(value: unknown): RawPost | null {
+function readPost(value: unknown): Omit<RawPost, "query"> | null {
   const row = asRecord(value);
   if (!row || row.over_18 === true) return null;
   const title = text(row.title);
@@ -321,7 +369,7 @@ function readPost(value: unknown): RawPost | null {
   };
 }
 
-function readComment(value: unknown): RawComment | null {
+function readComment(value: unknown): Omit<RawComment, "query"> | null {
   const row = asRecord(value);
   if (!row) return null;
   const sub = asRecord(row.subreddit);
@@ -398,11 +446,6 @@ function asList(body: Record<string, unknown> | null, key: string) {
   const output = asRecord(body.output);
   const nested = output?.[key];
   return Array.isArray(nested) ? nested : [];
-}
-
-function uniqueRows(value: unknown) {
-  if (!Array.isArray(value)) return [];
-  return value.map(asRecord).filter((row): row is Record<string, unknown> => row !== null);
 }
 
 function strings(value: unknown) {

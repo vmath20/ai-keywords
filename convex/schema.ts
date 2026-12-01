@@ -160,6 +160,47 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_project", ["projectId"]),
 
+  redditRuns: defineTable({
+    userId: v.id("users"),
+    domain: v.string(),
+    name: v.string(),
+    summary: v.string(),
+    users: v.array(v.string()),
+    queries: v.array(v.string()),
+    communities: v.array(
+      v.object({
+        name: v.string(),
+        why: v.string(),
+        mentions: v.number(),
+      }),
+    ),
+    posts: v.array(
+      v.object({
+        id: v.string(),
+        title: v.string(),
+        url: v.string(),
+        subreddit: v.string(),
+        author: v.union(v.string(), v.null()),
+        score: v.union(v.number(), v.null()),
+        comments: v.union(v.number(), v.null()),
+        query: v.string(),
+      }),
+    ),
+    comments: v.array(
+      v.object({
+        id: v.string(),
+        excerpt: v.string(),
+        url: v.string(),
+        subreddit: v.string(),
+        postTitle: v.string(),
+        author: v.union(v.string(), v.null()),
+        votes: v.union(v.number(), v.null()),
+        query: v.string(),
+      }),
+    ),
+    createdAt: v.number(),
+  }).index("by_user", ["userId"]),
+
   prompts: defineTable({
     projectId: v.id("projects"),
     userId: v.id("users"),

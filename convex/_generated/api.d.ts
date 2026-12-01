@@ -23,6 +23,7 @@ import type * as pages from "../pages.js";
 import type * as pagesData from "../pagesData.js";
 import type * as projects from "../projects.js";
 import type * as prompts from "../prompts.js";
+import type * as reddit from "../reddit.js";
 import type * as scan from "../scan.js";
 import type * as scanData from "../scanData.js";
 import type * as taxonomy from "../taxonomy.js";
@@ -51,6 +52,7 @@ declare const fullApi: ApiFromModules<{
   pagesData: typeof pagesData;
   projects: typeof projects;
   prompts: typeof prompts;
+  reddit: typeof reddit;
   scan: typeof scan;
   scanData: typeof scanData;
   taxonomy: typeof taxonomy;
