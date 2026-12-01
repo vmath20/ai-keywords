@@ -184,6 +184,7 @@ export default defineSchema({
         score: v.union(v.number(), v.null()),
         comments: v.union(v.number(), v.null()),
         query: v.string(),
+        excerpt: v.optional(v.string()),
       }),
     ),
     comments: v.array(

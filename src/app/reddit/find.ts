@@ -22,6 +22,7 @@ export type RedditPost = {
   score: number | null;
   comments: number | null;
   query: string;
+  excerpt: string;
 };
 
 export type RedditComment = {
@@ -269,6 +270,7 @@ function rankPlaces(queries: string[], posts: RawPost[], comments: RawComment[])
       score: post.score,
       comments: post.comments,
       query: post.query,
+      excerpt: snippet(post.text),
     }));
   const rankedComments = comments
     .map((comment) => ({ comment, score: overlap(`${comment.excerpt} ${comment.postTitle} ${comment.subreddit}`, needles) }))
@@ -278,12 +280,8 @@ function rankPlaces(queries: string[], posts: RawPost[], comments: RawComment[])
     .map(({ comment }) => comment);
 
   const counts = new Map<string, number>();
-  for (const post of posts) {
-    if (overlap(`${post.title} ${post.text} ${post.subreddit}`, needles) > 0) bump(counts, post.subreddit);
-  }
-  for (const comment of comments) {
-    if (overlap(`${comment.excerpt} ${comment.postTitle} ${comment.subreddit}`, needles) > 0) bump(counts, comment.subreddit);
-  }
+  for (const post of rankedPosts) bump(counts, post.subreddit);
+  for (const comment of rankedComments) bump(counts, comment.subreddit);
   const communities = [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 100)
@@ -293,6 +291,12 @@ function rankPlaces(queries: string[], posts: RawPost[], comments: RawComment[])
       why: `${mentions} matching thread${mentions === 1 ? "" : "s"} in this search.`,
     }));
   return { communities, posts: rankedPosts, comments: rankedComments };
+}
+
+function snippet(value: string) {
+  const clean = value.replace(/\s+/g, " ").trim();
+  if (clean.length <= 280) return clean;
+  return `${clean.slice(0, 277)}…`;
 }
 
 function tokens(value: string) {

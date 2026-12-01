@@ -17,6 +17,7 @@ const post = v.object({
   score: v.union(v.number(), v.null()),
   comments: v.union(v.number(), v.null()),
   query: v.string(),
+  excerpt: v.optional(v.string()),
 });
 
 const comment = v.object({

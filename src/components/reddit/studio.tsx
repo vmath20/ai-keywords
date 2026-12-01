@@ -1,12 +1,12 @@
 "use client";
 
-import { FormEvent, useState, type ReactNode } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import { findPlaces, type RedditComment, type RedditCommunity, type RedditPost, type RedditReport } from "@/app/reddit/find";
+import type { Doc, Id } from "../../../convex/_generated/dataModel";
+import { findPlaces, type RedditComment, type RedditPost, type RedditReport } from "@/app/reddit/find";
 
 export function RedditStudio() {
   const { signOut } = useAuthActions();
@@ -114,112 +114,88 @@ export function RedditStudio() {
 
           {shown.queries.length > 0 ? <p className="reddit-queries">Searches: {shown.queries.join(" · ")}</p> : null}
 
-          <Results
-            title="Communities"
-            count={shown.communities.length}
-            empty="No community came back with a thread that fits this product."
-          >
-            <table className="reddit-table">
-              <thead>
-                <tr>
-                  <th>Community</th>
-                  <th>Threads</th>
-                  <th>Why it is here</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.communities.map((community) => (
-                  <tr key={community.name}>
-                    <td><a href={`https://www.reddit.com/r/${community.name}`}>r/{community.name}</a></td>
-                    <td>{community.mentions.toLocaleString()}</td>
-                    <td>{community.why}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Results>
-
-          <Results title="Posts" count={shown.posts.length} empty="No post came back where the search words appear.">
-            <table className="reddit-table">
-              <thead>
-                <tr>
-                  <th>Post</th>
-                  <th>Community</th>
-                  <th>Author</th>
-                  <th>Points</th>
-                  <th>Comments</th>
-                  <th>Search</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.posts.map((post) => (
-                  <tr key={post.id}>
-                    <td><a href={post.url}>{post.title}</a></td>
-                    <td>r/{post.subreddit}</td>
-                    <td>{post.author ?? "—"}</td>
-                    <td>{post.score == null ? "—" : post.score.toLocaleString()}</td>
-                    <td>{post.comments == null ? "—" : post.comments.toLocaleString()}</td>
-                    <td>{post.query}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Results>
-
-          <Results title="Comments" count={shown.comments.length} empty="No comment came back where the search words appear.">
-            <table className="reddit-table">
-              <thead>
-                <tr>
-                  <th>Comment</th>
-                  <th>Post</th>
-                  <th>Community</th>
-                  <th>Author</th>
-                  <th>Points</th>
-                  <th>Search</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.comments.map((comment) => (
-                  <tr key={comment.id}>
-                    <td><a href={comment.url}>{comment.excerpt}</a></td>
-                    <td>{comment.postTitle || "—"}</td>
-                    <td>r/{comment.subreddit}</td>
-                    <td>{comment.author ?? "—"}</td>
-                    <td>{comment.votes == null ? "—" : comment.votes.toLocaleString()}</td>
-                    <td>{comment.query}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Results>
+          <ThreadList report={shown} />
         </section>
       ) : (
-        <p className="reddit-lead">Enter a domain. You get up to 100 communities, 100 posts, and 100 comments where the buyer’s own words show up, and the run is saved.</p>
+        <p className="reddit-lead">Enter a domain. Threads are grouped by community, with the post or comment written out under the title.</p>
       )}
     </div>
   );
 }
 
-function Results({ title, count, empty, children }: { title: string; count: number; empty: string; children: ReactNode }) {
+function ThreadList({ report }: { report: RedditReport }) {
+  const groups = useMemo(() => groupThreads(report), [report]);
+  const total = report.posts.length + report.comments.length;
   return (
     <div>
-      <h2>{title} <span>{count}</span></h2>
-      {count === 0 ? <p className="reddit-empty">{empty}</p> : <div className="reddit-table-wrap">{children}</div>}
+      <h2>Threads <span>{total}</span></h2>
+      {groups.length === 0 ? (
+        <p className="reddit-empty">No post or comment came back with the search words in it.</p>
+      ) : (
+        <div className="reddit-groups">
+          {groups.map((group) => (
+            <section key={group.name} className="reddit-community">
+              <header>
+                <a href={`https://www.reddit.com/r/${group.name}`}>r/{group.name}</a>
+                <span>{group.posts.length + group.comments.length}</span>
+              </header>
+              <ul>
+                {group.posts.map((post) => (
+                  <li key={post.id}>
+                    <a href={post.url}>{post.title}</a>
+                    {post.excerpt ? <p>{post.excerpt}</p> : null}
+                    <p className="reddit-meta">
+                      Post
+                      {post.author ? ` · ${post.author}` : ""}
+                      {post.score == null ? "" : ` · ${post.score.toLocaleString()} points`}
+                      {post.comments == null ? "" : ` · ${post.comments.toLocaleString()} comments`}
+                      {post.query ? ` · ${post.query}` : ""}
+                    </p>
+                  </li>
+                ))}
+                {group.comments.map((comment) => (
+                  <li key={comment.id}>
+                    <a href={comment.url}>{comment.postTitle || "Comment"}</a>
+                    <p>{comment.excerpt}</p>
+                    <p className="reddit-meta">
+                      Comment
+                      {comment.author ? ` · ${comment.author}` : ""}
+                      {comment.votes == null ? "" : ` · ${comment.votes.toLocaleString()} points`}
+                      {comment.query ? ` · ${comment.query}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-function fromSaved(run: {
-  domain: string;
-  name: string;
-  summary: string;
-  users: string[];
-  queries: string[];
-  communities: RedditCommunity[];
-  posts: RedditPost[];
-  comments: RedditComment[];
-  _id: Id<"redditRuns">;
-}): RedditReport {
+function groupThreads(report: RedditReport) {
+  const groups = new Map<string, { name: string; posts: RedditPost[]; comments: RedditComment[] }>();
+  const take = (name: string) => {
+    const key = name.toLowerCase();
+    const existing = groups.get(key);
+    if (existing) return existing;
+    const created = { name, posts: [] as RedditPost[], comments: [] as RedditComment[] };
+    groups.set(key, created);
+    return created;
+  };
+  for (const post of report.posts) take(post.subreddit).posts.push(post);
+  for (const comment of report.comments) take(comment.subreddit).comments.push(comment);
+  const order = new Map(report.communities.map((community, index) => [community.name.toLowerCase(), index]));
+  return [...groups.values()].sort((a, b) => {
+    const left = order.get(a.name.toLowerCase()) ?? 999;
+    const right = order.get(b.name.toLowerCase()) ?? 999;
+    if (left !== right) return left - right;
+    return b.posts.length + b.comments.length - (a.posts.length + a.comments.length);
+  });
+}
+
+function fromSaved(run: Doc<"redditRuns">): RedditReport {
   return {
     domain: run.domain,
     name: run.name,
@@ -227,7 +203,7 @@ function fromSaved(run: {
     users: run.users,
     queries: run.queries,
     communities: run.communities,
-    posts: run.posts,
+    posts: run.posts.map((post) => ({ ...post, excerpt: post.excerpt ?? "" })),
     comments: run.comments,
     runId: run._id,
   };
