@@ -16,9 +16,9 @@ export function Landing() {
       </header>
       <section className="land-hero">
         <p>Reddit</p>
-        <h1>The threads where a product belongs.</h1>
+        <h1>Find your users where they're already asking.</h1>
         <p className="land-copy">
-          Paste a domain. You get who the product is for, the subreddits they use, and the posts and comments where it fits the question already being asked.
+          Paste a domain. You get who the product is for, the subreddits they use, and the posts and comments where that product fits.
         </p>
         <Link className="land-go" href={href}>
           {isAuthenticated ? "Find threads" : "Sign in with Google"}
