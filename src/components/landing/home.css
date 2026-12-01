@@ -1,19 +1,34 @@
+.land-login .land-hero {
+  margin-top: 0;
+  padding-top: 0;
+}
+
 .login-stage {
-  position: fixed;
-  top: 64px;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   z-index: 2;
-  pointer-events: none;
+  width: calc(100% + 80px);
+  margin: auto -40px 36px;
   overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+.login-track {
+  display: flex;
+  width: max-content;
+  animation: login-slide 56s linear infinite;
+}
+
+.login-group {
+  display: flex;
+  gap: 20px;
+  padding-right: 20px;
 }
 
 .login-card {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: min(250px, calc(100vw - 32px));
+  width: 280px;
+  flex: 0 0 280px;
   display: flex;
   gap: 8px;
   padding: 8px 10px 8px 8px;
@@ -21,16 +36,27 @@
   border: 1px solid #ccc;
   border-radius: 4px;
   color: #1a1a1b;
-  visibility: hidden;
   box-shadow: 0 10px 28px rgba(28, 25, 23, 0.06);
-  transform: translate3d(0, -120vh, 0);
+}
+
+.login-card > div {
+  min-width: 0;
 }
 
 .login-face {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+@keyframes login-slide {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-track { animation: none; }
 }
 
 .login-card header {
@@ -203,6 +229,16 @@ a.land-home {
 @media (max-width: 860px) {
   .land {
     padding: 20px 16px 40px;
+  }
+
+  .login-stage {
+    width: calc(100% + 32px);
+    margin: auto -16px 28px;
+  }
+
+  .login-card {
+    width: 250px;
+    flex-basis: 250px;
   }
 
   .land-hero h1 {

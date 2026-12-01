@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useConvexAuth } from "convex/react";
 import { useSignInWithGoogle, useOauth } from "@convex-dev/auth/methods/google/react";
 import { api } from "../../../convex/_generated/api";
-import { FallingPosts } from "@/components/login/falling-posts";
+import { PostCarousel } from "@/components/login/post-carousel";
 import { NinjaMark } from "@/components/ninja-mark";
 import "@/components/landing/home.css";
 
@@ -53,11 +53,11 @@ function LoginForm() {
   }, [destination, isAuthenticated, isLoading, next]);
 
   return (
-    <main className="land">
-      <FallingPosts />
+    <main className="land land-login">
       <header className="land-bar">
         <a className="land-home" href="/"><NinjaMark /> Reddit Ninja</a>
       </header>
+      <PostCarousel />
       <section className="land-hero">
       <p>Reddit</p>
       <h1>Sign in to find the threads.</h1>
