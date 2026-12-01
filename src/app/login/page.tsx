@@ -7,6 +7,7 @@ import { useSignInWithGoogle, useOauth } from "@convex-dev/auth/methods/google/r
 import { api } from "../../../convex/_generated/api";
 import { PostCarousel } from "@/components/login/post-carousel";
 import { NinjaMark } from "@/components/ninja-mark";
+import { siteOrigin } from "@/lib/pending-site";
 import "@/components/landing/home.css";
 
 export default function LoginPage() {
@@ -26,8 +27,22 @@ export default function LoginPage() {
 
 function destinationPath(next: string | null) {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return "/reddit";
-  const path = next.split("?")[0] || "/reddit";
-  return path === "/login" ? "/reddit" : path;
+  let url: URL;
+  try {
+    url = new URL(next, "http://local");
+  } catch {
+    return "/reddit";
+  }
+  const path = url.pathname === "/login" ? "/reddit" : url.pathname;
+  if (!path.startsWith("/") || path.startsWith("//")) return "/reddit";
+  if (path !== "/reddit") return path;
+  const domain = url.searchParams.get("domain");
+  if (!domain) return "/reddit";
+  try {
+    return `/reddit?domain=${encodeURIComponent(siteOrigin(domain).domain)}`;
+  } catch {
+    return "/reddit";
+  }
 }
 
 function LoginForm() {

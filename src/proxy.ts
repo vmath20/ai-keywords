@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authNext } from "@/lib/auth-server";
+import { siteOrigin } from "@/lib/pending-site";
 
 export async function proxy(request: NextRequest) {
   const auth = authNext;
@@ -13,7 +14,16 @@ export async function proxy(request: NextRequest) {
     const retired = path.startsWith("/onboard") || path.startsWith("/prompts") || path.startsWith("/dashboard") || path.startsWith("/keywords");
     if (path.startsWith("/reddit") || retired) {
       if (!(await ctx.isAuthenticated())) {
-        return auth.nextjsProxyRedirect(incoming, "/login?next=%2Freddit");
+        let next = "/reddit";
+        const domain = path.startsWith("/reddit") ? params.get("domain") : null;
+        if (domain) {
+          try {
+            next = `/reddit?domain=${encodeURIComponent(siteOrigin(domain).domain)}`;
+          } catch {
+            next = "/reddit";
+          }
+        }
+        return auth.nextjsProxyRedirect(incoming, `/login?next=${encodeURIComponent(next)}`);
       }
       if (retired) return auth.nextjsProxyRedirect(incoming, "/reddit");
     }

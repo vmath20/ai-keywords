@@ -8,6 +8,24 @@ import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { NinjaMark } from "@/components/ninja-mark";
 import { draftReply, findPlaces, type RedditComment, type RedditPost, type RedditReport } from "@/app/reddit/find";
+import { siteOrigin } from "@/lib/pending-site";
+
+let flightDomain = "";
+let flight: Promise<RedditReport> | null = null;
+
+function loadPlaces(domain: string) {
+  if (!flight || flightDomain !== domain) {
+    flightDomain = domain;
+    const request = findPlaces(domain).finally(() => {
+      if (flight === request) {
+        flight = null;
+        flightDomain = "";
+      }
+    });
+    flight = request;
+  }
+  return flight;
+}
 
 type Panel = "lookup" | "history" | "settings";
 
@@ -36,6 +54,45 @@ export function RedditStudio() {
     setDrafts({});
     setDraftErrors({});
   }, [activeId]);
+
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("domain");
+    if (!raw) return;
+    let domain = "";
+    try {
+      domain = siteOrigin(raw).domain;
+    } catch {
+      window.history.replaceState(null, "", "/reddit");
+      return;
+    }
+    setWebsite(domain);
+    setBusy(true);
+    setError("");
+    setDrafts({});
+    setDraftErrors({});
+    setPanel("lookup");
+    setActiveId(null);
+    let cancelled = false;
+    void loadPlaces(domain)
+      .then((next) => {
+        if (cancelled) return;
+        setReport(next);
+        if (next.runId) setActiveId(next.runId as Id<"redditRuns">);
+        window.history.replaceState(null, "", "/reddit");
+      })
+      .catch((caught: unknown) => {
+        if (cancelled) return;
+        setReport(null);
+        setError(caught instanceof Error ? caught.message : "The Reddit lookup failed.");
+        window.history.replaceState(null, "", "/reddit");
+      })
+      .finally(() => {
+        if (!cancelled) setBusy(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
