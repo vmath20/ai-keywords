@@ -32,9 +32,11 @@ export type RedditComment = {
   url: string;
   subreddit: string;
   postTitle: string;
+  postExcerpt?: string;
   author: string | null;
   votes: number | null;
   query: string;
+  draft?: string;
 };
 
 export type RedditReport = {
@@ -87,6 +89,7 @@ type RawComment = {
   url: string;
   subreddit: string;
   postTitle: string;
+  postExcerpt: string;
   author: string | null;
   votes: number | null;
   query: string;
@@ -305,35 +308,40 @@ export async function draftReply(input: {
   domain: string;
   summary: string;
   users: string[];
-  title: string;
-  excerpt: string;
   subreddit: string;
+  kind: "post" | "comment";
+  title: string;
+  postText: string;
+  commentText: string;
 }): Promise<{ fit: boolean; text: string }> {
   const token = await authNext?.convexAuthNextjsAccessToken();
   if (!token) throw new Error("Sign in before drafting a reply.");
+  const postText = clip(input.postText, 1200);
+  const commentText = clip(input.commentText, 1200);
   const notes = [
-    `Product: ${clip(input.name, 120)}`,
-    `Domain: ${clip(input.domain, 120)}`,
-    `What it does: ${clip(input.summary, 600)}`,
-    `Who it is for: ${input.users.slice(0, 6).map((user) => clip(user, 80)).filter(Boolean).join("; ")}`,
+    `Product name, for a passing mention only: ${clip(input.name, 120)}`,
+    `What it does, do not recite this: ${clip(input.summary, 400)}`,
     `Subreddit: r/${clip(input.subreddit, 80)}`,
-    `Post title: ${clip(input.title, 300)}`,
-    `Post text: ${clip(input.excerpt, 1200) || "(no post text, only the title)"}`,
-  ].join("\n");
+    `You are replying to a ${input.kind}.`,
+    `Post title: ${clip(input.title, 300) || "(none)"}`,
+    `Post text: ${postText || "(not available)"}`,
+    input.kind === "comment" ? `Comment you are replying to: ${commentText || "(not available)"}` : "",
+  ].filter(Boolean).join("\n");
   const parsed = await askModel(
     [
-      "Write a Reddit comment as JSON only: {\"fit\":true,\"text\":\"\"}.",
-      "The person who will paste it works on the product. You do not post anything.",
-      "Use only the product notes. Do not invent features, prices, customers, or results.",
-      "fit is true only when the product actually helps with what this post asked.",
-      "When fit is true, text answers the post first, in the tone of that subreddit, then mentions the product in one plain sentence and says the writer works on it.",
-      "No link, no slogan, and no phrase like check out, game changer, or you should try. Under 80 words.",
-      "When fit is false, text is one sentence on why a product mention does not belong on this post.",
+      "Write one Reddit reply as JSON only: {\"fit\":true,\"text\":\"\"}.",
+      "Reply to the exact post or comment above. Use a concrete detail from it so the reply only makes sense under that thread.",
+      "Sound like a person typing fast. Casual, short, contractions, a little messy. One to three sentences. Under 40 words.",
+      "No greeting, no sign-off, no bullets, no link, no emoji, no hashtag. Do not write an essay or a recommendation.",
+      "Do not say great question, as someone who, I work on, we built, check out, honestly, or that said.",
+      "The product is not the point. If it actually fits what they are talking about, drop the product name once, mid-sentence, then move on. Do not explain it, sell it, or invent a story about using it.",
+      "If it does not fit, fit is false and text is one casual sentence on why you would leave the product out.",
     ].join(" "),
     notes,
-    500,
+    180,
+    0.9,
   );
-  const written = clip(text(parsed?.text), 1200);
+  const written = clip(text(parsed?.text), 500);
   if (!written) throw new Error("The draft could not be written.");
   return { fit: parsed?.fit === true, text: written };
 }
@@ -428,10 +436,11 @@ function readComment(value: unknown): Omit<RawComment, "query"> | null {
   const post = asRecord(row.post);
   return {
     id,
-    excerpt: body.length > 280 ? `${body.slice(0, 277)}…` : body,
+    excerpt: snippet(body),
     url: redditUrl(text(row.url), text(row.permalink)),
     subreddit,
     postTitle: text(post?.title),
+    postExcerpt: snippet(text(post?.selftext) || text(post?.body) || text(post?.text)),
     author: text(row.author) || null,
     votes: number(row.votes),
   };
@@ -443,7 +452,7 @@ function redditUrl(url: string, permalink: string) {
   return url || (permalink ? `https://www.reddit.com${permalink}` : "");
 }
 
-async function askModel(system: string, user: string, maxTokens: number) {
+async function askModel(system: string, user: string, maxTokens: number, temperature = 0.1) {
   const key = process.env.OPENROUTER_API_KEY?.trim();
   if (!key) return null;
   try {
@@ -451,7 +460,7 @@ async function askModel(system: string, user: string, maxTokens: number) {
       "https://openrouter.ai/api/v1/chat/completions",
       {
         model: process.env.OPENROUTER_MODEL?.trim() || "openai/gpt-4o-mini",
-        temperature: 0.1,
+        temperature,
         response_format: { type: "json_object" },
         max_tokens: maxTokens,
         messages: [

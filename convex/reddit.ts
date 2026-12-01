@@ -27,9 +27,11 @@ const comment = v.object({
   url: v.string(),
   subreddit: v.string(),
   postTitle: v.string(),
+  postExcerpt: v.optional(v.string()),
   author: v.union(v.string(), v.null()),
   votes: v.union(v.number(), v.null()),
   query: v.string(),
+  draft: v.optional(v.string()),
 });
 
 export const list = query({
@@ -94,18 +96,25 @@ export const save = mutation({
 export const saveDraft = mutation({
   args: {
     runId: v.id("redditRuns"),
-    postId: v.string(),
+    kind: v.union(v.literal("post"), v.literal("comment")),
+    id: v.string(),
     text: v.string(),
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     const run = await ctx.db.get(args.runId);
     if (!run || run.userId !== userId) return null;
-    const text = args.text.replace(/\s+/g, " ").trim().slice(0, 1200);
+    const text = args.text.replace(/\s+/g, " ").trim().slice(0, 500);
     if (!text) return null;
-    await ctx.db.patch(args.runId, {
-      posts: run.posts.map((post) => (post.id === args.postId ? { ...post, draft: text } : post)),
-    });
+    if (args.kind === "post") {
+      await ctx.db.patch(args.runId, {
+        posts: run.posts.map((post) => (post.id === args.id ? { ...post, draft: text } : post)),
+      });
+    } else {
+      await ctx.db.patch(args.runId, {
+        comments: run.comments.map((comment) => (comment.id === args.id ? { ...comment, draft: text } : comment)),
+      });
+    }
     return text;
   },
 });

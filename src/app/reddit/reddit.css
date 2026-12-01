@@ -503,6 +503,28 @@
   color: #c4bdb2;
 }
 
+.reddit-card[data-kind="comment"] .reddit-draft {
+  border-top-color: #3f3a34;
+}
+
+.reddit-card[data-kind="comment"] .reddit-draft p,
+.reddit-card[data-kind="comment"] .reddit-draft-button {
+  color: #f6f3ec;
+}
+
+.reddit-card[data-kind="comment"] .reddit-draft-button {
+  border-color: #c4bdb2;
+}
+
+.reddit-card[data-kind="comment"] .reddit-draft button {
+  background: #f6f3ec;
+  color: #1c1917;
+}
+
+.reddit-card[data-kind="comment"] .reddit-draft-error {
+  color: #f0b4c0;
+}
+
 .reddit-list a:hover {
   color: #1f6b4a;
 }

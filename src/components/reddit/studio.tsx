@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
@@ -57,31 +57,34 @@ export function RedditStudio() {
     setPanel(next);
   }
 
-  async function writeDraft(source: RedditReport, post: RedditPost) {
-    setDraftingId(post.id);
-    setDraftErrors((current) => ({ ...current, [post.id]: "" }));
+  async function writeDraft(source: RedditReport, target: DraftTarget) {
+    const key = draftKey(target.kind, target.id);
+    setDraftingId(key);
+    setDraftErrors((current) => ({ ...current, [key]: "" }));
     try {
       const next = await draftReply({
         name: source.name,
         domain: source.domain,
         summary: source.summary,
         users: source.users,
-        title: post.title,
-        excerpt: post.excerpt,
-        subreddit: post.subreddit,
+        subreddit: target.subreddit,
+        kind: target.kind,
+        title: target.title,
+        postText: target.postText,
+        commentText: target.commentText,
       });
-      setDrafts((current) => ({ ...current, [post.id]: next }));
+      setDrafts((current) => ({ ...current, [key]: next }));
       if (next.fit && source.runId) {
         try {
-          await saveDraft({ runId: source.runId as Id<"redditRuns">, postId: post.id, text: next.text });
+          await saveDraft({ runId: source.runId as Id<"redditRuns">, kind: target.kind, id: target.id, text: next.text });
         } catch {
-          setDraftErrors((current) => ({ ...current, [post.id]: "The draft is here, but it could not be saved." }));
+          setDraftErrors((current) => ({ ...current, [key]: "The draft is here, but it could not be saved." }));
         }
       }
     } catch (caught) {
       setDraftErrors((current) => ({
         ...current,
-        [post.id]: caught instanceof Error ? caught.message : "The draft could not be written.",
+        [key]: caught instanceof Error ? caught.message : "The draft could not be written.",
       }));
     } finally {
       setDraftingId(null);
@@ -234,7 +237,7 @@ export function RedditStudio() {
             drafts={drafts}
             draftingId={draftingId}
             draftErrors={draftErrors}
-            onDraft={(post) => void writeDraft(shown, post)}
+            onDraft={(target) => void writeDraft(shown, target)}
           />
         </section>
       ) : panel === "lookup" ? (
@@ -255,7 +258,7 @@ function ThreadBoard({
   drafts: Record<string, { fit: boolean; text: string }>;
   draftingId: string | null;
   draftErrors: Record<string, string>;
-  onDraft: (post: RedditPost) => void;
+  onDraft: (target: DraftTarget) => void;
 }) {
   const groups = useMemo(() => groupThreads(report), [report]);
   if (groups.length === 0) {
@@ -274,25 +277,58 @@ function ThreadBoard({
             <div className="reddit-cards">
               {cards.map((card) =>
                 card.kind === "post" ? (
-                  <PostCard
-                    key={card.post.id}
-                    post={card.post}
-                    draft={drafts[card.post.id] ?? (card.post.draft ? { fit: true, text: card.post.draft } : undefined)}
-                    drafting={draftingId === card.post.id}
-                    error={draftErrors[card.post.id] ?? ""}
-                    onDraft={() => onDraft(card.post)}
-                  />
+                  <ThreadCard
+                    key={draftKey("post", card.post.id)}
+                    kind="post"
+                    href={card.post.url}
+                    draft={drafts[draftKey("post", card.post.id)] ?? savedDraft(card.post.draft)}
+                    drafting={draftingId === draftKey("post", card.post.id)}
+                    error={draftErrors[draftKey("post", card.post.id)] ?? ""}
+                    onDraft={() => onDraft({
+                      id: card.post.id,
+                      kind: "post",
+                      subreddit: card.post.subreddit,
+                      title: card.post.title,
+                      postText: card.post.excerpt,
+                      commentText: "",
+                    })}
+                    meta={[
+                      card.post.author,
+                      card.post.score == null ? "" : `${card.post.score.toLocaleString()} points`,
+                      card.post.comments == null ? "" : `${card.post.comments.toLocaleString()} comments`,
+                      card.post.query,
+                    ].filter(Boolean).join(" · ")}
+                  >
+                    <em>Post</em>
+                    <strong>{card.post.title}</strong>
+                    {card.post.excerpt ? <p>{card.post.excerpt}</p> : null}
+                  </ThreadCard>
                 ) : (
-                  <a key={card.comment.id} className="reddit-card" data-kind="comment" href={card.comment.url}>
+                  <ThreadCard
+                    key={draftKey("comment", card.comment.id)}
+                    kind="comment"
+                    href={card.comment.url}
+                    draft={drafts[draftKey("comment", card.comment.id)] ?? savedDraft(card.comment.draft)}
+                    drafting={draftingId === draftKey("comment", card.comment.id)}
+                    error={draftErrors[draftKey("comment", card.comment.id)] ?? ""}
+                    onDraft={() => onDraft({
+                      id: card.comment.id,
+                      kind: "comment",
+                      subreddit: card.comment.subreddit,
+                      title: card.comment.postTitle,
+                      postText: card.comment.postExcerpt ?? "",
+                      commentText: card.comment.excerpt,
+                    })}
+                    meta={[
+                      card.comment.postTitle,
+                      card.comment.author,
+                      card.comment.votes == null ? "" : `${card.comment.votes.toLocaleString()} points`,
+                      card.comment.query,
+                    ].filter(Boolean).join(" · ")}
+                  >
                     <em>Comment</em>
                     <strong>{card.comment.excerpt}</strong>
-                    <footer>
-                      {card.comment.postTitle ? `${card.comment.postTitle} · ` : ""}
-                      {card.comment.author ? `${card.comment.author} · ` : ""}
-                      {card.comment.votes == null ? "" : `${card.comment.votes.toLocaleString()} points`}
-                      {card.comment.query ? ` · ${card.comment.query}` : ""}
-                    </footer>
-                  </a>
+                  </ThreadCard>
                 ),
               )}
             </div>
@@ -303,33 +339,47 @@ function ThreadBoard({
   );
 }
 
-function PostCard({
-  post,
+type DraftTarget = {
+  id: string;
+  kind: "post" | "comment";
+  subreddit: string;
+  title: string;
+  postText: string;
+  commentText: string;
+};
+
+function draftKey(kind: "post" | "comment", id: string) {
+  return `${kind}:${id}`;
+}
+
+function savedDraft(text?: string) {
+  return text ? { fit: true, text } : undefined;
+}
+
+function ThreadCard({
+  kind,
+  href,
+  meta,
   draft,
   drafting,
   error,
   onDraft,
+  children,
 }: {
-  post: RedditPost;
+  kind: "post" | "comment";
+  href: string;
+  meta: string;
   draft?: { fit: boolean; text: string };
   drafting: boolean;
   error: string;
   onDraft: () => void;
+  children: ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
   return (
-    <article className="reddit-card" data-kind="post">
-      <a href={post.url}>
-        <em>Post</em>
-        <strong>{post.title}</strong>
-        {post.excerpt ? <p>{post.excerpt}</p> : null}
-      </a>
-      <footer>
-        {post.author ? `${post.author} · ` : ""}
-        {post.score == null ? "" : `${post.score.toLocaleString()} points`}
-        {post.comments == null ? "" : ` · ${post.comments.toLocaleString()} comments`}
-        {post.query ? ` · ${post.query}` : ""}
-      </footer>
+    <article className="reddit-card" data-kind={kind}>
+      <a href={href}>{children}</a>
+      {meta ? <footer>{meta}</footer> : null}
       {draft ? (
         <div className="reddit-draft">
           <p>{draft.text}</p>
@@ -399,7 +449,11 @@ function fromSaved(run: Doc<"redditRuns">): RedditReport {
     queries: run.queries,
     communities: run.communities,
     posts: run.posts.map((post) => ({ ...post, excerpt: post.excerpt ?? "", draft: post.draft })),
-    comments: run.comments,
+    comments: run.comments.map((comment) => ({
+      ...comment,
+      postExcerpt: comment.postExcerpt,
+      draft: comment.draft,
+    })),
     runId: run._id,
   };
 }
