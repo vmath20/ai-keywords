@@ -24,21 +24,6 @@ export function Landing() {
         </p>
         <DomainForm authenticated={isAuthenticated} loading={isLoading} />
       </section>
-      <section className="land-sample" aria-label="What you get">
-        <p className="land-sample-label">What you get</p>
-        <div>
-          <span>Communities</span>
-          <strong>The subreddits they already use</strong>
-        </div>
-        <div>
-          <span>Threads</span>
-          <strong>Posts and comments that fit</strong>
-        </div>
-        <div>
-          <span>Reply</span>
-          <strong>A draft you paste yourself</strong>
-        </div>
-      </section>
     </main>
   );
 }

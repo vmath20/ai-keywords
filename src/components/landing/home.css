@@ -112,8 +112,7 @@
 }
 
 .land-bar,
-.land-hero,
-.land-sample {
+.land-hero {
   position: relative;
   z-index: 4;
   max-width: 1120px;
@@ -251,40 +250,6 @@ a.land-home {
   flex-shrink: 0;
 }
 
-.land-sample {
-  margin-top: auto;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-top: 1px solid #ddd4c4;
-  padding-top: 22px;
-}
-
-.land-sample-label {
-  grid-column: 1 / -1;
-  margin: 0 0 8px;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #6b645b;
-}
-
-.land-sample span {
-  display: block;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #6b645b;
-}
-
-.land-sample strong {
-  display: block;
-  margin-top: 8px;
-  font-size: 22px;
-  line-height: 1.2;
-  font-weight: 560;
-  letter-spacing: -0.03em;
-}
-
 @media (max-width: 860px) {
   .land {
     padding: 20px 16px 40px;
@@ -312,10 +277,5 @@ a.land-home {
   .land-form input {
     border-right: 1px solid #1c1917;
     border-bottom: 0;
-  }
-
-  .land-sample {
-    grid-template-columns: 1fr;
-    gap: 18px;
   }
 }
