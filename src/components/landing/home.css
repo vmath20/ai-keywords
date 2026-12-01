@@ -97,8 +97,8 @@ a.land-home {
 }
 
 .ninja-mark {
-  width: 18px;
-  height: 18px;
+  font-size: 18px;
+  line-height: 1;
   display: block;
   flex-shrink: 0;
 }
