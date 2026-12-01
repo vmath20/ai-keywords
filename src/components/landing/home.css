@@ -6,6 +6,9 @@
 .login-stage {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   width: calc(100% + 80px);
   margin: auto -40px 36px;
   overflow: hidden;
@@ -17,7 +20,12 @@
 .login-track {
   display: flex;
   width: max-content;
-  animation: login-slide 56s linear infinite;
+  animation: login-slide 52s linear infinite;
+}
+
+.login-track-back {
+  animation-duration: 68s;
+  animation-direction: reverse;
 }
 
 .login-group {
@@ -29,6 +37,7 @@
 .login-card {
   width: 280px;
   flex: 0 0 280px;
+  min-height: 112px;
   display: flex;
   gap: 8px;
   padding: 8px 10px 8px 8px;
@@ -41,6 +50,9 @@
 
 .login-card > div {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .login-face {
@@ -48,6 +60,8 @@
   height: 36px;
   border-radius: 50%;
   flex-shrink: 0;
+  object-fit: cover;
+  background: #d7dadc;
 }
 
 @keyframes login-slide {
@@ -81,6 +95,7 @@
 .login-card footer {
   display: flex;
   gap: 10px;
+  margin-top: auto;
   font-size: 12px;
   font-weight: 700;
 }
