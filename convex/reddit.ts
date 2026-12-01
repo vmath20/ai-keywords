@@ -18,6 +18,7 @@ const post = v.object({
   comments: v.union(v.number(), v.null()),
   query: v.string(),
   excerpt: v.optional(v.string()),
+  draft: v.optional(v.string()),
 });
 
 const comment = v.object({
@@ -87,5 +88,24 @@ export const save = mutation({
       comments: args.comments.slice(0, 100),
       createdAt: Date.now(),
     });
+  },
+});
+
+export const saveDraft = mutation({
+  args: {
+    runId: v.id("redditRuns"),
+    postId: v.string(),
+    text: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const run = await ctx.db.get(args.runId);
+    if (!run || run.userId !== userId) return null;
+    const text = args.text.replace(/\s+/g, " ").trim().slice(0, 1200);
+    if (!text) return null;
+    await ctx.db.patch(args.runId, {
+      posts: run.posts.map((post) => (post.id === args.postId ? { ...post, draft: text } : post)),
+    });
+    return text;
   },
 });

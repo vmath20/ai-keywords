@@ -3,10 +3,10 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { findPlaces, type RedditComment, type RedditPost, type RedditReport } from "@/app/reddit/find";
+import { draftReply, findPlaces, type RedditComment, type RedditPost, type RedditReport } from "@/app/reddit/find";
 
 type Panel = "lookup" | "history" | "settings";
 
@@ -21,11 +21,20 @@ export function RedditStudio() {
   const [report, setReport] = useState<RedditReport | null>(null);
   const [activeId, setActiveId] = useState<Id<"redditRuns"> | null>(null);
   const saved = useQuery(api.reddit.get, activeId ? { runId: activeId } : "skip");
+  const saveDraft = useMutation(api.reddit.saveDraft);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, { fit: boolean; text: string }>>({});
+  const [draftingId, setDraftingId] = useState<string | null>(null);
+  const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
 
   const shown = report ?? (saved ? fromSaved(saved) : null);
   const initial = (me?.name || me?.email || "You").trim().charAt(0).toUpperCase() || "Y";
+
+  useEffect(() => {
+    setDrafts({});
+    setDraftErrors({});
+  }, [activeId]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -48,10 +57,43 @@ export function RedditStudio() {
     setPanel(next);
   }
 
+  async function writeDraft(source: RedditReport, post: RedditPost) {
+    setDraftingId(post.id);
+    setDraftErrors((current) => ({ ...current, [post.id]: "" }));
+    try {
+      const next = await draftReply({
+        name: source.name,
+        domain: source.domain,
+        summary: source.summary,
+        users: source.users,
+        title: post.title,
+        excerpt: post.excerpt,
+        subreddit: post.subreddit,
+      });
+      setDrafts((current) => ({ ...current, [post.id]: next }));
+      if (next.fit && source.runId) {
+        try {
+          await saveDraft({ runId: source.runId as Id<"redditRuns">, postId: post.id, text: next.text });
+        } catch {
+          setDraftErrors((current) => ({ ...current, [post.id]: "The draft is here, but it could not be saved." }));
+        }
+      }
+    } catch (caught) {
+      setDraftErrors((current) => ({
+        ...current,
+        [post.id]: caught instanceof Error ? caught.message : "The draft could not be written.",
+      }));
+    } finally {
+      setDraftingId(null);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setDrafts({});
+    setDraftErrors({});
     setPanel("lookup");
     setActiveId(null);
     try {
@@ -187,7 +229,13 @@ export function RedditStudio() {
             </ul>
           ) : null}
 
-          <ThreadBoard report={shown} />
+          <ThreadBoard
+            report={shown}
+            drafts={drafts}
+            draftingId={draftingId}
+            draftErrors={draftErrors}
+            onDraft={(post) => void writeDraft(shown, post)}
+          />
         </section>
       ) : panel === "lookup" ? (
         <p className="reddit-lead">Enter a domain. Each community becomes a board of the posts and comments where the product fits.</p>
@@ -196,7 +244,19 @@ export function RedditStudio() {
   );
 }
 
-function ThreadBoard({ report }: { report: RedditReport }) {
+function ThreadBoard({
+  report,
+  drafts,
+  draftingId,
+  draftErrors,
+  onDraft,
+}: {
+  report: RedditReport;
+  drafts: Record<string, { fit: boolean; text: string }>;
+  draftingId: string | null;
+  draftErrors: Record<string, string>;
+  onDraft: (post: RedditPost) => void;
+}) {
   const groups = useMemo(() => groupThreads(report), [report]);
   if (groups.length === 0) {
     return <p className="reddit-empty">No post or comment came back with the search words in it.</p>;
@@ -214,17 +274,14 @@ function ThreadBoard({ report }: { report: RedditReport }) {
             <div className="reddit-cards">
               {cards.map((card) =>
                 card.kind === "post" ? (
-                  <a key={card.post.id} className="reddit-card" data-kind="post" href={card.post.url}>
-                    <em>Post</em>
-                    <strong>{card.post.title}</strong>
-                    {card.post.excerpt ? <p>{card.post.excerpt}</p> : null}
-                    <footer>
-                      {card.post.author ? `${card.post.author} · ` : ""}
-                      {card.post.score == null ? "" : `${card.post.score.toLocaleString()} points`}
-                      {card.post.comments == null ? "" : ` · ${card.post.comments.toLocaleString()} comments`}
-                      {card.post.query ? ` · ${card.post.query}` : ""}
-                    </footer>
-                  </a>
+                  <PostCard
+                    key={card.post.id}
+                    post={card.post}
+                    draft={drafts[card.post.id] ?? (card.post.draft ? { fit: true, text: card.post.draft } : undefined)}
+                    drafting={draftingId === card.post.id}
+                    error={draftErrors[card.post.id] ?? ""}
+                    onDraft={() => onDraft(card.post)}
+                  />
                 ) : (
                   <a key={card.comment.id} className="reddit-card" data-kind="comment" href={card.comment.url}>
                     <em>Comment</em>
@@ -243,6 +300,60 @@ function ThreadBoard({ report }: { report: RedditReport }) {
         );
       })}
     </div>
+  );
+}
+
+function PostCard({
+  post,
+  draft,
+  drafting,
+  error,
+  onDraft,
+}: {
+  post: RedditPost;
+  draft?: { fit: boolean; text: string };
+  drafting: boolean;
+  error: string;
+  onDraft: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <article className="reddit-card" data-kind="post">
+      <a href={post.url}>
+        <em>Post</em>
+        <strong>{post.title}</strong>
+        {post.excerpt ? <p>{post.excerpt}</p> : null}
+      </a>
+      <footer>
+        {post.author ? `${post.author} · ` : ""}
+        {post.score == null ? "" : `${post.score.toLocaleString()} points`}
+        {post.comments == null ? "" : ` · ${post.comments.toLocaleString()} comments`}
+        {post.query ? ` · ${post.query}` : ""}
+      </footer>
+      {draft ? (
+        <div className="reddit-draft">
+          <p>{draft.text}</p>
+          {draft.fit ? (
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(draft.text).then(() => {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1500);
+                });
+              }}
+            >
+              {copied ? "Copied" : "Copy reply"}
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <button type="button" className="reddit-draft-button" disabled={drafting} onClick={onDraft}>
+          {drafting ? "Writing…" : "Draft reply"}
+        </button>
+      )}
+      {error ? <p className="reddit-draft-error">{error}</p> : null}
+    </article>
   );
 }
 
@@ -287,7 +398,7 @@ function fromSaved(run: Doc<"redditRuns">): RedditReport {
     users: run.users,
     queries: run.queries,
     communities: run.communities,
-    posts: run.posts.map((post) => ({ ...post, excerpt: post.excerpt ?? "" })),
+    posts: run.posts.map((post) => ({ ...post, excerpt: post.excerpt ?? "", draft: post.draft })),
     comments: run.comments,
     runId: run._id,
   };

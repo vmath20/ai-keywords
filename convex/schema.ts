@@ -185,6 +185,7 @@ export default defineSchema({
         comments: v.union(v.number(), v.null()),
         query: v.string(),
         excerpt: v.optional(v.string()),
+        draft: v.optional(v.string()),
       }),
     ),
     comments: v.array(

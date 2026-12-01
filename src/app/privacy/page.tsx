@@ -11,8 +11,10 @@ export default function PrivacyPage() {
       <p>
         To find those threads, we read public pages on the website you enter,
         request brand information for that domain, and search public Reddit
-        posts and comments. We do not ask Google for your contacts, files, or
-        mailbox, and we do not post to Reddit for you.
+        posts and comments. When you ask for a reply draft, we send that post
+        and the product summary to the model and store the draft with the
+        lookup. We do not ask Google for your contacts, files, or mailbox, and
+        we do not post to Reddit for you.
       </p>
       <p>
         We use this information to run your account and the product. We do not

@@ -6,8 +6,9 @@ export default function TermsPage() {
       <p>
         Reddit Ninja reads a website you submit and lists public Reddit
         communities, posts, and comments where that product may fit. You need
-        the right to ask us to read that site. The list is a starting point. It
-        is not marketing advice, and it does not post anything for you.
+        the right to ask us to read that site. The list is a starting point. A
+        reply draft is written for you to paste yourself. It is not marketing
+        advice, and Reddit Ninja does not post anything for you.
       </p>
       <p>
         Sign-in is through Google. You are responsible for the account you use

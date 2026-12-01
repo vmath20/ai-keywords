@@ -23,6 +23,7 @@ export type RedditPost = {
   comments: number | null;
   query: string;
   excerpt: string;
+  draft?: string;
 };
 
 export type RedditComment = {
@@ -295,8 +296,50 @@ function rankPlaces(queries: string[], posts: RawPost[], comments: RawComment[])
 
 function snippet(value: string) {
   const clean = value.replace(/\s+/g, " ").trim();
-  if (clean.length <= 280) return clean;
-  return `${clean.slice(0, 277)}…`;
+  if (clean.length <= 1200) return clean;
+  return `${clean.slice(0, 1197)}…`;
+}
+
+export async function draftReply(input: {
+  name: string;
+  domain: string;
+  summary: string;
+  users: string[];
+  title: string;
+  excerpt: string;
+  subreddit: string;
+}): Promise<{ fit: boolean; text: string }> {
+  const token = await authNext?.convexAuthNextjsAccessToken();
+  if (!token) throw new Error("Sign in before drafting a reply.");
+  const notes = [
+    `Product: ${clip(input.name, 120)}`,
+    `Domain: ${clip(input.domain, 120)}`,
+    `What it does: ${clip(input.summary, 600)}`,
+    `Who it is for: ${input.users.slice(0, 6).map((user) => clip(user, 80)).filter(Boolean).join("; ")}`,
+    `Subreddit: r/${clip(input.subreddit, 80)}`,
+    `Post title: ${clip(input.title, 300)}`,
+    `Post text: ${clip(input.excerpt, 1200) || "(no post text, only the title)"}`,
+  ].join("\n");
+  const parsed = await askModel(
+    [
+      "Write a Reddit comment as JSON only: {\"fit\":true,\"text\":\"\"}.",
+      "The person who will paste it works on the product. You do not post anything.",
+      "Use only the product notes. Do not invent features, prices, customers, or results.",
+      "fit is true only when the product actually helps with what this post asked.",
+      "When fit is true, text answers the post first, in the tone of that subreddit, then mentions the product in one plain sentence and says the writer works on it.",
+      "No link, no slogan, and no phrase like check out, game changer, or you should try. Under 80 words.",
+      "When fit is false, text is one sentence on why a product mention does not belong on this post.",
+    ].join(" "),
+    notes,
+    500,
+  );
+  const written = clip(text(parsed?.text), 1200);
+  if (!written) throw new Error("The draft could not be written.");
+  return { fit: parsed?.fit === true, text: written };
+}
+
+function clip(value: string, max: number) {
+  return value.replace(/\s+/g, " ").trim().slice(0, max);
 }
 
 function tokens(value: string) {
