@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useConvexAuth } from "convex/react";
+import { NinjaMark } from "@/components/ninja-mark";
 import "./home.css";
 
 export function Landing() {
@@ -10,7 +11,7 @@ export function Landing() {
   return (
     <main className="land">
       <header className="land-bar">
-        <span>Reddit Ninja</span>
+        <span className="land-word"><NinjaMark /> Reddit Ninja</span>
         <Link href={href}>{isLoading ? "Sign in" : isAuthenticated ? "Find threads" : "Sign in"}</Link>
       </header>
       <section className="land-hero">

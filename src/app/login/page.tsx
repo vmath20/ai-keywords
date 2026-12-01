@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useConvexAuth } from "convex/react";
 import { useSignInWithGoogle, useOauth } from "@convex-dev/auth/methods/google/react";
 import { api } from "../../../convex/_generated/api";
+import { NinjaMark } from "@/components/ninja-mark";
 import "@/components/landing/home.css";
 
 export default function LoginPage() {
@@ -53,7 +54,7 @@ function LoginForm() {
   return (
     <main className="land">
       <header className="land-bar">
-        <a className="land-home" href="/">Reddit Ninja</a>
+        <a className="land-home" href="/"><NinjaMark /> Reddit Ninja</a>
       </header>
       <section className="land-hero">
       <p>Reddit</p>

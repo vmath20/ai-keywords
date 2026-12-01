@@ -6,6 +6,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
+import { NinjaMark } from "@/components/ninja-mark";
 import { draftReply, findPlaces, type RedditComment, type RedditPost, type RedditReport } from "@/app/reddit/find";
 
 type Panel = "lookup" | "history" | "settings";
@@ -55,6 +56,14 @@ export function RedditStudio() {
   function openPanel(next: Panel) {
     setMenuOpen(false);
     setPanel(next);
+  }
+
+  async function leave() {
+    try {
+      await signOut();
+    } finally {
+      window.location.assign("/");
+    }
   }
 
   async function writeDraft(source: RedditReport, target: DraftTarget) {
@@ -115,6 +124,7 @@ export function RedditStudio() {
     <div className="reddit">
       <header className="reddit-bar">
         <Link href="/" className="reddit-mark">
+          <NinjaMark />
           Reddit Ninja
         </Link>
         <div className="reddit-account" ref={menuRef}>
@@ -140,7 +150,7 @@ export function RedditStudio() {
               <button type="button" role="menuitem" onClick={() => openPanel("settings")}>
                 Settings
               </button>
-              <button type="button" role="menuitem" onClick={() => void signOut()}>
+              <button type="button" role="menuitem" onClick={() => void leave()}>
                 Sign out
               </button>
             </div>
@@ -210,7 +220,7 @@ export function RedditStudio() {
               <dd>{me?.email || "—"}</dd>
             </div>
           </dl>
-          <button type="button" className="reddit-signout" onClick={() => void signOut()}>
+          <button type="button" className="reddit-signout" onClick={() => void leave()}>
             Sign out
           </button>
         </section>

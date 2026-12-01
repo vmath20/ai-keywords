@@ -82,11 +82,25 @@ button.land-go {
   border: 0;
 }
 
+.land-word,
+a.land-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 a.land-home {
   border: 0;
   height: auto;
   padding: 0;
   font-weight: 600;
+}
+
+.ninja-mark {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .land-sample {
