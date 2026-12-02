@@ -732,10 +732,12 @@ export async function mapQuestions(input: string): Promise<QuestionBoard> {
       let failed = 0;
       const groups = await Promise.all(phrases.map(async (phrase) => {
         const body = await reddit(tregKey, { query: phrase, sort: "relevance", filter: "posts", timeframe: "year" });
-        if (!body) failed += 1;
+        const fallback = body ? null : await publicPosts(phrase);
+        if (!body && !fallback) failed += 1;
         const posts: BoardLink[] = [];
         const homes: string[] = [];
-        for (const item of asList(body, "posts")) {
+        const items = body ? asList(body, "posts") : fallback ?? [];
+        for (const item of items) {
           const post = readPost(item);
           if (!post || SKIP_SUBS.has(post.subreddit.toLowerCase())) continue;
           homes.push(post.subreddit);
@@ -748,7 +750,7 @@ export async function mapQuestions(input: string): Promise<QuestionBoard> {
         }
         return { phrase, homes, posts };
       }));
-      if (failed === phrases.length) return { ...empty, phrases, error: "Reddit did not return a search." };
+      if (failed === phrases.length) return { ...empty, phrases, error: "Reddit search is unavailable right now." };
       const totals = new Map<string, number>();
       for (const group of groups) {
         for (const name of group.homes) bump(totals, name);
@@ -891,6 +893,25 @@ async function tregFetch(key: string, url: string | URL, init: RequestInit) {
     noteResponse(response);
     if (!response.ok) return null;
     return await response.json() as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+async function publicPosts(phrase: string) {
+  const url = new URL("https://api.pullpush.io/reddit/search/submission/");
+  url.searchParams.set("q", phrase);
+  url.searchParams.set("size", "15");
+  url.searchParams.set("sort", "desc");
+  try {
+    const response = await fetch(url, {
+      headers: { accept: "application/json", "user-agent": "RedditNinja/1.0" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(22_000),
+    });
+    if (!response.ok) return null;
+    const body = await response.json() as { data?: unknown };
+    return Array.isArray(body.data) ? body.data : [];
   } catch {
     return null;
   }
