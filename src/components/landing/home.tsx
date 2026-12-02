@@ -14,7 +14,10 @@ export function Landing() {
     <main className="land">
       <header className="land-bar">
         <span className="land-word"><NinjaMark /> Reddit Ninja</span>
-        <Link href={href}>{isAuthenticated ? "Dashboard" : "Sign in"}</Link>
+        <span className="land-links">
+          <Link href="/tools">Free tools</Link>
+          <Link href={href}>{isAuthenticated ? "Dashboard" : "Sign in"}</Link>
+        </span>
       </header>
       <section className="land-hero">
         <p>Reddit</p>

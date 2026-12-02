@@ -33,7 +33,7 @@ function loadPlaces(domain: string) {
 type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "blogs" | "glossary" | "post" | "board";
 type DraftState = { fit: boolean; text: string; note?: string };
 
-const NAV: { href: string; label: string; page: Panel }[] = [
+const NAV: { href: string; label: string; page?: Panel }[] = [
   { href: "/reddit", label: "Home", page: "lookup" },
   { href: "/reddit/keywords", label: "Keywords", page: "monitor" },
   { href: "/reddit/subreddits", label: "Subreddits", page: "places" },
@@ -42,6 +42,7 @@ const NAV: { href: string; label: string; page: Panel }[] = [
   { href: "/reddit/history", label: "History", page: "history" },
   { href: "/reddit/blogs", label: "Blogs", page: "blogs" },
   { href: "/glossary", label: "Glossary", page: "glossary" },
+  { href: "/tools", label: "Tools" },
 ];
 
 export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }) {
@@ -346,7 +347,7 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={page === item.page || (page === "post" && item.page === "blogs") ? "page" : undefined}
+                aria-current={item.page && (page === item.page || (page === "post" && item.page === "blogs")) ? "page" : undefined}
                 onClick={() => setMenuOpen(false)}
               >
                 {item.label}
