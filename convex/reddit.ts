@@ -95,6 +95,34 @@ export const save = mutation({
   },
 });
 
+export const addCommunities = mutation({
+  args: {
+    runId: v.id("redditRuns"),
+    communities: v.array(community),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const run = await ctx.db.get(args.runId);
+    if (!run || run.userId !== userId) return 0;
+    const seen = new Set(run.communities.map((item) => item.name.toLowerCase()));
+    const extra = [];
+    for (const item of args.communities) {
+      const name = item.name.trim();
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) continue;
+      seen.add(key);
+      extra.push({
+        name,
+        why: item.why.replace(/\s+/g, " ").trim().slice(0, 240),
+        mentions: item.mentions,
+      });
+    }
+    if (!extra.length) return 0;
+    await ctx.db.patch(args.runId, { communities: [...run.communities, ...extra].slice(0, 100) });
+    return extra.length;
+  },
+});
+
 export const saveDraft = mutation({
   args: {
     runId: v.id("redditRuns"),

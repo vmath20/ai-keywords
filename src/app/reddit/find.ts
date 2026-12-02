@@ -3,6 +3,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { authNext } from "@/lib/auth-server";
 import { crawlWebsite, hasFirecrawlCredentials } from "@/lib/providers/firecrawl";
 import { postJson } from "@/lib/providers/http";
@@ -275,11 +276,12 @@ async function gather<T extends { id: string; subreddit: string }>(
   queries: string[],
   kind: "posts" | "comments",
   read: (item: unknown, query: string) => T | null,
+  maxPages = 2,
 ) {
   const seen = new Set<string>();
   const rows: T[] = [];
   let cursors = queries.map((query) => ({ query, after: "" }));
-  for (let page = 0; page < 2 && rows.length < 160 && cursors.length; page += 1) {
+  for (let page = 0; page < maxPages && rows.length < 160 && cursors.length; page += 1) {
     const bodies = await Promise.all(cursors.map((cursor) => reddit(key, {
       query: cursor.query,
       sort: "relevance",
@@ -563,6 +565,82 @@ export async function searchSubreddits(prompt: string): Promise<{ subreddits: Su
     console.error(caught);
     return { subreddits: [], error: "The subreddit search failed." };
   }
+}
+
+export async function moreSubreddits(runId: string): Promise<{ added: number; error: string }> {
+  try {
+    const token = await authNext?.convexAuthNextjsAccessToken();
+    if (!token) return { added: 0, error: "Sign in before looking for more subreddits." };
+    const tregKey = process.env.TREG_TOKEN;
+    if (!tregKey) return { added: 0, error: "Reddit lookup is not configured." };
+    const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+    if (!url) return { added: 0, error: "Reddit lookup is not configured." };
+    const client = new ConvexHttpClient(url);
+    client.setAuth(token);
+    const run = await client.query(api.reddit.get, { runId: runId as Id<"redditRuns"> });
+    if (!run) return { added: 0, error: "That lookup is not here." };
+    if (run.communities.length >= 100) return { added: 0, error: "This list is full." };
+    const have = new Set(run.communities.map((item) => item.name.toLowerCase()));
+    const found = await tracked(token, async () => {
+      const queries = await moreQueries(run);
+      if (!queries.length) return [];
+      const posts = await gather(tregKey, queries, "posts", (item, used) => {
+        const post = readPost(item);
+        return post ? { ...post, query: used } : null;
+      }, 1);
+      const needles = [...new Set(queries.flatMap(tokens))];
+      const counts = new Map<string, { name: string; mentions: number }>();
+      for (const post of posts) {
+        const key = post.subreddit.toLowerCase();
+        if (have.has(key) || SKIP_SUBS.has(key)) continue;
+        if (overlap(`${post.title} ${post.text} ${post.subreddit}`, needles) < 1) continue;
+        const current = counts.get(key);
+        if (current) current.mentions += 1;
+        else counts.set(key, { name: post.subreddit, mentions: 1 });
+      }
+      return [...counts.values()]
+        .sort((a, b) => b.mentions - a.mentions)
+        .slice(0, 16)
+        .map((item) => ({
+          name: item.name,
+          mentions: item.mentions,
+          why: `${item.mentions} matching thread${item.mentions === 1 ? "" : "s"} in this search.`,
+        }));
+    });
+    if (!found.length) return { added: 0, error: "" };
+    const added = await client.mutation(api.reddit.addCommunities, { runId: runId as Id<"redditRuns">, communities: found });
+    return { added: added ?? 0, error: "" };
+  } catch (caught) {
+    console.error(caught);
+    return { added: 0, error: "More subreddits could not be found." };
+  }
+}
+
+async function moreQueries(run: { name: string; summary: string; queries: string[]; users: string[]; features?: string[]; communities: { name: string }[] }) {
+  const used = new Set(run.queries.map((query) => query.toLowerCase()));
+  const parsed = await askModel(
+    [
+      "Return JSON only: {\"queries\":[\"\",\"\",\"\",\"\"]}.",
+      "queries are four short Reddit searches a person would type when they have this problem.",
+      "Aim at communities that are not already listed. Do not repeat a search already used. Do not use the brand name.",
+    ].join(" "),
+    [
+      `Product: ${clip(run.name, 120)}`,
+      clip(run.summary, 400),
+      run.users.length ? `People: ${run.users.slice(0, 6).join(", ")}` : "",
+      run.features?.length ? `Features: ${run.features.slice(0, 6).join("; ")}` : "",
+      `Searches already used: ${run.queries.slice(0, 8).join(" | ")}`,
+      `Subreddits already found: ${run.communities.slice(0, 40).map((item) => item.name).join(", ")}`,
+    ].filter(Boolean).join("\n"),
+    220,
+    0.4,
+  );
+  const queries = strings(parsed?.queries)
+    .map((query) => query.slice(0, 80))
+    .filter((query) => query.length > 2 && !used.has(query.toLowerCase()));
+  if (queries.length) return queries.slice(0, 4);
+  const seed = run.users[0] || run.summary.split(" ").slice(0, 4).join(" ") || run.name;
+  return [`${seed} community`, `${seed} advice`].map((query) => query.slice(0, 80)).filter((query) => !used.has(query.toLowerCase()));
 }
 
 export async function watchKeywords(): Promise<{ hits: WatchHit[]; error: string }> {

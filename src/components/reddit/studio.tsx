@@ -8,7 +8,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { NinjaMark } from "@/components/ninja-mark";
-import { draftReply, findPlaces, searchSubreddits, watchKeywords, type RedditComment, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
+import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
 import { BlogList, BlogPost, Glossary } from "@/components/reddit/reading";
 
@@ -67,6 +67,8 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
   const [subreddits, setSubreddits] = useState<SubredditHit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [addNote, setAddNote] = useState("");
   const [hits, setHits] = useState<WatchHit[] | null>(null);
   const [watching, setWatching] = useState(false);
   const [watchError, setWatchError] = useState("");
@@ -255,6 +257,20 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
     }
   }
 
+  async function addPlaces() {
+    if (!shown?.runId || adding) return;
+    setAdding(true);
+    setAddNote("");
+    try {
+      const next = await moreSubreddits(shown.runId);
+      setAddNote(next.error || (next.added ? "" : "No further subreddit came back."));
+    } catch (caught) {
+      setAddNote(plainError(caught, "More subreddits could not be found."));
+    } finally {
+      setAdding(false);
+    }
+  }
+
   async function submitSubs(event: FormEvent) {
     event.preventDefault();
     setSearching(true);
@@ -400,21 +416,32 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
       {page === "places" ? (
         <section className="reddit-panel">
           <h1>Subreddits</h1>
-          {shown && shown.communities.length > 0 ? (
+          {shown ? (
             <>
               <p className="reddit-kicker">{shown.domain}</p>
-              <p className="reddit-places">
-                {shown.communities.map((community) => (
-                  <a key={community.name} href={`https://www.reddit.com/r/${encodeURIComponent(community.name)}`}>
-                    r/{community.name}
-                  </a>
-                ))}
-              </p>
+              <button
+                type="button"
+                className="reddit-quiet"
+                disabled={adding || shown.communities.length >= 100}
+                onClick={() => void addPlaces()}
+              >
+                {adding ? "Looking…" : "More subreddits"}
+              </button>
+              {addNote ? <p className="reddit-error">{addNote}</p> : null}
+              {shown.communities.length > 0 ? (
+                <p className="reddit-places">
+                  {shown.communities.map((community) => (
+                    <a key={community.name} href={`https://www.reddit.com/r/${encodeURIComponent(community.name)}`}>
+                      r/{community.name}
+                    </a>
+                  ))}
+                </p>
+              ) : (
+                <p className="reddit-empty">No subreddit came back for {shown.domain}.</p>
+              )}
             </>
           ) : runs && runs.length === 0 ? (
             <p className="reddit-empty">Look up a domain on Home. The subreddits show up here.</p>
-          ) : shown ? (
-            <p className="reddit-empty">No subreddit came back for {shown.domain}.</p>
           ) : null}
         </section>
       ) : null}
