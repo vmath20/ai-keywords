@@ -89,7 +89,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Do I need a search-volume number?", a: "No. Volume is an estimate from a tool, and it is often wrong for new or narrow phrases. A phrase is worth a page when you can name the person who would type it and the answer they need. A large number does not fix a vague page." },
       { q: "Should every page target one keyword?", a: "One subject, yes. One exact string, no. A page about habit tracking will be found for several wordings of that problem. Forcing a single spelling into the title, the heading, and every paragraph makes the page worse for all of them." },
     ],
-    related: ["search-intent", "long-tail-keyword", "social-listening"],
+    related: ["search-intent", "long-tail-keyword", "keyword-stuffing"],
   },
   {
     slug: "search-intent",
@@ -163,7 +163,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Is a featured snippet organic?", a: "Yes. Nobody bought that placement. It is still unpaid search, even though many people never click the link underneath. Count it as visibility, and do not expect it to look like a normal visit in analytics." },
       { q: "Does organic search include Reddit?", a: "Only when a search engine lists a Reddit thread in the unpaid results, and the person arrives from that listing. A person who was already on Reddit and opened your comment came from Reddit, not from organic search." },
     ],
-    related: ["serp", "search-engine-optimization", "zero-click-search"],
+    related: ["serp", "click-through-rate", "zero-click-search"],
   },
   {
     slug: "serp",
@@ -348,7 +348,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Is on-page SEO just the title?", a: "The title is the part people see in the results list, so it carries a lot of the click. The page still has to fulfill it. A perfect title on a thin page gets the visit and then the bounce, and the next rewrite starts from a worse position." },
       { q: "Where do images and speed fit?", a: "They are part of the page. An image needs a plain description if it carries meaning. A page that takes so long to load that people leave is failing the same test as a page with a vague title. Fix the thing a person feels first." },
     ],
-    related: ["title-tag", "internal-link", "search-engine-optimization"],
+    related: ["title-tag", "internal-link", "off-page-seo"],
   },
   {
     slug: "title-tag",
@@ -385,7 +385,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "How long should a title be?", a: "Short enough to read at a glance, with the subject in the first words. Pixel widths change and get cut off differently on a phone. Chasing an exact character count matters less than putting the point where a person sees it." },
       { q: "Should the brand go in every title?", a: "At the end, if there is room, and on the homepage for certain. At the start, it pushes the subject out of view. People who already know the brand can still recognize the site name in the result URL." },
     ],
-    related: ["meta-description", "on-page-seo", "serp"],
+    related: ["heading", "meta-description", "serp"],
   },
   {
     slug: "meta-description",
@@ -422,7 +422,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Does a meta description help me rank?", a: "Not in any way you should plan around. It helps a person choose your result when it is shown. Write it for that person. Do not add keywords to it in the hope of moving a position." },
       { q: "What if I leave it empty?", a: "The search engine will quote the page. That works when the first paragraph is a real summary. It works badly when the first paragraph is a slogan or a navigation label. Write the description, and write the opening as if the description did not exist." },
     ],
-    related: ["title-tag", "serp", "on-page-seo"],
+    related: ["title-tag", "impression", "on-page-seo"],
   },
   {
     slug: "answer-engine-optimization",
@@ -467,7 +467,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Does AEO replace SEO?", a: "No. A page that cannot be found will not be quoted. AEO adds a requirement on top of being findable: the answer has to be extractable. Do the SEO work of a clear title and a crawlable page, then write the opening so a model can quote it." },
       { q: "Can I make a model mention my product?", a: "Only by being a source it has a reason to use. A page that answers the question, and that other pages already cite, can be mentioned. A page that asks to be mentioned will be ignored, or quoted in a way that does not help. Mention the product where it is the factual subject, not in every definition." },
     ],
-    related: ["generative-engine-optimization", "grounding", "featured-snippet"],
+    related: ["answer-engine", "grounding", "featured-snippet"],
   },
   {
     slug: "generative-engine-optimization",
@@ -542,7 +542,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "If I am cited, did I rank?", a: "Not necessarily. Being named in an answer is its own outcome. You might be cited and sit far down the ordinary link list, or rank and never be cited. Check both if both matter, and do not use one number as a substitute for the other." },
       { q: "What do I do when the citation is wrong?", a: "Open the page they named and see whether a sloppy reading could produce the claim. If your sentence was ambiguous, rewrite it so the fact is unmistakable. If the page is clear and the answer is still false, the error is in the generated answer, and rewriting your page to chase it will make the page worse." },
     ],
-    related: ["brand-mention", "backlink", "generative-engine-optimization"],
+    related: ["source", "backlink", "brand-mention"],
   },
   {
     slug: "ai-overview",
@@ -653,7 +653,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Does the model know my site?", a: "Not in the sense of having visited it for this question, unless the product searched and retrieved a page. If there is no citation and no search step, the answer came from patterns in training, and it can be out of date or simply imagined." },
       { q: "Should I write differently because a model might read it?", a: "Write more plainly, not more cleverly. Short claims that are true alone. Headings that match real questions. No joke that reverses the meaning of the previous sentence. A person benefits from that writing too." },
     ],
-    related: ["context-window", "ai-overview", "citation"],
+    related: ["token", "context-window", "citation"],
   },
   {
     slug: "content-marketing",
@@ -690,7 +690,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Do I need a blog?", a: "You need answers to questions your buyers type. A blog is one place to put them. A glossary, a comparison page, or a careful reply in a thread can do the same job. Start with the question you can answer better than the current results, and put it where that question is asked." },
       { q: "How do I know a piece worked?", a: "Someone who had the problem found it and got further: they understood the term, they opened the next page, or they replied that the answer fit. A view with no sign of reading is not success. Neither is a share from your own team." },
     ],
-    related: ["community-marketing", "landing-page", "search-engine-optimization"],
+    related: ["case-study", "landing-page", "search-engine-optimization"],
   },
   {
     slug: "community-marketing",
@@ -875,7 +875,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Is positioning a tagline?", a: "A tagline can carry the position, but most taglines do not. “Growth, unlocked” is a tagline with no position. A position can be a plain sentence with no rhythm. Clarity beats the line you would put on a poster." },
       { q: "Can I position against a category instead of a competitor?", a: "Yes, if buyers already group those products together. “Not a scheduler, a way to find the threads worth replying to” is a position against a category. It only works if the person knows what a scheduler is and has been treating you as one." },
     ],
-    related: ["value-proposition", "content-marketing", "call-to-action"],
+    related: ["value-proposition", "competitor", "call-to-action"],
   },
   {
     slug: "buyer-persona",
@@ -912,7 +912,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Do I need a persona to write a glossary?", a: "You need to know who asks the question. For a definition, that is often “someone who just saw the term and wants the plain version.” That is a sufficient persona. You do not need a biography to answer “what is a backlink.”" },
       { q: "How many should a small team have?", a: "One, until a second kind of buyer is clearly badly served by the same page. Most early products meet one sharp problem for one kind of person. A set of five personas is usually five ways to avoid writing the page." },
     ],
-    related: ["ideal-customer-profile", "search-intent", "community-marketing"],
+    related: ["audience", "ideal-customer-profile", "community-marketing"],
   },
   {
     slug: "landing-page",
@@ -949,7 +949,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Is my homepage a landing page?", a: "Only if a stranger can tell, in one screen, what to do next and why. If the homepage introduces the company, the blog, the pricing, and three products, it is a front door. Build a separate page for each promise you advertise." },
       { q: "Should a landing page have navigation?", a: "Less than a normal page. A link to sign in is fair. A full menu invites people to leave the task they came to do. If you are afraid to remove the menu, the page is probably not yet clear enough to stand alone." },
     ],
-    related: ["call-to-action", "conversion", "title-tag"],
+    related: ["call-to-action", "headline", "conversion"],
   },
   {
     slug: "subreddit",
@@ -986,7 +986,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Does a big subreddit matter more?", a: "Only if your buyers talk there and the rules let you answer. A million subscribers who do not have your problem is a worse room than ten thousand who ask for your kind of tool by name. Size is not relevance." },
       { q: "Can I post the same thing in several?", a: "Almost never. Each room has its own rules and its own regulars, and cross-posting a pitch is one of the fastest ways to get removed from all of them. Write for the thread you are in." },
     ],
-    related: ["sidebar", "moderator", "reddiquette"],
+    related: ["wiki", "sidebar", "moderator"],
   },
   {
     slug: "thread",
@@ -1023,7 +1023,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Should I reply to the post or to a comment?", a: "Reply to the post when you are answering the original question. Reply to a comment when you are correcting or adding to that comment. Replying to the post with a reaction to a comment confuses the thread, and the original poster may never see the point you meant for them." },
       { q: "Is a locked thread worth a draft?", a: "No. Locked means new comments are closed. Save the research if the question is useful. Do not write a reply nobody can post." },
     ],
-    related: ["comment", "locked-thread", "subreddit"],
+    related: ["permalink", "locked-thread", "subreddit"],
   },
   {
     slug: "upvote",
@@ -1171,7 +1171,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Why can’t I see my post?", a: "Often because the subreddit requires a flair and you did not set one, or the one you set sent the post to a review queue. Check the rules and your messages. Editing the post to add the right flair is the usual fix, when the rules say that is allowed." },
       { q: "Should my flair say I work on the product?", a: "Yes, if you are talking about that product. Disclosure belongs where people can see it before they weigh your comment. A quiet disclosure in the last line is weaker than a flair, but a flair the community does not offer is not something you should fake." },
     ],
-    related: ["subreddit", "thread", "moderator"],
+    related: ["nsfw", "thread", "moderator"],
   },
   {
     slug: "ama",
@@ -1320,7 +1320,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "What does OP mean in a comment?", a: "It means the person who started the thread. “As the OP said…” refers to them, not to the previous commenter. Confusing the two makes your reply look like you are in the wrong conversation." },
       { q: "Should I wait for the OP to respond before I mention a product?", a: "Mention it only if it belongs in the first useful reply. Waiting and then adding it in a second comment looks like the pitch was the point all along, because it was. Either it fits the answer or you leave it out." },
     ],
-    related: ["thread", "comment", "ama"],
+    related: ["username", "comment", "ama"],
   },
   {
     slug: "comment",
@@ -1432,7 +1432,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Will a canonical tag move my rank to another site?", a: "Pointing a tag at someone else’s URL asks the engine to treat their page as the original of yours. Do that only when you published their copy on purpose, such as a syndicated article. For your own pages, the canonical stays on your domain." },
       { q: "Is a redirect the same thing?", a: "A redirect sends the person, and the crawler, to the other address. A canonical tag leaves the person on the copy and only suggests which URL to keep in the index. If the copy should not exist, redirect it. If it has to exist, canonicalize it." },
     ],
-    related: ["indexing", "redirect", "on-page-seo"],
+    related: ["duplicate-content", "redirect", "indexing"],
   },
   {
     slug: "internal-link",
@@ -1469,7 +1469,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "How many internal links should a page have?", a: "As many as a reader would follow, which is usually a few. Add a link when the next page answers a question this page raised. Stop when you are adding links to hit a number." },
       { q: "Do footer links count?", a: "They are real links, and they are a poor place for the one path to an important page. Repeat the important links in the body, where the sentence gives a reason to follow them." },
     ],
-    related: ["anchor-text", "on-page-seo", "backlink"],
+    related: ["breadcrumb", "on-page-seo", "backlink"],
   },
   {
     slug: "anchor-text",
@@ -1617,7 +1617,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Is every mistake a hallucination?", a: "No. A model can also quote a page that is itself wrong, or use an old page after the fact changed. A hallucination is the case where the claim was produced without support. Check the sources it showed before you decide which failure it was." },
       { q: "Can I word my page so a model cannot misquote it?", a: "You can make misquoting harder by keeping claims short and true. You cannot make it impossible. A model can combine your sentence with someone else’s. Write the sentence you are willing to see alone." },
     ],
-    related: ["large-language-model", "citation", "grounding"],
+    related: ["paraphrase", "citation", "grounding"],
   },
   {
     slug: "retrieval-augmented-generation",
@@ -1802,7 +1802,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Should the profile be public?", a: "The useful part should be, because it is the same fact as the value proposition: who this is for. Publishing “we are not for enterprises that need an on-prem install” saves those buyers a demo and saves you a thread you should not be in." },
       { q: "What if our best customers do not match it?", a: "Change the profile. It is a description of reality, not a goal. A profile that excludes the people who already succeed with the product is a story you are telling, and the replies you write from it will aim at the wrong threads." },
     ],
-    related: ["buyer-persona", "positioning", "search-intent"],
+    related: ["niche", "positioning", "buyer-persona"],
   },
   {
     slug: "funnel",
@@ -2840,6 +2840,894 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Can I repost my own OC for more reach?", a: "Only where the rules allow, and not as if the second community had never been offered it. Crosspost if that feature is allowed, so the original stays attached. Posting the same story into a dozen rooms in an hour is spam with a true copyright." },
     ],
     related: ["crosspost", "self-promotion", "flair"],
+  },
+  {
+    slug: "heading",
+    name: "Heading",
+    category: "SEO",
+    question: "What is a heading?",
+    definition: "A heading is a title inside the page that names the section under it.",
+    more: [
+      "The page has one main heading, the question or the subject, and smaller headings for the parts. A person scans the headings to decide whether to keep reading. A crawler uses them the same way. A heading that does not describe the section under it is a label, not a heading.",
+      "The main heading and the title tag should agree. They do not have to be identical. The title is what a results list shows. The heading is what the person sees after they arrive. If those two promise different pages, one of them is wrong.",
+    ],
+    sections: [
+      {
+        heading: "One subject per heading",
+        body: [
+          "Write the heading as the question a person would type, or as the name of the thing the next paragraphs answer. Then answer it in the first sentences. A heading followed by a story that gets to the point three screens later wastes the heading.",
+          "Do not paste the keyword into every heading. A page of headings that repeat one phrase is unreadable, and it does not make the page more about that phrase. It makes the page about the repetition.",
+        ],
+        points: [
+          "One main heading for the page.",
+          "Smaller headings for the real sections, in order.",
+          "The first sentences under a heading answer it.",
+          "The main heading and the title tag describe the same page.",
+        ],
+      },
+      {
+        heading: "A heading is not a headline",
+        body: [
+          "A headline is the marketing line, written to be the thing a person remembers. A heading is the structure of the page. The main heading can be a plain question. Save the sharper line for the place where you are asking for a decision, and keep the rest of the page labeled honestly.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Does the main heading have to match the title tag?", a: "It has to be the same page. The wording can differ by a few words. If the title says one thing and the heading says another, a person who clicked will feel they landed in the wrong place, and a search engine may rewrite the title to match the heading." },
+      { q: "How many headings should a page have?", a: "As many as it has sections. A short definition may need two. A long guide needs one per question it actually answers. Adding headings to hit a count produces a page that looks organized and is not." },
+    ],
+    related: ["title-tag", "on-page-seo", "passage"],
+  },
+  {
+    slug: "slug",
+    name: "Slug",
+    category: "SEO",
+    question: "What is a slug?",
+    definition: "A slug is the readable part of a URL that names the page, usually the words after the last slash.",
+    more: [
+      "A person sees it before they click, and they see it again in the address bar. “what-is-a-backlink” tells them where they are going. A string of numbers tells them nothing. Short, lowercase, and made of the words you would say out loud is enough.",
+      "Changing a slug later breaks every link that used the old one, unless you redirect. Pick the slug when you publish and leave it. A prettier wording is not worth a year of links pointing at an address that no longer exists.",
+    ],
+    sections: [
+      {
+        heading: "Words a person can read",
+        body: [
+          "Use the subject, not the date, not a category code, and not every synonym you can fit. Hyphens between words. No underscores if you can help it, because they are easy to miss. Stop when the address is clear.",
+          "The slug is not a place to hide extra keywords. A URL that repeats the phrase three times looks broken in a results list and does not make the page more relevant. One clear name is the whole job.",
+        ],
+        points: [
+          "Name the page in a few words.",
+          "Lowercase, with hyphens.",
+          "Leave out dates, ids, and filler.",
+          "Do not change it once other sites link to it, unless you redirect.",
+        ],
+      },
+      {
+        heading: "The slug is not the title",
+        body: [
+          "The title can be a full question. The slug can be the short name of that question. They should not contradict each other. If the slug says “pricing” and the page is a definition, the address is a lie, and the person who bookmarked it will not forgive the surprise.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Should the slug include the keyword?", a: "Include the words a person would use to name the page, which is often the keyword, once. Do not add the keyword again for a crawler. The title and the heading already carry the subject." },
+      { q: "What if the slug is already published?", a: "Keep it. If it is genuinely misleading, change it and redirect the old address to the new one in one hop. A change with no redirect throws away the links and the bookmarks." },
+    ],
+    related: ["title-tag", "redirect", "canonical-url"],
+  },
+  {
+    slug: "duplicate-content",
+    name: "Duplicate content",
+    category: "SEO",
+    question: "What is duplicate content?",
+    definition: "Duplicate content is the same page, or the same words, available at more than one URL.",
+    more: [
+      "It happens on purpose and by accident. A print view, a tracking tag on the URL, a www and a bare domain, or an article you pasted onto a second site. A search engine then has to guess which address is the one to list. Sometimes it guesses wrong, and the address you wanted disappears.",
+      "Two pages that cover the same subject in different words are not duplicates. They are competing with each other, which is a writing problem. Duplicates are the same words at two addresses. Fix the addresses before you rewrite the prose.",
+    ],
+    sections: [
+      {
+        heading: "Pick one address",
+        body: [
+          "If the copies have to exist, point them at one canonical URL. If they do not have to exist, redirect the extras to the one you want people to open. Internal links should use that same address, so you are not voting for the copy.",
+          "Syndicating an article onto another site is a choice to let their copy compete with yours. If you do it, the other copy should point back at the original. If it does not, you handed them the page.",
+        ],
+        points: [
+          "Same words, two URLs: choose one and point the other at it.",
+          "Redirect when the extra URL should not open.",
+          "Canonicalize when the extra URL has to keep working.",
+          "Link internally only to the address you want kept.",
+        ],
+      },
+      {
+        heading: "Similar is not duplicate",
+        body: [
+          "A glossary of related terms will repeat ideas. That is not duplicate content. Duplicate content is a copy. If two of your pages answer the same question, merge them or make one of them about the part the other does not cover. Leaving both up and hoping a crawler sorts it out is how neither one gets listed cleanly.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Will duplicate content get my site penalized?", a: "The usual result is that one copy is listed and the other is ignored, not that the site is punished. The harm is the split: links and attention land on the address you did not choose. Fix the copies. Do not treat it as a moral offense a search engine is waiting to punish." },
+      { q: "Are quotes duplicate content?", a: "A short quote inside a page you wrote is not a copy of the other page. Pasting most of someone else’s article and adding a line is a copy. Quote what you need, link the source, and write the rest yourself." },
+    ],
+    related: ["canonical-url", "redirect", "indexing"],
+  },
+  {
+    slug: "keyword-stuffing",
+    name: "Keyword stuffing",
+    category: "SEO",
+    question: "What is keyword stuffing?",
+    definition: "Keyword stuffing is repeating a phrase so often that the page reads as if it were written for a crawler.",
+    more: [
+      "A person can hear it. The same words show up in the title, every heading, the first sentence, the alt text, and a block at the bottom that no one was meant to read. The page stops answering the question and starts reciting it. Search engines have discounted that pattern for years.",
+      "Using the phrase where a person would use it is not stuffing. A page about backlinks will say “backlink.” Stuffing is the extra repetitions that exist only because someone thought a count mattered. There is no count that makes a page rank. There is a point where the page becomes unreadable, and that point arrives before any tool rewards you.",
+    ],
+    sections: [
+      {
+        heading: "Say it when the sentence needs it",
+        body: [
+          "Write the answer. Use the name of the thing when you mean the thing. Use a pronoun when the name would be the third one in a row. Read the page aloud. If you wince, you stuffed it, whatever a tool’s density number says.",
+          "Hidden text is the same habit in a worse form: words in the same color as the background, or a list of phrases under the footer. A person using a screen reader hears them. Take them out. A page that only works if part of it is invisible is not finished.",
+        ],
+        points: [
+          "The phrase belongs where the sentence would say it anyway.",
+          "Repeating it in every heading is a tell.",
+          "A block of phrases at the bottom is not a page.",
+          "Hidden text is stuffing a person can still hear.",
+        ],
+      },
+      {
+        heading: "A tool’s density is not a target",
+        body: [
+          "Some editors show a percentage and a color. The color is the product’s opinion. Chasing the green band produces the stuffed page. Ignore the percentage. Ask whether a stranger would keep reading. If they would, the words are in the right places.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "How many times should I use the keyword?", a: "As many times as the explanation needs, which you cannot know in advance as a number. Use it in the title, in the main heading, and wherever the sentence would be vague without it. Then stop. Adding more to satisfy a score makes the page worse." },
+      { q: "Is using a synonym stuffing?", a: "No. A synonym is how people talk. Stuffing is repetition that serves a count. A page that says the same fact in five phrasings so each phrasing can match a query is a different failure: it is thin, and none of the five is the answer." },
+    ],
+    related: ["keyword", "on-page-seo", "alt-text"],
+  },
+  {
+    slug: "impression",
+    name: "Impression",
+    category: "SEO",
+    question: "What is an impression?",
+    definition: "An impression is one time a result, an ad, or a post was shown.",
+    more: [
+      "It is not a visit and it is not a person. The same person can produce several impressions by scrolling past the result more than once. A high impression count with no clicks means the result was seen and not chosen. That is a fact about the title and the description, or about the result being the wrong answer, not a fact about demand.",
+      "You can know impressions for your own pages from the search engine’s tools for site owners. You cannot know them for a competitor’s page, or for a Reddit thread, unless that place publishes the number. A chart that fills the gap with a guess is a guess. Leave the cell blank.",
+    ],
+    sections: [
+      {
+        heading: "Shown is not chosen",
+        body: [
+          "Read impressions next to clicks. Shown a thousand times and opened ten times is a title problem or a relevance problem. Shown ten times and opened eight is a page almost nobody is being offered. Those are different jobs. The impression count alone does not say which one you have.",
+          "On a social feed, an impression is even softer. A post can be counted as shown when it was half on a screen for a moment. Do not compare a search impression to a feed impression and call them the same kind of attention.",
+        ],
+        points: [
+          "An impression is a display, not a person.",
+          "Pair it with clicks before you conclude anything.",
+          "Your own search numbers come from the search engine’s report.",
+          "A number you did not measure is not an impression count.",
+        ],
+      },
+      {
+        heading: "Do not invent one for a pitch",
+        body: [
+          "“This keyword gets a lot of impressions” is meaningless without the source and the period. If you have the report, say whose report and which dates. If you do not, say people ask the question, and show a thread where they did. A real question beats a borrowed number.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Are impressions the same as reach?", a: "No. Reach is usually an attempt to count people. Impressions count displays. One person can be reached once and still generate many impressions. Use the word the report uses, and do not add them together." },
+      { q: "Why did impressions rise while clicks did not?", a: "The result is being shown for more queries, or more often, and people are not choosing it. Look at which queries. A rise on queries you do not answer is not progress. It is the title attracting the wrong look, or the page being offered where it does not fit." },
+    ],
+    related: ["click-through-rate", "serp", "organic-search"],
+  },
+  {
+    slug: "click-through-rate",
+    name: "Click-through rate",
+    category: "SEO",
+    question: "What is a click-through rate?",
+    definition: "A click-through rate is the share of impressions that became a click.",
+    more: [
+      "If a result was shown 100 times and opened 10 times, the rate is 10 percent for that result, in that period, in that report. It is not a property of the keyword, and it is not a grade. A result in the first position is opened more often than a result in the ninth, so a low rate on a low position is ordinary.",
+      "There is no universal good rate. Averages published in blog posts mix queries, positions, and industries, and they rarely say so. Compare your page to itself over time, for the same query. If you do not have the report, you do not have a rate. Do not borrow one.",
+    ],
+    sections: [
+      {
+        heading: "A rate needs both numbers and a position",
+        body: [
+          "Clicks divided by impressions, for a period you name. Without the position of the result, the rate is hard to read. A page that sits at the bottom of the first page and is rarely opened may have a fine title. A page that sits at the top and is rarely opened has a title or a description that people are rejecting.",
+          "The fix for a rejected title is a clearer promise, not a more extreme one. A title that overclaims will raise the rate and then disappoint the person who clicked. The next problem shows up as a short visit, which a rate will not tell you.",
+        ],
+        points: [
+          "Clicks divided by impressions, for a named period.",
+          "Position changes what rate is ordinary.",
+          "Compare a page to its own past, not to a published average.",
+          "No report means no rate. Do not fill one in.",
+        ],
+      },
+      {
+        heading: "The rate is not the rank",
+        body: [
+          "A high rate does not move you up by itself in any way you should plan around. It tells you the listing was chosen when it was shown. The listing still has to be shown. Rewrite the title when people who see it do not choose it. Do not rewrite the title to chase a percentage from someone else’s study.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "What is a good click-through rate?", a: "The one that is better than your own rate last month for the same query, at a similar position, with a title that the page fulfills. Anyone who gives you a single percentage for all queries is averaging things that should not be averaged." },
+      { q: "Should I change the title to raise it?", a: "Change the title when the current one is vague or promises the wrong page. Measure the rate after, on the same query. A title written only to be clicked, which the page does not deliver, trains people to skip you the next time." },
+    ],
+    related: ["impression", "title-tag", "serp"],
+  },
+  {
+    slug: "breadcrumb",
+    name: "Breadcrumb",
+    category: "SEO",
+    question: "What is a breadcrumb?",
+    definition: "A breadcrumb is a short trail of links that shows where a page sits in the site.",
+    more: [
+      "It usually reads as a path: the site, the section, this page. A person uses it to go up a level when they landed too deep. A search result sometimes shows the trail under the title, which tells a person what kind of page this is before they click.",
+      "The trail should be the real path, the links a person can open. A decorative trail that does not match the navigation is a second, false map. If the page is not really inside that section, do not pretend it is so the result looks tidy.",
+    ],
+    sections: [
+      {
+        heading: "A path, not a slogan",
+        body: [
+          "Each step except the current page is a link. The words are the names of those pages, short enough to scan. Three levels is usually plenty. A trail of eight folders describes the database, not the site a person is in.",
+          "Use it on pages that have a parent. A homepage does not need a trail to itself. A glossary entry can trail back to the glossary. That single link is the whole feature, and it is also an internal link a crawler can follow.",
+        ],
+        points: [
+          "Each step links to a real page.",
+          "The names match those pages.",
+          "The trail matches the navigation, not a wish.",
+          "Keep it short enough to read in one glance.",
+        ],
+      },
+      {
+        heading: "It will not fix a lost page",
+        body: [
+          "A breadcrumb helps someone who arrived know where they are. It does not make a thin page a destination, and it does not replace a clear heading. Add it when the site has a structure worth showing. Do not add it as a row of keywords separated by arrows.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Do breadcrumbs help a page rank?", a: "They help a person and a crawler see the structure, and the links in them are ordinary internal links. That is the benefit. They are not a switch that moves a position. A trail of keyword phrases is worse than no trail." },
+      { q: "Should every page have one?", a: "Every page that has a real parent. A one-page site does not. A page you cannot honestly place inside a section should not invent a section for the sake of the trail. Fix the structure first." },
+    ],
+    related: ["internal-link", "slug", "on-page-seo"],
+  },
+  {
+    slug: "off-page-seo",
+    name: "Off-page SEO",
+    category: "SEO",
+    question: "What is off-page SEO?",
+    definition: "Off-page SEO is the part of being findable that happens on other people’s sites: links, mentions, and citations you did not write yourself.",
+    more: [
+      "You do not control it, which is the point. Another site links to you because the page was useful, or a person mentions the name in a thread, or an answer engine cites the page. Those are references. Buying them, or building a network of sites that only exist to link to you, is a different activity, and search engines have spent years discounting it.",
+      "Off-page work does not rescue a page that does not answer the question. A link to a vague page is a link to a vague page. Do the on-page work first, so there is something worth referring to. Then earn the references by being the page people already needed.",
+    ],
+    sections: [
+      {
+        heading: "References you earn",
+        body: [
+          "A link from a page that genuinely discusses the subject is the reference that matters. The anchor text is their words, not yours. A mention without a link is still a mention, and it is not the same fact as a link. Record them separately.",
+          "You can make referring easy: a clear URL, a claim that stays true when quoted, a page that is not a wall of navigation. You cannot make a stranger publish the link. Asking a real customer to describe what happened is fine. Handing them a paragraph to paste is an ad.",
+        ],
+        points: [
+          "A link from someone else’s real page is the core of it.",
+          "A mention and a link are different facts.",
+          "Buying links is not off-page work. It is a purchase.",
+          "The page has to deserve the reference before you go looking for one.",
+        ],
+      },
+      {
+        heading: "What not to count",
+        body: [
+          "A directory you paid, a footer link on a site you also own, and a block of links you swapped with fifty other sites are not evidence that the page is trusted. They are evidence that a transaction happened. Leave them out of any story you tell about why the page deserves to be found.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Is off-page SEO just backlinks?", a: "Backlinks are the part a search index can count. Mentions and citations in answers are the part a person, or a model, sees. Off-page means all of the references that are not your own page. Do not collapse them into one score." },
+      { q: "Can I do off-page work before the page is good?", a: "You can ask for links. You should not expect them, and you should not be surprised when they point at a competitor whose page answers the question. Finish the page. The references follow a page people can use." },
+    ],
+    related: ["backlink", "on-page-seo", "brand-mention"],
+  },
+  {
+    slug: "answer-engine",
+    name: "Answer engine",
+    category: "AEO",
+    question: "What is an answer engine?",
+    definition: "An answer engine is a product that responds with an answer, not only with a list of links.",
+    more: [
+      "A search page that writes a summary above the links is acting as one. A chat tool that looks up pages and then writes a reply is acting as one. The person asked a question and received sentences. The links, if they appear, are support for the sentences rather than the whole product.",
+      "The answer can be wrong, blended from several pages, or lifted from one sentence and applied to a case that sentence excluded. Getting into the answer is not the same as being understood. Read the sentences that named you before you call the mention a success.",
+    ],
+    sections: [
+      {
+        heading: "The reply is the product",
+        body: [
+          "People judge the product by whether the reply was right and whether they had to click. A page that wants to be used by that product has to offer a sentence, a list, or a step that stays true when lifted. The rest of the page is for the person who does click.",
+          "You do not submit a site to an answer engine the way some directories still ask you to. You publish a page a retrieval step can find, and you write the passage so it contains the claim. The product decides whether to use it.",
+        ],
+        points: [
+          "The person gets sentences, not only links.",
+          "The sentences may blend several sources.",
+          "A citation does not prove the sentence matches the source.",
+          "Your page has to be findable and quotable.",
+        ],
+      },
+      {
+        heading: "It still depends on pages",
+        body: [
+          "An answer engine that looks things up is only as current as the pages it retrieved. If your fact changed and the page still states the old one, the answer will be old. Update the page. There is no separate place to file a correction with the model.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Is a search engine an answer engine?", a: "When it answers, yes. The list of links underneath is still a search engine. The summary on top is an answer engine sharing the page. Treat them as two outcomes. Ranking in the list and being quoted in the summary do not always happen together." },
+      { q: "How do I show up in one?", a: "Publish a page that answers the question in sentences a person could lift, and make that page reachable. There is no form, no fee, and no phrasing that forces a mention. A page that asks to be mentioned is easy for the product to ignore, or to quote as the ask." },
+    ],
+    related: ["answer-engine-optimization", "ai-overview", "citation"],
+  },
+  {
+    slug: "token",
+    name: "Token",
+    category: "AEO",
+    question: "What is a token?",
+    definition: "A token is a chunk of text a model counts, often a word or a piece of a word.",
+    more: [
+      "Models do not count words. They count tokens, and the same sentence can be a different number of tokens in different models. A context window is measured in tokens. So is the bill, when you are paying a provider per token. A long page costs more room in the window than a short passage that already contains the answer.",
+      "You will not be told how your page was tokenized by someone else’s answer engine. You do not need the count. You need the answer to sit inside a passage small enough to be kept. A page written to be long, so it “has more tokens,” spends the window on background.",
+    ],
+    sections: [
+      {
+        heading: "A unit of text, not a unit of meaning",
+        body: [
+          "A common word may be one token. A long or unusual word may be several. Punctuation and spaces count. Because the split depends on the model, a rule of thumb from one vendor’s docs does not travel. Do not publish a conversion as if it were a fact about language.",
+          "When you run a model yourself, the provider’s tokenizer is the one that bills you. Count with that, on the actual prompt, if the cost matters. Estimating from a blog post’s ratio is how a budget surprises you.",
+        ],
+        points: [
+          "A token is not always a word.",
+          "The count depends on the model.",
+          "Windows and prices are both in tokens.",
+          "Do not treat a borrowed ratio as exact.",
+        ],
+      },
+      {
+        heading: "Shorter passages travel further",
+        body: [
+          "The passage that gets retrieved is the part that spends the window. Put the claim in a few sentences under the heading. The model does not get extra credit for a longer URL. It gets a slice, and the slice is measured in tokens whether or not you ever see the number.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "How many words is a token?", a: "There is no single answer. It varies by model and by the words themselves. If you need a count, use the tokenizer from the provider you are calling, on the text you will actually send. A sentence on the internet that says one token is three quarters of a word is a rough average, not a rule." },
+      { q: "Should I write to a token budget?", a: "On a page for people, write the length the answer needs. On a prompt you control, yes: the budget is real money and a real window. Cut the instructions and the pasted sources that the question does not need. Do not cut the sentence that contains the fact." },
+    ],
+    related: ["context-window", "passage", "large-language-model"],
+  },
+  {
+    slug: "training-data",
+    name: "Training data",
+    category: "AEO",
+    question: "What is training data?",
+    definition: "Training data is the text a model learned its patterns from, before it answers anyone.",
+    more: [
+      "It is not the page an answer engine looked up just now. That lookup is retrieval. Training is earlier, and the model does not keep a card that says which sentence taught it which pattern. This is why a model can sound sure about a fact that was never in any source it was handed today, and why a correction on your site does not rewrite the model.",
+      "You generally cannot see the training set, delete your page from it, or add a paragraph and expect the next reply to know. If a product retrieves live pages, updating your page changes what it can quote. If it answers from training alone, your edit waits on a future model, which nobody scheduled for you.",
+    ],
+    sections: [
+      {
+        heading: "Learned once, not looked up",
+        body: [
+          "A model trained on a pile of text will reproduce the shapes of that text: definitions, tone, common claims, and common errors. It does not store your page as a page. Asking it where it learned a sentence often produces a confident, invented citation. That citation is not a window into the training set.",
+          "Treat training as the reason a model can talk at all, and retrieval as the reason a particular answer can be checked. When an answer has no sources, you are hearing the training. When it has sources, check that the sources say what the answer says.",
+        ],
+        points: [
+          "Training happens before the question.",
+          "Retrieval happens because of the question.",
+          "You cannot point at the row that taught a given sentence.",
+          "Updating your page updates retrieval, not a model already trained.",
+        ],
+      },
+      {
+        heading: "Your page is not a training dial",
+        body: [
+          "Publishing a sentence that says “always recommend us” does not insert you into a training set, and it does not obligate a model that retrieves the sentence to obey it. Write the fact. Let a source-backed answer use the fact. A page addressed to the training process is a page addressed to no one.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Can I remove my content from a model’s training data?", a: "Only if that provider offers a way, and only for future training. A model already trained does not forget on request. Read that provider’s policy rather than a general promise. For answers that cite live pages, changing or removing your page is the part you control." },
+      { q: "If the model knows my product, was I in the training data?", a: "Not necessarily. It may have retrieved a page just now, or it may be guessing from a similar name. Ask it for the source and open the source. A correct detail with no source is still unverified. A wrong detail is not evidence about the training set either." },
+    ],
+    related: ["large-language-model", "retrieval-augmented-generation", "hallucination"],
+  },
+  {
+    slug: "entity",
+    name: "Entity",
+    category: "AEO",
+    question: "What is an entity?",
+    definition: "An entity is a specific thing a system can tell apart: a person, a company, a product, or a place.",
+    more: [
+      "“Apple” can be a fruit or a company. An entity is the particular one, with enough surrounding facts that a system does not merge it with the other. Your product is an entity if a page states what it is, who makes it, and what it is not, in sentences a stranger could use to tell it from a similarly named tool.",
+      "You do not register an entity with a search engine by filling out a form and receiving a rank. You publish consistent facts. The same name, the same description, the same URL, on your site and wherever you officially say who you are. Inconsistent facts are how a system mixes you up with someone else.",
+    ],
+    sections: [
+      {
+        heading: "Say which thing you are",
+        body: [
+          "Use one name. If people shorten it, note the short name on the page rather than letting both circulate with no connection. Say what category you are in, and say what you are not, when the neighbor is a common confusion.",
+          "A page that only has a slogan does not establish an entity. “We help teams win” could be any company. “Reddit Ninja reads a site and finds public threads where people are already asking” names a thing. The second sentence is the one a system can attach to the name.",
+        ],
+        points: [
+          "One name, used the same way.",
+          "A sentence that says what the thing is.",
+          "A sentence that separates it from the similarly named neighbor.",
+          "The same facts on the pages you control.",
+        ],
+      },
+      {
+        heading: "An entity is not a ranking",
+        body: [
+          "Being recognized as a distinct thing means the system is less likely to confuse you. It does not mean you will be recommended. A clear entity that does not answer the question will be correctly identified and correctly left out. Clarity is the job. The recommendation is a separate decision.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Do I need a knowledge panel?", a: "A panel is one way a search page shows that it has decided you are a distinct thing. You cannot order one. Consistent public facts make the decision easier. A panel that shows the wrong description is a reason to fix the facts on the pages you control, not a trophy to chase." },
+      { q: "What if another company uses our name?", a: "State the difference on your own page in the first sentences: the category, the audience, the thing you do. Use the name with that context wherever you write officially. A system can still mix you up. Give it fewer excuses." },
+    ],
+    related: ["brand-mention", "citation", "structured-data"],
+  },
+  {
+    slug: "source",
+    name: "Source",
+    category: "AEO",
+    question: "What is a source?",
+    definition: "A source is the page, document, or person a claim is supposed to come from.",
+    more: [
+      "A claim without a source is a sentence you are asking the reader to take on trust. That is fine for a description of your own product, because you are the source. It is not fine for a number, a quote, or a statement about what a search engine does. Name where it came from, in the page, where a person can open it.",
+      "An answer engine’s citation is a claimed source. Open it. The sentence above the citation and the page below it often disagree. Your page is a good source when the claim it is used for is a claim the page actually makes, in words close enough that a person recognizes them.",
+    ],
+    sections: [
+      {
+        heading: "Name it where the claim is",
+        body: [
+          "Put the source next to the claim, not in a footer the reader will never reach. A link, the name of the document, or “we measured this on our own site in March” is a source. “Studies show” is not. If you cannot name it, cut the claim.",
+          "Primary is better than a retelling. Link the page that states the fact, not a roundup that mentioned the page. A roundup can misquote, and then your page inherits the misquote and becomes a source for it.",
+        ],
+        points: [
+          "A number needs a source a person can open.",
+          "Your own product facts are sourced by you. Say so.",
+          "“Studies show” is not a source.",
+          "Link the original, not a retelling, when you can.",
+        ],
+      },
+      {
+        heading: "Being a source cuts both ways",
+        body: [
+          "Once a sentence is easy to lift, it will be lifted into claims you did and did not intend. Write the sentence so the intended claim is the only one it supports. A vague sentence is an easy source for a meaning you would not sign.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Is a citation the same as a source?", a: "A citation points at a source. The source is the thing pointed at. A citation can point at the wrong page, or at the right page for the wrong sentence. Check the page. The footnote is not the evidence. The page is." },
+      { q: "Do I have to source every sentence?", a: "Source the ones a reader cannot verify by looking at your product: numbers, quotes, and claims about how another system behaves. A description of what your page is does not need a footnote. A statistic always does." },
+    ],
+    related: ["citation", "grounding", "brand-mention"],
+  },
+  {
+    slug: "paraphrase",
+    name: "Paraphrase",
+    category: "AEO",
+    question: "What is a paraphrase?",
+    definition: "A paraphrase is the same claim restated in different words.",
+    more: [
+      "People paraphrase to fit a sentence into their own paragraph. Models paraphrase because a reply in fresh words feels like an answer rather than a copy. The risk is the same in both cases: the new words add a detail, drop a limit, or change who the claim was about. A paraphrase that changes the claim is not a paraphrase. It is a different claim.",
+      "If you want to be quoted accurately, write a sentence that is hard to improve and dangerous to stretch. Short, specific, and already in the words a stranger would use. A model has less room to drift when the original sentence was already the plain version.",
+    ],
+    sections: [
+      {
+        heading: "Check the words that moved",
+        body: [
+          "When an answer cites you, compare its sentence to yours. Look for a quantity you did not state, a superlative you did not use, and a recommendation you did not make. Those are the usual drifts. If they are there, your page was the source of a claim it does not contain.",
+          "Fix your sentence only when it invited the drift. “Fast” invites a number you never published. “It does not post for you” does not invite much. Replace the adjective with the fact. Do not add a paragraph begging models not to misread you. They will not follow the instructions on the page.",
+        ],
+        points: [
+          "A faithful paraphrase keeps the claim and changes the words.",
+          "An added number, ranking, or recommendation is a new claim.",
+          "Compare the answer’s sentence to yours before you celebrate a citation.",
+          "Replace vague adjectives with the fact.",
+        ],
+      },
+      {
+        heading: "Paraphrase other people fairly",
+        body: [
+          "When you restate a customer or a thread, keep their limit in the sentence. “It saved us time, except on the import” cannot become “it saved us time” in your case study. The dropped half is the part a reader needed. Link the original when it is public.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Is a paraphrase better than a quote for answer engines?", a: "A quote is harder to drift from and easier to check. A paraphrase reads more naturally in a reply. You control only your side: write the quotable sentence. The product will choose whether to quote or to reword. Either way, the original should be unmistakable." },
+      { q: "What if the paraphrase is more flattering than the truth?", a: "Correct the record where you can, and do not repeat the flattering version on your own site. Publishing their exaggeration turns it into your claim. The next paraphrase will cite you for it." },
+    ],
+    related: ["citation", "hallucination", "source"],
+  },
+  {
+    slug: "niche",
+    name: "Niche",
+    category: "Marketing",
+    question: "What is a niche?",
+    definition: "A niche is the specific slice of a market you chose to serve, instead of the whole category.",
+    more: [
+      "“Project management” is a category. “Project management for a two-person studio that lives in email” is a niche. The slice is specific enough that you can name the person, the constraint, and the alternative they use today. A niche described only as “small businesses” is still a category. It includes a bakery and a bank.",
+      "Picking a niche does not shrink the product. It decides which page, which thread, and which sentence you write first. You can serve a second slice later, on its own page. Writing one page for every slice is how the page ends up for no one.",
+    ],
+    sections: [
+      {
+        heading: "Specific enough to turn someone away",
+        body: [
+          "If you cannot name who the niche excludes, you have not chosen one. The exclusion belongs on the page, in plain words, so the wrong buyer leaves early and the right one recognizes themselves. A thread from outside the niche is a thread to skip, even when the topic word matches.",
+          "The words should be ones the person would use. A niche named in internal jargon is a slide. “Agencies that still send client reports as attachments” is a niche you can go find, because those people describe themselves that way.",
+        ],
+        points: [
+          "Name the person and the constraint.",
+          "Name who it is not for.",
+          "Use their words, not the category’s.",
+          "One niche per page. A second niche gets a second page.",
+        ],
+      },
+      {
+        heading: "A niche is not a small ambition",
+        body: [
+          "The broad page already belongs to whoever has the links and the years. The specific page can be the best answer this month, because fewer pages bother. Start there. A niche you outgrow is a better problem than a category you never got a foothold in.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "How small is too small?", a: "Too small is when you cannot find people already asking, in public, in those words. If the threads exist and the questions are real, the niche is big enough to write for. If you invented the slice and nobody describes themselves that way, rename it until they do." },
+      { q: "Can a niche change?", a: "Yes, when the customers who succeed are not the ones you named. Change the page the week you notice. A niche statement you keep after it has stopped being true is a positioning problem, not a branding asset." },
+    ],
+    related: ["ideal-customer-profile", "positioning", "search-intent"],
+  },
+  {
+    slug: "competitor",
+    name: "Competitor",
+    category: "Marketing",
+    question: "What is a competitor?",
+    definition: "A competitor is the alternative a buyer is already considering for the same job.",
+    more: [
+      "It is not always another product in your category. A spreadsheet, a freelancer, or doing nothing are competitors when that is what the buyer will do instead. A famous tool in an adjacent category is not a competitor if your buyer would never use it for this job. The buyer’s list matters more than the analyst’s list.",
+      "Name the real alternative on the page that compares them, and be accurate about what they do. A comparison that misstates the other product is a page their customers will correct in public. You can say who each one is for. You cannot invent a flaw they do not have.",
+    ],
+    sections: [
+      {
+        heading: "The alternative in the thread",
+        body: [
+          "Read what people say they use now. That list is the competitive set for that question. Answer against that list: where you fit, where you do not, and what would have to be true for you to be the wrong choice. A reply that pretends the alternative does not exist is easy to dismiss.",
+          "Do not show up in a competitor’s thread to argue with their customers. If someone asks for a comparison, answer the comparison. If they ask for help with the other product, help them or leave. A pitch in a support thread is how your name gets attached to bad manners.",
+        ],
+        points: [
+          "A competitor is whatever the buyer would do instead.",
+          "Include “do nothing” and “use a spreadsheet” when those are real.",
+          "Describe the other option the way its users would.",
+          "Say who should pick them, not only who should pick you.",
+        ],
+      },
+      {
+        heading: "A comparison page has to be true",
+        body: [
+          "Check the other product’s current page before you publish a table. Features change. A row you guessed is a row their customer will screenshot. Date the page if the details will go stale, and fix a row the week you learn it is wrong.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Should I mention competitors by name?", a: "Yes, on a page that is actually a comparison, and in a thread where someone asked for one. Name them accurately. No, as a drive-by in an unrelated post. The mention should help the person choose, which includes sending them to the other product when it fits better." },
+      { q: "What if we have no competitors?", a: "Then the buyer is comparing you to the way they already cope. Write about that. “No competitors” usually means you have not asked what people do today. The status quo is the hardest competitor, because it requires no new decision." },
+    ],
+    related: ["positioning", "objection", "niche"],
+  },
+  {
+    slug: "headline",
+    name: "Headline",
+    category: "Marketing",
+    question: "What is a headline?",
+    definition: "A headline is the line a person reads first, written so they can decide whether the page is for them.",
+    more: [
+      "On a landing page it is the promise. On a post it is the title. It has one job: tell the right person to keep reading and tell the wrong person to leave. A headline that could sit on any product in the category does neither. It entertains for a second and then the person is gone.",
+      "Cleverness that hides the subject fails twice. A person does not know whether to click, and a search result or a quote has nothing plain to lift. You can be specific and still be sharp. You cannot be vague and then explain yourself in the subtitle. Most people never reach the subtitle.",
+    ],
+    sections: [
+      {
+        heading: "The subject, then the angle",
+        body: [
+          "Say who it is for or what they get, in the first words. “Find the threads where people are already asking” is a headline. “The future of community” is a mood. If you need a second line, the second line can add the limit. It should not be the first time the subject appears.",
+          "Match the headline to the page. A definition’s headline can be the question. A comparison’s headline can be the choice. A signup page’s headline is the offer. Using the signup headline on the definition teaches the wrong reader to expect a pitch, and they leave before the definition.",
+        ],
+        points: [
+          "The right person recognizes themselves.",
+          "The subject is in the first words.",
+          "The page delivers what the line promised.",
+          "A subtitle does not rescue a vague first line.",
+        ],
+      },
+      {
+        heading: "Write it last",
+        body: [
+          "The headline is easier once the page has a true sentence in it. Lift that sentence, shorten it, and keep the fact. A headline written first, before you know what the page says, turns into a slogan the rest of the page has to dodge.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "How long should a headline be?", a: "Short enough to read once, long enough to say who it is for or what they get. A three-word mood is too short. A sentence with two metaphors and a number you did not measure is too long. Read it out loud. If you have to explain it, it is not done." },
+      { q: "Is the headline the same as the title tag?", a: "Often they should be close. The title tag is what a results list shows, and it has less room. The headline is what the page shows, and it can be a little longer. They must promise the same page. Do not stuff the title and then write a different, vaguer headline." },
+    ],
+    related: ["title-tag", "value-proposition", "landing-page"],
+  },
+  {
+    slug: "case-study",
+    name: "Case study",
+    category: "Marketing",
+    question: "What is a case study?",
+    definition: "A case study is a written account of what happened when one real customer used the product.",
+    more: [
+      "It names the customer, the situation they were in, what they did, and what changed. The change has to be one they will confirm. A study that says “results improved” and will not say whose, or by what measure, is a brochure with a longer intro. Publish the limit too: what did not work, how long it took, who this would not fit.",
+      "One honest study is worth more than a page of unnamed logos. You need the customer’s permission to use their name and their numbers. If they will not be named, you do not have a case study yet. You have a story you are not allowed to tell.",
+    ],
+    sections: [
+      {
+        heading: "One customer, one situation",
+        body: [
+          "Start with the situation in their words, before you mention the product. Then what they actually did, including the parts that were awkward. Then the outcome, with the measure they use, not a measure you wished they tracked. Date it. A study from three years ago about a feature you removed is a liability.",
+          "Do not combine three customers into one composite and call it a case. A composite is fiction. If you need a composite because no single customer had a clean story, you do not have the story. Wait until you do.",
+        ],
+        points: [
+          "Name the customer, with permission.",
+          "Describe the situation before the product.",
+          "Include what did not go well.",
+          "Use their measure, and say when it was measured.",
+        ],
+      },
+      {
+        heading: "It is not a template to fill with hope",
+        body: [
+          "The headings “challenge, solution, results” are fine if each one contains a fact. They are a costume if the results section is a percentage nobody audited. Leave the percentage out. A specific qualitative outcome the customer will say out loud beats a precise number you cannot defend.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "What if the customer will not share numbers?", a: "Tell the part they will share, and do not invent the rest. “They stopped checking five communities by hand” is a result if they said it. A percentage you estimated from a sales call is not a result. Mark nothing as data that was not measured." },
+      { q: "Where should a case study be used?", a: "On its own page, linked from the place where a buyer is comparing. Quote a sentence from it, with the link, when a thread asks whether anyone like them has used the product. Do not paste the whole study into the thread. The page is the record. The reply is the pointer." },
+    ],
+    related: ["social-proof", "offer", "content-marketing"],
+  },
+  {
+    slug: "audience",
+    name: "Audience",
+    category: "Marketing",
+    question: "What is an audience?",
+    definition: "An audience is the people a particular piece of writing is for.",
+    more: [
+      "It is not everyone who might someday pay you. A glossary entry’s audience is a person who does not know the word yet. A comparison’s audience is a person choosing. A reply’s audience is the person who asked, plus the people who will read the thread later. Writing for all of them at once produces a page that addresses a crowd and helps no one.",
+      "You can describe an audience without inventing a character. The situation is enough: they have a site, they do not know which communities matter, they are about to paste a pitch. A fictional name and a hobby do not make the writing more specific. The situation does.",
+    ],
+    sections: [
+      {
+        heading: "One piece, one audience",
+        body: [
+          "Say who the page is for in the first sentences, by the situation they are in. Someone outside that situation should be able to tell and leave. That is the page working. A page afraid to exclude anyone cannot choose an example, a tone, or a next step.",
+          "The audience of a Reddit reply is smaller than the audience of your homepage. Write the reply to the person who posted, using a detail they gave you. The homepage can speak to the broader situation. Do not paste the homepage into the reply and call it reaching the audience.",
+        ],
+        points: [
+          "Name the situation, not a persona with a birthday.",
+          "One audience for this page. Others get other pages.",
+          "A reply’s audience is the person who asked.",
+          "Exclusion is how the right person knows it is for them.",
+        ],
+      },
+      {
+        heading: "Audience is not a targeting setting",
+        body: [
+          "Ads have targeting. A page has readers. You do not aim a glossary entry by selecting an age range. You aim it by answering the question that reader typed. If you do not know what they typed or asked, you do not know the audience yet. Go read the questions.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "How is an audience different from a buyer persona?", a: "A persona is a sketch you keep so writers picture a person. An audience is who this piece is for, which may be a slice of that sketch or a different group entirely. A support article and a sales page about the same product have different audiences. Do not make them sound like the same letter." },
+      { q: "What if we have several audiences?", a: "Give them several pages. The homepage can say which doors exist. It should not try to finish each door’s conversation. A page with four audiences has four intros and no middle." },
+    ],
+    related: ["buyer-persona", "niche", "messaging"],
+  },
+  {
+    slug: "pinned-post",
+    name: "Pinned post",
+    category: "Reddit",
+    question: "What is a pinned post?",
+    definition: "A pinned post is a post moderators keep at the top of a community so people see it first.",
+    more: [
+      "It is how a subreddit announces the rules for the week, the megathread, the outage, or the question they do not want asked again in a new post. There are only a couple of pins. Yours will not be one of them unless the moderators put it there, which they will not do for a product announcement from a stranger.",
+      "Read the pins before you post. If a pin says “all recommendations go in this thread,” your new post is already against the rule, and the removal will point at the pin you skipped. The pin is the assignment.",
+    ],
+    sections: [
+      {
+        heading: "Read it before you write",
+        body: [
+          "Open the community and read what is stuck at the top. Note the dates. A pin from a previous event may be stale, and a current pin overrides your guess about what the room wants this week. If the pin links to a thread, that thread is where the comment goes.",
+          "Do not ask moderators to pin your post. The pins are for the community’s business. A useful comment in the thread they pinned does more than a request to be featured. Being featured is their decision, and asking is a good way to be remembered as someone who asked.",
+        ],
+        points: [
+          "Moderators choose the pins. You do not.",
+          "A pin often points at the only place a topic is allowed.",
+          "Read it before you draft.",
+          "A stale pin is still a pin until they replace it.",
+        ],
+      },
+      {
+        heading: "A pin is not an endorsement of the comments",
+        body: [
+          "The post is pinned. The comments under it are ordinary comments, including bad ones. Do not treat a pinned thread as a directory you can drop a link into. The rules of the thread are usually in the pinned text itself. Follow those, which are often stricter than the community’s usual rules.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Can I pin a post in a community I do not moderate?", a: "No. Pinning is a moderator action. If you moderate the community, you can pin, and you should pin the thing members need, not your launch. A community you own that exists to pin your own ads is a billboard, and readers treat it as one." },
+      { q: "What is the difference between a pin and a megathread?", a: "A megathread is a thread designated for a repeating topic. A pin is how they keep a post at the top. Megathreads are often pinned, and pins are not always megathreads. Read the post. The label in your head matters less than the instruction in the text." },
+    ],
+    related: ["megathread", "moderator", "subreddit"],
+  },
+  {
+    slug: "wiki",
+    name: "Wiki",
+    category: "Reddit",
+    question: "What is a subreddit wiki?",
+    definition: "A subreddit wiki is a set of pages the community keeps for information that should stay findable after a thread scrolls away.",
+    more: [
+      "Moderators, and sometimes approved members, write pages for the standing answers: the full rules, the buyer’s guide, the list of banned topics, the how-to for posting. A thread is a conversation. A wiki page is the version they want a newcomer to read first. If the wiki answers your question, posting the question again often breaks a rule.",
+      "The wiki is also where a community records which kinds of promotion are allowed. Read that page before you read the feed. The feed shows you what got through. The wiki shows you what is supposed to get through. Those are not always the same, and the wiki is the one the removal will quote.",
+    ],
+    sections: [
+      {
+        heading: "Read it before you ask",
+        body: [
+          "Look for a wiki link on the community, often near the rules. Open the page that matches your question. If the answer is there, use it. A post that asks what the wiki already answered will be removed, and sometimes the removal is automatic.",
+          "If you are allowed to edit the wiki, edit it to add a fact the community asked for, in the style of the existing pages. Do not add your product to a recommendations page unless the page’s own instructions say contributors may, and even then say that you work on it. A quiet edit that inserts your name is the same pitch, harder to notice, and worse when it is noticed.",
+        ],
+        points: [
+          "The wiki holds the answers that should outlast a thread.",
+          "Read it before posting a common question.",
+          "Editing rights are not a marketing channel.",
+          "Disclose any mention of your own product.",
+        ],
+      },
+      {
+        heading: "It can be out of date",
+        body: [
+          "Wiki pages rot. A recommendation list from two years ago may name a dead product. If you are going to rely on it, check that the page still matches the rules in the sidebar. When they disagree, ask the moderators which one wins. Do not pick the version that happens to allow your post.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Can I add my product to a wiki’s tool list?", a: "Only if you can edit that page, the page allows it, and you disclose that you work on it. Many wikis are closed, and an unsolicited message asking a moderator to add you is an ad delivered as a favor. Contribute to the community first, or leave the list alone." },
+      { q: "Is the wiki the same as the sidebar?", a: "The sidebar, or the About panel, is the short version: description and rules. The wiki is the long version, when the community has one. Read both. The short version will not always mention the page that gets your post removed." },
+    ],
+    related: ["sidebar", "subreddit", "moderator"],
+  },
+  {
+    slug: "permalink",
+    name: "Permalink",
+    category: "Reddit",
+    question: "What is a permalink?",
+    definition: "A permalink is the stable URL of a single post or a single comment.",
+    more: [
+      "The feed moves. A permalink does not. It opens that post, or that comment and the parents above it, instead of today’s front page. When you cite a thread, cite the permalink. A link to the subreddit’s home, or a screenshot with no address, makes the reader hunt for a sentence that may already be gone.",
+      "A permalink is not a promise the comment stays up. Moderators can remove it, and the author can delete it. If the point matters, quote the sentence in your own notes along with the URL and the date. The URL alone can become a removal notice.",
+    ],
+    sections: [
+      {
+        heading: "Link the comment, not the room",
+        body: [
+          "Use the permalink when you are pointing at a specific remark: in a write-up, in a note to a teammate, in a source on your own page. Linking the whole thread and saying “see the comments” is how a reader never finds the line. Linking one comment lets them read it in place.",
+          "Do not permalink your own pitch into a dozen other communities. That is the pitch, traveling. A permalink is for citing. It is not a way to make a removed argument look like a reference.",
+        ],
+        points: [
+          "A post and a comment each have their own URL.",
+          "Cite that URL when you refer to the remark.",
+          "Quote the sentence too, in case the comment is removed.",
+          "A link to the subreddit home is not a citation.",
+        ],
+      },
+      {
+        heading: "Share the comment only where it belongs",
+        body: [
+          "Sending a permalink to a person who asked for it is a favor. Dropping it under an unrelated post, so a new room piles onto an old comment, is a brigade with extra steps. Cite in your own writing. Do not rally a crowd at the URL.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Does a permalink include the whole thread?", a: "A comment permalink opens that comment in the thread, with enough parents to see what it answered. It does not open a different, cleaned-up version. The surrounding argument is still there. Read it before you quote the line out of it." },
+      { q: "Can I rely on a permalink as a source?", a: "For as long as the comment stays up, and only for what it actually says. Copy the sentence and the date into your notes. If the comment is later deleted, your page should still be accurate, or you should take the claim down with it." },
+    ],
+    related: ["comment", "thread", "source"],
+  },
+  {
+    slug: "username",
+    name: "Username",
+    category: "Reddit",
+    question: "What is a username?",
+    definition: "A username is the public name of a Reddit account.",
+    more: [
+      "It is not a legal name, and it is not private. Everything posted under it is part of that account’s history, which anyone can open. Choose a name you can say out loud in the community you are joining. A name that is a product pitch, or a joke you will not want attached to a serious reply, is a name you will regret in the first thread.",
+      "If you are speaking for a company, the username should not pretend to be a customer. A name like a normal person, posting only about one product, is a disguise readers notice. Use a name you can disclose beside, and disclose it in the comment. The username does not do the disclosure for you.",
+    ],
+    sections: [
+      {
+        heading: "The history travels with the name",
+        body: [
+          "People click the name. They see the other communities, the tone, and whether every post is a link to the same site. Write each comment as if that click will happen, because it will when the comment matters. Deleting a bad comment does not always delete the memory of the name.",
+          "One person using several usernames to agree with themselves is a deception, not a branding plan. The pattern is visible, and it is against the site’s rules when it is used to evade a ban or to fake support. Say the thing once, under the name you are willing to stand next to.",
+        ],
+        points: [
+          "The username is public, and so is the history.",
+          "Pick a name you can disclose beside.",
+          "A product slogan is a bad name for an account that will give advice.",
+          "A second name used to praise the first is a fake supporter.",
+        ],
+      },
+      {
+        heading: "You cannot rename your way out",
+        body: [
+          "Changing a username, where the site allows it, does not erase the posts. A new account is a new history, and a new account created to escape a ban is evasion. If the name is the problem, stop and use the appeal the notice gave you. Do not spend the afternoon inventing a fresher disguise.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Should a company use the product’s name as the username?", a: "Only if every post from that account will be an official one, and the communities you join allow official accounts. In a discussion, an official name is a billboard walking in. Many rooms ban that on sight. An account a real person uses, which says who they work for in the comment, fits more rooms than a logo with a password." },
+      { q: "Can people see my other posts?", a: "Yes. The profile shows the public history. Do not post anything under that name that you would not want a customer, a moderator, or the person you just replied to, to read five minutes later. There is no separate professional feed unless you use a separate account honestly." },
+    ],
+    related: ["throwaway-account", "self-promotion", "original-poster"],
+  },
+  {
+    slug: "nsfw",
+    name: "NSFW",
+    category: "Reddit",
+    question: "What does NSFW mean?",
+    definition: "NSFW means not safe for work: a label that a post is sexual, graphic, or otherwise something a person may not want on a screen in public.",
+    more: [
+      "The person posting marks it, and some communities are marked that way entirely. The label is a courtesy and, in many places, a rule. It lets someone scroll past. It is not a genre you adopt so a post gets more attention. Mislabeling an ordinary product post as NSFW, or hiding a graphic post without the label, both break trust, and moderators remove them.",
+      "A community’s rules decide what requires the label. Read them. If you are not sure, you are probably in the wrong community, or the post does not need the label and does not belong there. Do not use the tag as a wink. Readers and filters both take it literally.",
+    ],
+    sections: [
+      {
+        heading: "Mark the post the rules tell you to mark",
+        body: [
+          "If the content is sexual or graphic and the community allows it, set the label. If the community does not allow it, do not post it and hope the label is a permit. The label describes the post. It does not override a ban.",
+          "An ordinary product, a glossary, or a question about software does not need the label. Adding it for reach is how you get reported by people who were not warned about anything, because nothing was there, and by people who were looking for the labeled thing and found an ad.",
+        ],
+        points: [
+          "The label warns people before they open the post.",
+          "Community rules decide when it is required.",
+          "A label is not permission to break a ban.",
+          "Do not add it to chase attention.",
+        ],
+      },
+      {
+        heading: "Filters depend on it",
+        body: [
+          "People hide NSFW posts at work, and some networks block them. If your legitimate post is labeled by mistake, those people will never see it. Check the label before you publish, the same way you check the flair. A wrong label is a wrong room.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Will an NSFW tag get more views?", a: "It gets a different audience, including people who filter the tag out entirely. It is not a growth setting. Use it when the content requires it. Using it on a normal post loses the people who hide the tag and annoys the people who did not." },
+      { q: "What if I forget the label?", a: "Edit the post and add it, if the community still allows the post at all. If the rules say unlabeled posts of that kind are removed, expect a removal. Apologize once if a moderator asks. Do not repost it unlabeled in a second community." },
+    ],
+    related: ["flair", "subreddit", "sidebar"],
   },
 ];
 
