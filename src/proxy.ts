@@ -8,6 +8,9 @@ export async function proxy(request: NextRequest) {
   return auth.convexAuthNextjsProxy(async (incoming, ctx) => {
     const path = incoming.nextUrl.pathname;
     const params = incoming.nextUrl.searchParams;
+    if (path === "/reddit/glossary" || path.startsWith("/reddit/glossary/")) {
+      return auth.nextjsProxyRedirect(incoming, `/glossary${path.slice("/reddit/glossary".length)}`);
+    }
     // The OAuth return carries the one-time code. Let the page redeem it
     // before treating the visitor as signed out.
     if (params.has("convexAuthCode") || params.has("convexAuthError")) return;

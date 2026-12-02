@@ -10,7 +10,7 @@ import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { NinjaMark } from "@/components/ninja-mark";
 import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditCommunity, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
-import { BlogList, BlogPost, Glossary } from "@/components/reddit/reading";
+import { BlogList, BlogPost } from "@/components/reddit/reading";
 
 let flightDomain = "";
 let flight: Promise<RedditReport> | null = null;
@@ -39,7 +39,7 @@ const NAV: { href: string; label: string; page: Panel }[] = [
   { href: "/reddit/search", label: "Search", page: "subs" },
   { href: "/reddit/history", label: "History", page: "history" },
   { href: "/reddit/blogs", label: "Blogs", page: "blogs" },
-  { href: "/reddit/glossary", label: "Glossary", page: "glossary" },
+  { href: "/glossary", label: "Glossary", page: "glossary" },
 ];
 
 export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }) {
@@ -475,7 +475,6 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
 
       {page === "blogs" ? <BlogList /> : null}
       {page === "post" ? <BlogPost slug={slug} /> : null}
-      {page === "glossary" ? <Glossary /> : null}
 
       {page === "history" ? (
         <section className="reddit-panel">

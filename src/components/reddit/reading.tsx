@@ -33,16 +33,6 @@ const posts = [
   },
 ] as const;
 
-const terms = [
-  { name: "Thread", body: "A public Reddit post or comment where someone is already talking." },
-  { name: "Subreddit", body: "The community a thread lives in. Its rules decide whether a reply is welcome." },
-  { name: "Draft", body: "A reply written for you to paste. Reddit Ninja does not post it." },
-  { name: "Product context", body: "The description and features used when a draft is written. You can edit both in Settings." },
-  { name: "Reply rules", body: "Your own notes for tone and wording. Every draft is asked to follow them." },
-  { name: "Keyword", body: "A brand, a competitor, or a phrase. Keywords shows the latest posts that mention it." },
-  { name: "Spent", body: "The charges from the lookups, drafts, keyword checks, and subreddit searches run on this account." },
-];
-
 export function BlogList() {
   return (
     <section className="reddit-panel">
@@ -86,18 +76,3 @@ export function BlogPost({ slug }: { slug: string }) {
   );
 }
 
-export function Glossary() {
-  return (
-    <section className="reddit-panel">
-      <h1>Glossary</h1>
-      <dl className="reddit-settings">
-        {terms.map((term) => (
-          <div key={term.name}>
-            <dt>{term.name}</dt>
-            <dd>{term.body}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}

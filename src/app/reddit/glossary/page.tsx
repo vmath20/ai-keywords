@@ -1,5 +1,5 @@
-import { RedditStudio } from "@/components/reddit/studio";
+import { redirect } from "next/navigation";
 
 export default function GlossaryPage() {
-  return <RedditStudio page="glossary" />;
+  redirect("/glossary");
 }
