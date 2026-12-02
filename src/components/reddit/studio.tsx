@@ -45,9 +45,13 @@ export function RedditStudio() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, DraftState>>({});
+  const settings = useQuery(api.reddit.settings, {});
+  const saveSettings = useMutation(api.reddit.saveSettings);
+  const [keyword, setKeyword] = useState("");
   const [hits, setHits] = useState<WatchHit[] | null>(null);
   const [watching, setWatching] = useState(false);
   const [watchError, setWatchError] = useState("");
+  const watched = useRef<string | null>(null);
   const [draftingId, setDraftingId] = useState<string | null>(null);
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
 
@@ -119,19 +123,57 @@ export function RedditStudio() {
     setWatchError("");
     try {
       const next = await watchKeywords();
-      setHits(next);
+      setHits(next.hits);
+      setWatchError(next.error);
     } catch (caught) {
       setHits([]);
-      setWatchError(caught instanceof Error ? caught.message : "The keyword check failed.");
+      setWatchError(plainError(caught, "The keyword check failed."));
     } finally {
       setWatching(false);
     }
   }
 
+  useEffect(() => {
+    if (panel !== "monitor" || settings === undefined) return;
+    const key = settings.keywords.join("\n");
+    if (!key) {
+      watched.current = "";
+      setHits([]);
+      setWatchError("");
+      return;
+    }
+    if (watched.current === key) return;
+    watched.current = key;
+    setHits(null);
+    void refreshWatch();
+  }, [panel, settings]);
+
   function openPanel(next: Panel) {
     setMenuOpen(false);
     setPanel(next);
-    if (next === "monitor" && hits === null) void refreshWatch();
+  }
+
+  async function addKeyword(event: FormEvent) {
+    event.preventDefault();
+    const next = keyword.trim().replace(/\s+/g, " ");
+    if (!next || !settings || settings.keywords.includes(next) || settings.keywords.length >= 8) return;
+    setKeyword("");
+    setWatchError("");
+    try {
+      await saveSettings({ rules: settings.rules, keywords: [...settings.keywords, next] });
+    } catch (caught) {
+      setWatchError(plainError(caught, "That keyword could not be saved."));
+    }
+  }
+
+  async function removeKeyword(word: string) {
+    if (!settings) return;
+    setWatchError("");
+    try {
+      await saveSettings({ rules: settings.rules, keywords: settings.keywords.filter((item) => item !== word) });
+    } catch (caught) {
+      setWatchError(plainError(caught, "That keyword could not be removed."));
+    }
   }
 
   async function leave() {
@@ -200,10 +242,23 @@ export function RedditStudio() {
   return (
     <div className="reddit">
       <header className="reddit-bar">
-        <Link href="/" className="reddit-mark">
-          <NinjaMark />
-          Reddit Ninja
-        </Link>
+        <div className="reddit-brand">
+          <Link href="/" className="reddit-mark">
+            <NinjaMark />
+            Reddit Ninja
+          </Link>
+          <nav className="reddit-nav">
+            <button type="button" aria-current={panel === "lookup" ? "page" : undefined} onClick={() => openPanel("lookup")}>
+              Home
+            </button>
+            <button type="button" aria-current={panel === "monitor" ? "page" : undefined} onClick={() => openPanel("monitor")}>
+              Keywords
+            </button>
+            <button type="button" aria-current={panel === "history" ? "page" : undefined} onClick={() => openPanel("history")}>
+              History
+            </button>
+          </nav>
+        </div>
         <div className="reddit-account" ref={menuRef}>
           <button
             type="button"
@@ -221,12 +276,6 @@ export function RedditStudio() {
                 {me?.name || "Account"}
                 {me?.email ? <span>{me.email}</span> : null}
               </p>
-              <button type="button" role="menuitem" onClick={() => openPanel("history")}>
-                History
-              </button>
-              <button type="button" role="menuitem" onClick={() => openPanel("monitor")}>
-                Monitor
-              </button>
               <button type="button" role="menuitem" onClick={() => openPanel("settings")}>
                 Settings
               </button>
@@ -238,7 +287,7 @@ export function RedditStudio() {
         </div>
       </header>
 
-      <form className="reddit-search" onSubmit={submit}>
+      {panel === "lookup" ? <form className="reddit-search" onSubmit={submit}>
         <label className="reddit-field">
           <span>Website</span>
           <input
@@ -253,9 +302,9 @@ export function RedditStudio() {
         <button type="submit" disabled={busy || !website.trim()}>
           {busy ? "Reading Reddit…" : "Find threads"}
         </button>
-      </form>
+      </form> : null}
 
-      {error ? <p className="reddit-error">{error}</p> : null}
+      {panel === "lookup" && error ? <p className="reddit-error">{error}</p> : null}
       {report && panel === "lookup" && !report.runId ? <p className="reddit-error">This run could not be saved.</p> : null}
 
       {panel === "history" ? (
@@ -289,16 +338,38 @@ export function RedditStudio() {
 
       {panel === "monitor" ? (
         <section className="reddit-panel">
-          <h1>Monitor</h1>
-          <button type="button" className="reddit-quiet" disabled={watching} onClick={() => void refreshWatch()}>
-            {watching ? "Checking…" : "Check keywords"}
-          </button>
+          <h1>Keywords</h1>
+          <form className="reddit-keywords reddit-watch" onSubmit={(event) => void addKeyword(event)}>
+            <input
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="A brand, a competitor, a phrase"
+            />
+            <button type="submit" className="reddit-quiet" disabled={!keyword.trim() || (settings?.keywords.length ?? 0) >= 8}>
+              Add
+            </button>
+          </form>
+          {settings && settings.keywords.length > 0 ? (
+            <ul className="reddit-words">
+              {settings.keywords.map((item) => (
+                <li key={item}>
+                  {item}
+                  <button type="button" onClick={() => void removeKeyword(item)}>Remove</button>
+                </li>
+              ))}
+            </ul>
+          ) : settings ? <p className="reddit-empty">Add a keyword. The latest posts for it show up here.</p> : null}
+          {settings && settings.keywords.length > 0 ? (
+            <button type="button" className="reddit-quiet" disabled={watching} onClick={() => void refreshWatch()}>
+              {watching ? "Checking…" : "Check keywords"}
+            </button>
+          ) : null}
           {watchError ? <p className="reddit-error">{watchError}</p> : null}
-          {hits && hits.length === 0 && !watching && !watchError ? <p className="reddit-empty">Nothing new turned up for those keywords.</p> : null}
+          {hits && hits.length === 0 && settings && settings.keywords.length > 0 && !watching && !watchError ? <p className="reddit-empty">Nothing new turned up for those keywords.</p> : null}
           {hits && hits.length > 0 ? (
             <ul className="reddit-runs">
-              {hits.map((hit) => (
-                <li key={`${hit.keyword}-${hit.url}`}>
+              {hits.map((hit, index) => (
+                <li key={`${hit.keyword}-${hit.url}-${index}`}>
                   <a href={hit.url}>
                     <strong>{hit.title}</strong>
                     <span>
@@ -720,6 +791,12 @@ function SettingsPanel({
       </button>
     </section>
   );
+}
+
+function plainError(caught: unknown, fallback: string) {
+  if (!(caught instanceof Error)) return fallback;
+  if (caught.message.startsWith("Minified React error")) return fallback;
+  return caught.message;
 }
 
 function fromSaved(run: Doc<"redditRuns">): RedditReport {

@@ -471,30 +471,41 @@ export type WatchHit = {
   score: number | null;
 };
 
-export async function watchKeywords(): Promise<WatchHit[]> {
-  const token = await authNext?.convexAuthNextjsAccessToken();
-  if (!token) throw new Error("Sign in before checking keywords.");
-  const tregKey = process.env.TREG_TOKEN;
-  if (!tregKey) throw new Error("Reddit lookup is not configured.");
-  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
-  if (!url) return [];
-  const client = new ConvexHttpClient(url);
-  client.setAuth(token);
-  const settings = await client.query(api.reddit.settings, {});
-  const keywords = settings.keywords.slice(0, 8);
-  if (!keywords.length) throw new Error("Add keywords in Settings, then check again.");
-  const batches = await Promise.all(keywords.map(async (keyword) => {
-    const body = await reddit(tregKey, { query: keyword, sort: "new", filter: "posts", timeframe: "month" });
-    const hits: WatchHit[] = [];
-    for (const item of asList(body, "posts")) {
-      const post = readPost(item);
-      if (!post || SKIP_SUBS.has(post.subreddit.toLowerCase())) continue;
-      hits.push({ keyword, title: post.title, url: post.url, subreddit: post.subreddit, score: post.score });
-      if (hits.length >= 4) break;
-    }
-    return hits;
-  }));
-  return batches.flat();
+export async function watchKeywords(): Promise<{ hits: WatchHit[]; error: string }> {
+  try {
+    const token = await authNext?.convexAuthNextjsAccessToken();
+    if (!token) return { hits: [], error: "Sign in before checking keywords." };
+    const tregKey = process.env.TREG_TOKEN;
+    if (!tregKey) return { hits: [], error: "Reddit lookup is not configured." };
+    const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+    if (!url) return { hits: [], error: "" };
+    const client = new ConvexHttpClient(url);
+    client.setAuth(token);
+    const settings = await client.query(api.reddit.settings, {});
+    const keywords = settings.keywords.slice(0, 8);
+    if (!keywords.length) return { hits: [], error: "" };
+    const batches = await Promise.all(keywords.map(async (keyword) => {
+      const body = await reddit(tregKey, { query: keyword, sort: "new", filter: "posts", timeframe: "month" });
+      const hits: WatchHit[] = [];
+      for (const item of asList(body, "posts")) {
+        const post = readPost(item);
+        if (!post || SKIP_SUBS.has(post.subreddit.toLowerCase())) continue;
+        hits.push({
+          keyword,
+          title: post.title,
+          url: post.url,
+          subreddit: post.subreddit,
+          score: typeof post.score === "number" ? post.score : null,
+        });
+        if (hits.length >= 4) break;
+      }
+      return hits;
+    }));
+    return { hits: batches.flat(), error: "" };
+  } catch (caught) {
+    console.error(caught);
+    return { hits: [], error: "The keyword check failed." };
+  }
 }
 
 function clip(value: string, max: number) {
