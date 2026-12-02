@@ -10,7 +10,12 @@ export function GlossaryIndex() {
   const groups = useMemo(() => {
     const matched = glossaryTerms.filter((term) => {
       if (!needle) return true;
-      return [term.name, term.category, term.definition, term.question].join(" ").toLowerCase().includes(needle);
+        const extra = [
+          ...term.more,
+          ...term.sections.flatMap((section) => [section.heading, ...section.body, ...(section.points ?? [])]),
+          ...term.questions.flatMap((item) => [item.q, item.a]),
+        ];
+        return [term.name, term.category, term.definition, term.question, ...extra].join(" ").toLowerCase().includes(needle);
     });
     const sorted = [...matched].sort((a, b) => a.name.localeCompare(b.name));
     const letters = new Map<string, typeof sorted>();
@@ -69,6 +74,7 @@ export function GlossaryTerm({ slug }: { slug: string }) {
     );
   }
   const related = term.related.map((item) => glossaryTerm(item)).filter((item) => item !== null);
+  const more = glossaryTerms.filter((item) => item.category === term.category && item.slug !== term.slug && !term.related.includes(item.slug));
   return (
     <section className="reddit-panel">
       <p className="reddit-kicker">
@@ -77,13 +83,30 @@ export function GlossaryTerm({ slug }: { slug: string }) {
       </p>
       <h1>{term.question}</h1>
       <div className="reddit-prose">
-        <p>{term.definition}</p>
+        <p className="reddit-glossary-def">{term.definition}</p>
+        {term.more.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
         {term.sections.map((section) => (
           <div key={section.heading}>
             <h2>{section.heading}</h2>
             {section.body.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
+            {section.points ? (
+              <ul>
+                {section.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ))}
+        <h2>Common questions</h2>
+        {term.questions.map((item) => (
+          <div key={item.q}>
+            <h3>{item.q}</h3>
+            <p>{item.a}</p>
           </div>
         ))}
         {related.length > 0 ? (
@@ -91,6 +114,18 @@ export function GlossaryTerm({ slug }: { slug: string }) {
             <h2>Related</h2>
             <ul className="reddit-related">
               {related.map((item) => (
+                <li key={item.slug}>
+                  <Link href={`/glossary/${item.slug}`}>{item.name}</Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {more.length > 0 ? (
+          <>
+            <h2>More in {term.category}</h2>
+            <ul className="reddit-related">
+              {more.map((item) => (
                 <li key={item.slug}>
                   <Link href={`/glossary/${item.slug}`}>{item.name}</Link>
                 </li>
