@@ -549,14 +549,59 @@
   .reddit-entry-side {
     position: static;
   }
+
+  .reddit-index-side {
+    order: -1;
+  }
 }
 
-.reddit-glossary-intro {
-  max-width: 42ch;
-  margin: 18px 0 0;
-  font-size: 18px;
-  line-height: 1.45;
-  color: #3f3a34;
+.reddit-entry-side button {
+  display: block;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid #e7dfd0;
+  background: transparent;
+  color: #1c1917;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reddit-entry-side button[aria-current="true"] {
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .reddit-index-side {
+    gap: 18px;
+  }
+
+  .reddit-index-side > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 16px;
+  }
+
+  .reddit-index-side p {
+    width: 100%;
+    margin: 0;
+  }
+
+  .reddit-index-side a,
+  .reddit-index-side button {
+    width: auto;
+    border-top: 0;
+    padding: 0;
+  }
+}
+
+.reddit-entry .reddit-glossary-find {
+  max-width: none;
+  margin-top: 22px;
 }
 
 .reddit-glossary-find {
@@ -598,20 +643,23 @@
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
-  columns: 2;
-  column-gap: 48px;
-}
-
-.reddit-glossary-list li {
-  break-inside: avoid;
 }
 
 .reddit-glossary-list a {
-  display: block;
-  padding: 12px 0;
-  border-bottom: 1px solid #efe8db;
+  display: grid;
+  gap: 4px;
+  padding: 16px 0 18px;
+  border-bottom: 1px solid #e7dfd0;
   color: inherit;
   text-decoration: none;
+}
+
+.reddit-glossary-list .reddit-glossary-cat {
+  margin-top: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b645b;
 }
 
 .reddit-glossary-list strong {
@@ -639,12 +687,6 @@
 
 .reddit-related a {
   color: #1c1917;
-}
-
-@media (max-width: 720px) {
-  .reddit-glossary-list {
-    columns: 1;
-  }
 }
 
 .reddit-field input {

@@ -4,18 +4,22 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { glossaryTerm, glossaryTerms } from "@/components/reddit/glossary-terms";
 
+const categories = ["SEO", "AEO", "Marketing", "Reddit"] as const;
+
 export function GlossaryIndex() {
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<(typeof categories)[number] | "">("");
   const needle = query.trim().toLowerCase();
   const groups = useMemo(() => {
     const matched = glossaryTerms.filter((term) => {
+      if (category && term.category !== category) return false;
       if (!needle) return true;
-        const extra = [
-          ...term.more,
-          ...term.sections.flatMap((section) => [section.heading, ...section.body, ...(section.points ?? [])]),
-          ...term.questions.flatMap((item) => [item.q, item.a]),
-        ];
-        return [term.name, term.category, term.definition, term.question, ...extra].join(" ").toLowerCase().includes(needle);
+      const extra = [
+        ...term.more,
+        ...term.sections.flatMap((section) => [section.heading, ...section.body, ...(section.points ?? [])]),
+        ...term.questions.flatMap((item) => [item.q, item.a]),
+      ];
+      return [term.name, term.category, term.definition, term.question, ...extra].join(" ").toLowerCase().includes(needle);
     });
     const sorted = [...matched].sort((a, b) => a.name.localeCompare(b.name));
     const letters = new Map<string, typeof sorted>();
@@ -26,36 +30,62 @@ export function GlossaryIndex() {
       else letters.set(letter, [term]);
     }
     return [...letters.entries()];
-  }, [needle]);
+  }, [needle, category]);
 
   return (
-    <section className="reddit-panel">
+    <section className="reddit-panel reddit-entry">
       <h1>Glossary</h1>
-      <p className="reddit-glossary-intro">Terms used in search, answer engines, marketing, and Reddit.</p>
-      <label className="reddit-glossary-find">
-        <span>Find a term</span>
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="keyword, citation, subreddit"
-        />
-      </label>
-      {groups.length === 0 ? <p className="reddit-empty">No term matches that.</p> : null}
-      {groups.map(([letter, terms]) => (
-        <div key={letter}>
-          <h2 className="reddit-glossary-letter">{letter}</h2>
-          <ul className="reddit-glossary-list">
-            {terms.map((term) => (
-              <li key={term.slug}>
-                <Link href={`/glossary/${term.slug}`}>
-                  <strong>{term.name}</strong>
-                  <span>{term.definition}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <div className="reddit-entry-grid">
+        <div>
+          <p className="reddit-glossary-def">Terms used in search, answer engines, marketing, and Reddit.</p>
+          <label className="reddit-glossary-find">
+            <span>Find a term</span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="keyword, citation, subreddit"
+            />
+          </label>
+          {groups.length === 0 ? <p className="reddit-empty">No term matches that.</p> : null}
+          {groups.map(([letter, terms]) => (
+            <div key={letter} id={`letter-${letter}`}>
+              <h2 className="reddit-glossary-letter">{letter}</h2>
+              <ul className="reddit-glossary-list">
+                {terms.map((term) => (
+                  <li key={term.slug}>
+                    <Link href={`/glossary/${term.slug}`}>
+                      <span className="reddit-glossary-cat">{term.category}</span>
+                      <strong>{term.name}</strong>
+                      <span>{term.definition}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      ))}
+        <aside className="reddit-entry-side reddit-index-side">
+          <div>
+            <p>Browse</p>
+            <button type="button" aria-current={category === "" ? "true" : undefined} onClick={() => setCategory("")}>
+              All
+            </button>
+            {categories.map((item) => (
+              <button key={item} type="button" aria-current={category === item ? "true" : undefined} onClick={() => setCategory(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
+          {groups.length > 0 ? (
+            <div>
+              <p>Letters</p>
+              {groups.map(([letter]) => (
+                <a key={letter} href={`#letter-${letter}`}>{letter}</a>
+              ))}
+            </div>
+          ) : null}
+        </aside>
+      </div>
     </section>
   );
 }
