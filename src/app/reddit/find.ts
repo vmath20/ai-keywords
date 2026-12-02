@@ -567,19 +567,19 @@ export async function searchSubreddits(prompt: string): Promise<{ subreddits: Su
   }
 }
 
-export async function moreSubreddits(runId: string): Promise<{ added: number; error: string }> {
+export async function moreSubreddits(runId: string): Promise<{ added: number; error: string; communities: RedditCommunity[] }> {
   try {
     const token = await authNext?.convexAuthNextjsAccessToken();
-    if (!token) return { added: 0, error: "Sign in before looking for more subreddits." };
+    if (!token) return { added: 0, error: "Sign in before looking for more subreddits.", communities: [] };
     const tregKey = process.env.TREG_TOKEN;
-    if (!tregKey) return { added: 0, error: "Reddit lookup is not configured." };
+    if (!tregKey) return { added: 0, error: "Reddit lookup is not configured.", communities: [] };
     const url = process.env.NEXT_PUBLIC_CONVEX_URL;
-    if (!url) return { added: 0, error: "Reddit lookup is not configured." };
+    if (!url) return { added: 0, error: "Reddit lookup is not configured.", communities: [] };
     const client = new ConvexHttpClient(url);
     client.setAuth(token);
     const run = await client.query(api.reddit.get, { runId: runId as Id<"redditRuns"> });
-    if (!run) return { added: 0, error: "That lookup is not here." };
-    if (run.communities.length >= 100) return { added: 0, error: "This list is full." };
+    if (!run) return { added: 0, error: "That lookup is not here.", communities: [] };
+    if (run.communities.length >= 400) return { added: 0, error: "This list is full.", communities: [] };
     const have = new Set(run.communities.map((item) => item.name.toLowerCase()));
     const found = await tracked(token, async () => {
       const queries = await moreQueries(run);
@@ -607,12 +607,12 @@ export async function moreSubreddits(runId: string): Promise<{ added: number; er
           why: `${item.mentions} matching thread${item.mentions === 1 ? "" : "s"} in this search.`,
         }));
     });
-    if (!found.length) return { added: 0, error: "" };
+    if (!found.length) return { added: 0, error: "", communities: [] };
     const added = await client.mutation(api.reddit.addCommunities, { runId: runId as Id<"redditRuns">, communities: found });
-    return { added: added ?? 0, error: "" };
+    return { added: added ?? 0, error: "", communities: found };
   } catch (caught) {
     console.error(caught);
-    return { added: 0, error: "More subreddits could not be found." };
+    return { added: 0, error: "More subreddits could not be found.", communities: [] };
   }
 }
 

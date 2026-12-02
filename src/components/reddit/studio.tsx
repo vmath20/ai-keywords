@@ -8,7 +8,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { NinjaMark } from "@/components/ninja-mark";
-import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
+import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditCommunity, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
 import { BlogList, BlogPost, Glossary } from "@/components/reddit/reading";
 
@@ -69,6 +69,8 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
   const [searchError, setSearchError] = useState("");
   const [adding, setAdding] = useState(false);
   const [addNote, setAddNote] = useState("");
+  const [places, setPlaces] = useState<RedditCommunity[]>([]);
+  const placeRun = useRef("");
   const [hits, setHits] = useState<WatchHit[] | null>(null);
   const [watching, setWatching] = useState(false);
   const [watchError, setWatchError] = useState("");
@@ -89,12 +91,32 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
     window.sessionStorage.setItem("reddit-ninja-run", shown.runId);
   }, [page, shown?.runId]);
 
+  const placeKey = shown
+    ? `${shown.runId ?? ""}:${shown.communities.map((item) => item.name.toLowerCase()).join("\n")}`
+    : "";
+  const shownPlaces = useRef(shown);
+  shownPlaces.current = shown;
+
+  useEffect(() => {
+    if (page !== "places") return;
+    const source = shownPlaces.current;
+    if (!source) return;
+    const runId = source.runId ?? "";
+    if (placeRun.current !== runId) {
+      placeRun.current = runId;
+      setPlaces(source.communities);
+      return;
+    }
+    setPlaces((current) => mergePlaces(current.length ? current : source.communities, source.communities));
+  }, [page, placeKey]);
+
   useEffect(() => {
     if (page !== "places" || !runs) return;
+    if (activeId && runs.some((run) => run.id === activeId)) return;
     const stored = window.sessionStorage.getItem("reddit-ninja-run");
     const id = runs.some((run) => run.id === stored) ? stored : runs[0]?.id;
     if (id) setActiveId(id as Id<"redditRuns">);
-  }, [page, runs]);
+  }, [page, runs, activeId]);
 
   useEffect(() => {
     if (page !== "lookup") return;
@@ -263,6 +285,7 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
     setAddNote("");
     try {
       const next = await moreSubreddits(shown.runId);
+      if (next.communities.length) setPlaces((current) => mergePlaces(current, next.communities));
       setAddNote(next.error || (next.added ? "" : "No further subreddit came back."));
     } catch (caught) {
       setAddNote(plainError(caught, "More subreddits could not be found."));
@@ -416,35 +439,38 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
       {page === "places" ? (
         <section className="reddit-panel">
           <h1>Subreddits</h1>
-          {shown ? (
+          {shown || places.length > 0 ? (
             <>
-              <p className="reddit-kicker">{shown.domain}</p>
+              {shown ? <p className="reddit-kicker">{shown.domain}</p> : null}
               <button
                 type="button"
                 className="reddit-quiet"
-                disabled={adding || shown.communities.length >= 100}
+                disabled={adding || !shown?.runId || places.length >= 400}
                 aria-busy={adding}
                 onClick={() => void addPlaces()}
               >
-                {adding ? "Searching…" : "More subreddits"}
+                {adding ? (
+                  <span className="reddit-dots" aria-hidden="true"><i /><i /><i /></span>
+                ) : null}
+                {adding ? "Searching" : "More subreddits"}
               </button>
               {adding ? (
                 <p className="reddit-searching" role="status">
-                  <span className="reddit-searching-bar" aria-hidden="true" />
-                  Looking through Reddit for subreddits that are not on this list.
+                  <span className="reddit-dots" aria-hidden="true"><i /><i /><i /></span>
+                  Searching for more subreddits
                 </p>
               ) : null}
               {addNote ? <p className="reddit-error">{addNote}</p> : null}
-              {shown.communities.length > 0 ? (
+              {places.length > 0 ? (
                 <p className="reddit-places">
-                  {shown.communities.map((community) => (
+                  {places.map((community) => (
                     <a key={community.name} href={`https://www.reddit.com/r/${encodeURIComponent(community.name)}`}>
                       r/{community.name}
                     </a>
                   ))}
                 </p>
               ) : (
-                <p className="reddit-empty">No subreddit came back for {shown.domain}.</p>
+                <p className="reddit-empty">No subreddit came back for {shown?.domain}.</p>
               )}
             </>
           ) : runs && runs.length === 0 ? (
@@ -957,6 +983,18 @@ function plainError(caught: unknown, fallback: string) {
   if (!(caught instanceof Error)) return fallback;
   if (caught.message.startsWith("Minified React error")) return fallback;
   return caught.message;
+}
+
+function mergePlaces(current: RedditCommunity[], incoming: RedditCommunity[]) {
+  const seen = new Set(current.map((item) => item.name.toLowerCase()));
+  const extra: RedditCommunity[] = [];
+  for (const item of incoming) {
+    const key = item.name.toLowerCase();
+    if (!item.name || seen.has(key)) continue;
+    seen.add(key);
+    extra.push(item);
+  }
+  return extra.length ? [...current, ...extra] : current;
 }
 
 function fromSaved(run: Doc<"redditRuns">): RedditReport {

@@ -118,7 +118,7 @@ export const addCommunities = mutation({
       });
     }
     if (!extra.length) return 0;
-    await ctx.db.patch(args.runId, { communities: [...run.communities, ...extra].slice(0, 100) });
+    await ctx.db.patch(args.runId, { communities: [...run.communities, ...extra].slice(0, 400) });
     return extra.length;
   },
 });
