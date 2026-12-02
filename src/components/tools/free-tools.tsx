@@ -38,7 +38,7 @@ export function FreeTools() {
       </header>
       <div className="kit-grid">
         {toolCatalog.map((tool) => (
-          <Link key={tool.slug} href={`/reddit/tools/${tool.slug}`} className={`kit-card ${tool.size}`}>
+          <Link key={tool.slug} href={`/tools/${tool.slug}`} className={`kit-card ${tool.size}`}>
             {tool.size === "feature" ? (
               <div className="kit-art">
                 <div className="kit-art-label">

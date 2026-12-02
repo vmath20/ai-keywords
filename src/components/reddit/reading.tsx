@@ -40,7 +40,7 @@ export function BlogList() {
       <ul className="reddit-runs">
         {posts.map((post) => (
           <li key={post.slug}>
-            <Link href={`/reddit/blogs/${post.slug}`}>
+            <Link href={`/blog/${post.slug}`}>
               <strong>{post.title}</strong>
               <span>{post.lede}</span>
             </Link>
@@ -64,7 +64,7 @@ export function BlogPost({ slug }: { slug: string }) {
   return (
     <section className="reddit-panel">
       <p className="reddit-kicker">
-        <Link href="/reddit/blogs">Blogs</Link>
+        <Link href="/blog">Blogs</Link>
       </p>
       <h1>{post.title}</h1>
       <div className="reddit-prose">

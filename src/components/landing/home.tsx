@@ -1,21 +1,11 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useConvexAuth } from "convex/react";
-import { NinjaMark } from "@/components/ninja-mark";
-import { toolCatalog } from "@/lib/tools/catalog";
+import { SiteFrame } from "@/components/landing/frame";
 import { siteOrigin } from "@/lib/pending-site";
 import "./home.css";
-
-const PRODUCT = [
-  { href: "/reddit", label: "Find threads", detail: "Paste a domain and read the matches." },
-  { href: "/reddit/keywords", label: "Keywords", detail: "Check a phrase against new posts." },
-  { href: "/reddit/subreddits", label: "Subreddits", detail: "The communities from a lookup." },
-  { href: "/reddit/board", label: "Map", detail: "Phrases beside the rooms they showed up in." },
-  { href: "/reddit/history", label: "History", detail: "Lookups you have already run." },
-  { href: "/reddit/blogs", label: "Notes", detail: "Short reading on how the search works." },
-];
 
 const FACTS = [
   { title: "Public threads", detail: "Posts and comments already on Reddit, plus the page you paste." },
@@ -53,7 +43,7 @@ const FEATURES = [
     title: "The post, before you write it.",
     body: "Nine tools for the room itself. Where a phrase shows up, whether that sample is growing, when this month’s top posts went up, and whether a draft conflicts with the public rules.",
     points: ["Audience map and mention trend", "Best time and the score bar", "Public rules checked against a draft"],
-    href: "/reddit/tools",
+    href: "/tools",
     link: "See the tools",
   },
 ];
@@ -104,87 +94,14 @@ const QUESTIONS = [
 export function Landing() {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const enter = isAuthenticated ? "/reddit" : "/login?next=%2Freddit";
-  const [open, setOpen] = useState<"product" | "tools" | null>(null);
-  const [menu, setMenu] = useState(false);
-  const barRef = useRef<HTMLElement>(null);
 
   function go(path: string) {
     if (isLoading || isAuthenticated) return path;
     return `/login?next=${encodeURIComponent(path)}`;
   }
 
-  useEffect(() => {
-    if (!open && !menu) return;
-    function close(event: PointerEvent) {
-      if (!barRef.current?.contains(event.target as Node)) {
-        setOpen(null);
-        setMenu(false);
-      }
-    }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(null);
-        setMenu(false);
-      }
-    }
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open, menu]);
-
   return (
-    <main className="land land-page">
-      <header className="land-bar" ref={barRef}>
-        <Link href="/" className="land-home">
-          <NinjaMark /> Reddit Ninja
-        </Link>
-        <button type="button" className="land-burger" aria-expanded={menu} onClick={() => { setOpen(null); setMenu((value) => !value); }}>
-          Menu
-        </button>
-        <nav className="land-nav" data-open={menu}>
-          <div className="land-drop">
-            <button type="button" aria-expanded={open === "product"} onClick={() => setOpen((value) => value === "product" ? null : "product")}>
-              Product
-            </button>
-            {open === "product" ? (
-              <div className="land-pop" role="menu">
-                {PRODUCT.map((item) => (
-                  <Link key={item.href} href={go(item.href)} role="menuitem" onClick={() => { setOpen(null); setMenu(false); }}>
-                    <strong>{item.label}</strong>
-                    <span>{item.detail}</span>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <div className="land-drop">
-            <button type="button" aria-expanded={open === "tools"} onClick={() => setOpen((value) => value === "tools" ? null : "tools")}>
-              Tools
-            </button>
-            {open === "tools" ? (
-              <div className="land-pop" role="menu">
-                <Link href={go("/reddit/tools")} role="menuitem" onClick={() => { setOpen(null); setMenu(false); }}>
-                  <strong>All tools</strong>
-                  <span>The nine free tools, on their own pages.</span>
-                </Link>
-                {toolCatalog.map((tool) => (
-                  <Link key={tool.slug} href={go(`/reddit/tools/${tool.slug}`)} role="menuitem" onClick={() => { setOpen(null); setMenu(false); }}>
-                    <strong>{tool.name}</strong>
-                    <span>{tool.detail}</span>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <Link href="/glossary" onClick={() => setMenu(false)}>Glossary</Link>
-          <Link href={enter} className="land-signin" onClick={() => setMenu(false)}>{isAuthenticated ? "Dashboard" : "Sign in"}</Link>
-          <Link href={enter} className="land-start" onClick={() => setMenu(false)}>Get started</Link>
-        </nav>
-      </header>
-
+    <SiteFrame>
       <section className="land-hero">
         <p>For people who sell on Reddit</p>
         <h1>
@@ -195,9 +112,14 @@ export function Landing() {
         <p className="land-copy">
           Paste a domain. You get the subreddits they use, the posts and comments where the product fits, and a reply you can copy.
         </p>
+        <ul className="land-points">
+          <li>Subreddits named on the posts that matched</li>
+          <li>The post or comment, with a link back to the thread</li>
+          <li>A draft you can copy, then edit</li>
+        </ul>
         <div className="land-actions">
           <DomainForm authenticated={isAuthenticated} loading={isLoading} />
-          <Link href={go("/reddit/tools")} className="land-secondary">See the free tools</Link>
+          <Link href="/tools" className="land-secondary">See the free tools</Link>
         </div>
       </section>
 
@@ -242,7 +164,12 @@ export function Landing() {
 
       <section className="land-lead">
         <h2>We read the thread. You decide what to say.</h2>
-        <p>A lookup, a keyword check, a map, and the tools around a single post. The same account, the same public Reddit.</p>
+        <p>A lookup, a keyword check, a map, and the tools around a single post.</p>
+        <ul className="land-points">
+          <li>The same account for the lookup, the keywords, and the map</li>
+          <li>Public posts and comments, plus the page you paste</li>
+          <li>Tools for one community, open on their own pages</li>
+        </ul>
       </section>
 
       <section className="land-features">
@@ -254,7 +181,7 @@ export function Landing() {
             <ul>
               {feature.points.map((point) => <li key={point}>{point}</li>)}
             </ul>
-            <Link href={go(feature.href)}>{feature.link}</Link>
+            <Link href={feature.href === "/tools" ? feature.href : go(feature.href)}>{feature.link}</Link>
           </article>
         ))}
       </section>
@@ -287,7 +214,7 @@ export function Landing() {
       <section className="land-paths">
         <div>
           <h2>Start from a domain, or start from a tool.</h2>
-          <p>Both live in the signed-in app. There is no separate checkout on this page.</p>
+          <p>The lookup is in the signed-in app. The tools, the glossary, and the blog are open on their own pages.</p>
         </div>
         <div className="land-path-grid">
           <article>
@@ -308,7 +235,7 @@ export function Landing() {
               <li>Score bar, rules, and related communities</li>
               <li>Comment search and a shadowban check</li>
             </ul>
-            <Link href={go("/reddit/tools")}>Open the tools</Link>
+            <Link href="/tools">Open the tools</Link>
           </article>
         </div>
       </section>
@@ -325,37 +252,17 @@ export function Landing() {
 
       <section className="land-close">
         <h2>Less guessing. More of the right threads.</h2>
-        <p>Paste a domain, or open a tool and read one community before you post.</p>
+        <ul className="land-points">
+          <li>Paste a domain and read the threads that matched</li>
+          <li>Or open a tool and read one community first</li>
+          <li>You still write the post and submit it yourself</li>
+        </ul>
         <div className="land-actions">
           <DomainForm authenticated={isAuthenticated} loading={isLoading} />
-          <Link href={go("/reddit/tools")} className="land-secondary">See the free tools</Link>
+          <Link href="/tools" className="land-secondary">See the free tools</Link>
         </div>
       </section>
-
-      <footer className="land-foot">
-        <div>
-          <p className="land-home"><NinjaMark /> Reddit Ninja</p>
-          <p>Public Reddit, a draft you can copy, and the post still yours.</p>
-        </div>
-        <div>
-          <p>Product</p>
-          {PRODUCT.map((item) => <Link key={item.href} href={go(item.href)}>{item.label}</Link>)}
-        </div>
-        <div>
-          <p>Tools</p>
-          <Link href={go("/reddit/tools")}>All tools</Link>
-          {toolCatalog.slice(0, 4).map((tool) => (
-            <Link key={tool.slug} href={go(`/reddit/tools/${tool.slug}`)}>{tool.name}</Link>
-          ))}
-        </div>
-        <div>
-          <p>Site</p>
-          <Link href="/glossary">Glossary</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-        </div>
-      </footer>
-    </main>
+    </SiteFrame>
   );
 }
 

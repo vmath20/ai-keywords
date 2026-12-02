@@ -10,11 +10,7 @@ import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { NinjaMark } from "@/components/ninja-mark";
 import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditCommunity, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
-import { BlogList, BlogPost } from "@/components/reddit/reading";
 import { QuestionBoard } from "@/components/reddit/board";
-import { FreeTools } from "@/components/tools/free-tools";
-import { ToolPage } from "@/components/tools/tool-page";
-import { toolCatalog } from "@/lib/tools/catalog";
 
 let flightDomain = "";
 let flight: Promise<RedditReport> | null = null;
@@ -33,7 +29,7 @@ function loadPlaces(domain: string) {
   return flight;
 }
 
-type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "blogs" | "glossary" | "post" | "board" | "tools";
+type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "board";
 type DraftState = { fit: boolean; text: string; note?: string };
 
 const NAV: { href: string; label: string; page: Panel }[] = [
@@ -43,23 +39,18 @@ const NAV: { href: string; label: string; page: Panel }[] = [
   { href: "/reddit/search", label: "Search", page: "subs" },
   { href: "/reddit/board", label: "Map", page: "board" },
   { href: "/reddit/history", label: "History", page: "history" },
-  { href: "/reddit/blogs", label: "Blogs", page: "blogs" },
-  { href: "/glossary", label: "Glossary", page: "glossary" },
-  { href: "/reddit/tools", label: "Tools", page: "tools" },
 ];
 
-export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }) {
+export function RedditStudio({ page }: { page: Panel }) {
   const { signOut } = useAuthActions();
   const me = useQuery(api.users.me, {});
   const runs = useQuery(api.reddit.list, {});
   const menuRef = useRef<HTMLDivElement>(null);
-  const toolsRef = useRef<HTMLDivElement>(null);
   const search = useSearchParams();
   const runParam = page === "lookup" ? search.get("run") : null;
   const domainParam = page === "lookup" ? search.get("domain") : null;
   const seenRun = useRef<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [toolsOpen, setToolsOpen] = useState(false);
   const [website, setWebsite] = useState("");
   const [report, setReport] = useState<RedditReport | null>(null);
   const [activeId, setActiveId] = useState<Id<"redditRuns"> | null>(null);
@@ -176,16 +167,12 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
   }, [page, runParam, domainParam]);
 
   useEffect(() => {
-    if (!menuOpen && !toolsOpen) return;
+    if (!menuOpen) return;
     function close(event: PointerEvent) {
-      const target = event.target as Node;
-      if (!menuRef.current?.contains(target)) setMenuOpen(false);
-      if (!toolsRef.current?.contains(target)) setToolsOpen(false);
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setMenuOpen(false);
-      setToolsOpen(false);
+      if (event.key === "Escape") setMenuOpen(false);
     }
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", onKey);
@@ -193,7 +180,7 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", onKey);
     };
-  }, [menuOpen, toolsOpen]);
+  }, [menuOpen]);
 
   async function refreshWatch() {
     setWatching(true);
@@ -352,49 +339,12 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
             Reddit Ninja
           </Link>
           <nav className="reddit-nav">
-            {NAV.map((item) => item.page === "tools" ? (
-              <div key={item.href} className="reddit-tools" ref={toolsRef}>
-                <button
-                  type="button"
-                  className="reddit-tools-toggle"
-                  aria-expanded={toolsOpen}
-                  aria-haspopup="menu"
-                  aria-current={page === "tools" ? "page" : undefined}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setToolsOpen((open) => !open);
-                  }}
-                >
-                  Tools
-                </button>
-                {toolsOpen ? (
-                  <div className="reddit-tools-pop" role="menu">
-                    <Link href="/reddit/tools" role="menuitem" aria-current={page === "tools" && !slug ? "page" : undefined} onClick={() => setToolsOpen(false)}>
-                      All tools
-                    </Link>
-                    {toolCatalog.map((tool) => (
-                      <Link
-                        key={tool.slug}
-                        href={`/reddit/tools/${tool.slug}`}
-                        role="menuitem"
-                        aria-current={page === "tools" && slug === tool.slug ? "page" : undefined}
-                        onClick={() => setToolsOpen(false)}
-                      >
-                        {tool.name}
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : (
+            {NAV.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={page === item.page || (page === "post" && item.page === "blogs") ? "page" : undefined}
-                onClick={() => {
-                  setMenuOpen(false);
-                  setToolsOpen(false);
-                }}
+                aria-current={page === item.page ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
               >
                 {item.label}
               </Link>
@@ -408,10 +358,7 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
             aria-label="Account"
             aria-expanded={menuOpen}
             aria-haspopup="menu"
-            onClick={() => {
-              setToolsOpen(false);
-              setMenuOpen((open) => !open);
-            }}
+            onClick={() => setMenuOpen((open) => !open)}
           >
             {me?.image ? <img src={me.image} alt="" /> : <span>{initial}</span>}
           </button>
@@ -526,10 +473,6 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
       ) : null}
 
       {page === "board" ? <QuestionBoard /> : null}
-      {page === "tools" && slug ? <ToolPage slug={slug} /> : null}
-      {page === "tools" && !slug ? <FreeTools /> : null}
-      {page === "blogs" ? <BlogList /> : null}
-      {page === "post" ? <BlogPost slug={slug} /> : null}
 
       {page === "history" ? (
         <section className="reddit-panel">

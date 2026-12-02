@@ -29,7 +29,7 @@ export function ToolPage({ slug }: { slug: string }) {
   return (
     <section className="kit kit-page">
       <p className="kit-back">
-        <Link href="/reddit/tools">All tools</Link>
+        <Link href="/tools">All tools</Link>
       </p>
       <Panel />
     </section>

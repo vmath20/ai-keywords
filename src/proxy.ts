@@ -1,9 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authNext } from "@/lib/auth-server";
 import { siteOrigin } from "@/lib/pending-site";
-import { toolBySlug } from "@/lib/tools/catalog";
 
-const redditPages = new Set(["keywords", "subreddits", "search", "board", "history", "blogs", "settings", "tools"]);
+const redditPages = new Set(["keywords", "subreddits", "search", "board", "history", "settings"]);
 
 function isRedditPage(path: string) {
   if (path === "/reddit" || path === "/reddit/glossary" || path.startsWith("/reddit/glossary/")) return true;
@@ -12,8 +11,6 @@ function isRedditPage(path: string) {
   const head = parts[1];
   if (!head || !redditPages.has(head)) return false;
   if (parts.length === 2) return true;
-  if (parts.length === 3 && head === "blogs") return true;
-  if (parts.length === 3 && head === "tools") return toolBySlug(parts[2]) !== null;
   return false;
 }
 
@@ -23,8 +20,14 @@ export async function proxy(request: NextRequest) {
   return auth.convexAuthNextjsProxy(async (incoming, ctx) => {
     const path = incoming.nextUrl.pathname;
     const params = incoming.nextUrl.searchParams;
-    if (path.startsWith("/reddit/glossary") || path.startsWith("/reddit/glossary/")) {
+    if (path === "/reddit/glossary" || path.startsWith("/reddit/glossary/")) {
       return auth.nextjsProxyRedirect(incoming, `/glossary${path.slice("/reddit/glossary".length)}`);
+    }
+    if (path === "/reddit/tools" || path.startsWith("/reddit/tools/")) {
+      return auth.nextjsProxyRedirect(incoming, `/tools${path.slice("/reddit/tools".length)}`);
+    }
+    if (path === "/reddit/blogs" || path.startsWith("/reddit/blogs/")) {
+      return auth.nextjsProxyRedirect(incoming, `/blog${path.slice("/reddit/blogs".length)}`);
     }
     // The OAuth return carries the one-time code. Let the page redeem it
     // before treating the visitor as signed out.

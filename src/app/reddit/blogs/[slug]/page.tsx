@@ -1,10 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useParams } from "next/navigation";
-import { RedditStudio } from "@/components/reddit/studio";
-
-export default function BlogArticlePage() {
-  const params = useParams<{ slug: string }>();
-  const slug = typeof params.slug === "string" ? params.slug : "";
-  return <RedditStudio page="post" slug={slug} />;
+export default async function RedditBlogPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  redirect(`/blog/${slug}`);
 }

@@ -1,5 +1,5 @@
-import { RedditStudio } from "@/components/reddit/studio";
+import { redirect } from "next/navigation";
 
-export default function BlogsPage() {
-  return <RedditStudio page="blogs" />;
+export default function RedditBlogsPage() {
+  redirect("/blog");
 }
