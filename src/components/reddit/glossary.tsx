@@ -75,65 +75,72 @@ export function GlossaryTerm({ slug }: { slug: string }) {
   }
   const related = term.related.map((item) => glossaryTerm(item)).filter((item) => item !== null);
   const more = glossaryTerms.filter((item) => item.category === term.category && item.slug !== term.slug && !term.related.includes(item.slug));
+  const contents = [...term.sections.map((section) => section.heading), "Common questions"];
   return (
-    <section className="reddit-panel">
+    <section className="reddit-panel reddit-entry">
       <p className="reddit-kicker">
         <Link href="/glossary">Glossary</Link>
         <span> · {term.category}</span>
       </p>
       <h1>{term.question}</h1>
-      <div className="reddit-prose">
-        <p className="reddit-glossary-def">{term.definition}</p>
-        {term.more.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
-        {term.sections.map((section) => (
-          <div key={section.heading}>
-            <h2>{section.heading}</h2>
-            {section.body.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+      <div className="reddit-entry-grid">
+        <div className="reddit-prose">
+          <p className="reddit-glossary-def">{term.definition}</p>
+          {term.more.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          {term.sections.map((section) => (
+            <div key={section.heading} id={anchor(section.heading)}>
+              <h2>{section.heading}</h2>
+              {section.body.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              {section.points ? (
+                <ul>
+                  {section.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ))}
+          <h2 id={anchor("Common questions")}>Common questions</h2>
+          {term.questions.map((item) => (
+            <div key={item.q} className="reddit-q">
+              <h3>{item.q}</h3>
+              <p>{item.a}</p>
+            </div>
+          ))}
+        </div>
+        <aside className="reddit-entry-side">
+          <div>
+            <p>On this page</p>
+            {contents.map((heading) => (
+              <a key={heading} href={`#${anchor(heading)}`}>{heading}</a>
             ))}
-            {section.points ? (
-              <ul>
-                {section.points.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            ) : null}
           </div>
-        ))}
-        <h2>Common questions</h2>
-        {term.questions.map((item) => (
-          <div key={item.q}>
-            <h3>{item.q}</h3>
-            <p>{item.a}</p>
-          </div>
-        ))}
-        {related.length > 0 ? (
-          <>
-            <h2>Related</h2>
-            <ul className="reddit-related">
+          {related.length > 0 ? (
+            <div>
+              <p>Related</p>
               {related.map((item) => (
-                <li key={item.slug}>
-                  <Link href={`/glossary/${item.slug}`}>{item.name}</Link>
-                </li>
+                <Link key={item.slug} href={`/glossary/${item.slug}`}>{item.name}</Link>
               ))}
-            </ul>
-          </>
-        ) : null}
-        {more.length > 0 ? (
-          <>
-            <h2>More in {term.category}</h2>
-            <ul className="reddit-related">
+            </div>
+          ) : null}
+          {more.length > 0 ? (
+            <div>
+              <p>More in {term.category}</p>
               {more.map((item) => (
-                <li key={item.slug}>
-                  <Link href={`/glossary/${item.slug}`}>{item.name}</Link>
-                </li>
+                <Link key={item.slug} href={`/glossary/${item.slug}`}>{item.name}</Link>
               ))}
-            </ul>
-          </>
-        ) : null}
+            </div>
+          ) : null}
+        </aside>
       </div>
     </section>
   );
+}
+
+function anchor(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
