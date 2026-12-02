@@ -128,11 +128,6 @@
   font-weight: 600;
 }
 
-.land-links {
-  display: flex;
-  gap: 10px;
-}
-
 .land-bar a,
 .land-go {
   color: inherit;

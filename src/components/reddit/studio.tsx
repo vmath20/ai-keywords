@@ -12,6 +12,7 @@ import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords
 import { siteOrigin } from "@/lib/pending-site";
 import { BlogList, BlogPost } from "@/components/reddit/reading";
 import { QuestionBoard } from "@/components/reddit/board";
+import { FreeTools } from "@/components/tools/free-tools";
 
 let flightDomain = "";
 let flight: Promise<RedditReport> | null = null;
@@ -30,10 +31,10 @@ function loadPlaces(domain: string) {
   return flight;
 }
 
-type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "blogs" | "glossary" | "post" | "board";
+type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "blogs" | "glossary" | "post" | "board" | "tools";
 type DraftState = { fit: boolean; text: string; note?: string };
 
-const NAV: { href: string; label: string; page?: Panel }[] = [
+const NAV: { href: string; label: string; page: Panel }[] = [
   { href: "/reddit", label: "Home", page: "lookup" },
   { href: "/reddit/keywords", label: "Keywords", page: "monitor" },
   { href: "/reddit/subreddits", label: "Subreddits", page: "places" },
@@ -42,7 +43,7 @@ const NAV: { href: string; label: string; page?: Panel }[] = [
   { href: "/reddit/history", label: "History", page: "history" },
   { href: "/reddit/blogs", label: "Blogs", page: "blogs" },
   { href: "/glossary", label: "Glossary", page: "glossary" },
-  { href: "/tools", label: "Tools" },
+  { href: "/reddit/tools", label: "Tools", page: "tools" },
 ];
 
 export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }) {
@@ -347,7 +348,7 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={item.page && (page === item.page || (page === "post" && item.page === "blogs")) ? "page" : undefined}
+                aria-current={page === item.page || (page === "post" && item.page === "blogs") ? "page" : undefined}
                 onClick={() => setMenuOpen(false)}
               >
                 {item.label}
@@ -477,6 +478,7 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
       ) : null}
 
       {page === "board" ? <QuestionBoard /> : null}
+      {page === "tools" ? <FreeTools /> : null}
       {page === "blogs" ? <BlogList /> : null}
       {page === "post" ? <BlogPost slug={slug} /> : null}
 

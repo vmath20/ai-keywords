@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
       { source: "/citations", destination: "/report", permanent: false },
       { source: "/opportunities", destination: "/report", permanent: false },
       { source: "/trends", destination: "/report", permanent: false },
+      { source: "/tools", destination: "/reddit/tools", permanent: false },
+      { source: "/tools/:path*", destination: "/reddit/tools", permanent: false },
     ];
   },
   cacheComponents: true,

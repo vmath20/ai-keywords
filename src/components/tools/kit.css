@@ -1,0 +1,389 @@
+.kit {
+  width: 100%;
+  max-width: 1120px;
+  margin: 36px auto 0;
+}
+
+.kit-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.kit-head h1 {
+  margin: 0;
+  font-size: 64px;
+  line-height: 0.88;
+  letter-spacing: -0.055em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.kit-head p {
+  margin: 12px 0 0;
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.kit-count {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.kit-count strong {
+  font-size: 48px;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  font-weight: 800;
+}
+
+.kit-count span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+
+.kit-count button {
+  width: 46px;
+  height: 46px;
+  border: 2px solid #1c1917;
+  border-radius: 12px;
+  background: #fffdf8;
+  color: #1c1917;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kit-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 28px;
+  align-items: stretch;
+}
+
+.kit-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fffdf8;
+  border: 2px solid #1c1917;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.kit-card.feature {
+  grid-column: span 2;
+}
+
+.kit-card.half {
+  grid-column: span 3;
+}
+
+.kit-card.half .kit-foot h2 {
+  margin-right: 64px;
+}
+
+.kit-card[data-open="true"] {
+  box-shadow: 5px 5px 0 #1c1917;
+}
+
+.kit-art {
+  position: relative;
+  margin: 10px 10px 0;
+  min-height: 196px;
+  border: 2px solid #1c1917;
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(-45deg, #e7edff 0 7px, #d7e2ff 7px 14px);
+  overflow: hidden;
+}
+
+.kit-art-label {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kit-art svg {
+  display: block;
+  width: calc(100% - 28px);
+  height: 148px;
+  margin: 4px auto 12px;
+}
+
+.kit-foot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: start;
+  padding: 14px 16px 16px;
+}
+
+.kit-mark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #3b6bff;
+  color: #fff;
+}
+
+.kit-mark svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.kit-foot h2 {
+  margin: 2px 0 0;
+  font-size: 20px;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.kit-foot p {
+  grid-column: 2;
+  margin: 6px 0 0;
+  color: #4a453e;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.kit-foot button {
+  grid-column: 2;
+  justify-self: end;
+  margin-top: 12px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #1c1917;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.kit-chip {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  border: 1.5px solid #1c1917;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #fffdf8;
+}
+
+.kit-compact {
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+.kit-drop {
+  grid-column: 1 / -1;
+  background: #fffdf8;
+  border: 2px solid #1c1917;
+  border-radius: 18px;
+  padding: 8px 22px 28px;
+  box-shadow: 5px 5px 0 #1c1917;
+}
+
+.kit-drop .reddit-panel {
+  margin-top: 0;
+  max-width: none;
+}
+
+.kit-drop .reddit-panel > h1,
+.kit-drop .reddit-kicker {
+  display: none;
+}
+
+.kit-drop .tool-lead {
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+.kit-drop .reddit-search,
+.kit-drop .tool-form {
+  margin-top: 12px;
+}
+
+.tool-lead {
+  max-width: 62ch;
+  margin: 18px 0 0;
+  color: #6b645b;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.tool-form {
+  display: grid;
+  gap: 22px;
+  margin-top: 36px;
+  max-width: 760px;
+}
+
+.tool-form button {
+  justify-self: start;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid #1c1917;
+  background: #1c1917;
+  color: #f6f3ec;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tool-form button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tool-draft {
+  width: 100%;
+  min-height: 120px;
+  border: 0;
+  border-bottom: 1px solid #1c1917;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.45;
+  letter-spacing: -0.03em;
+  resize: vertical;
+  outline: none;
+}
+
+.tool-result {
+  margin-top: 36px;
+}
+
+.tool-verdict {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.tool-meta {
+  margin: 12px 0 0;
+  color: #6b645b;
+  font-size: 14px;
+}
+
+.tool-meta a {
+  color: inherit;
+}
+
+.tool-issues,
+.tool-gates,
+.tool-rules {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+}
+
+.tool-issues li,
+.tool-gates li,
+.tool-rules li {
+  border-top: 1px solid #1c1917;
+  padding: 14px 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.tool-gates strong {
+  display: inline-block;
+  min-width: 7.5em;
+  font-weight: 600;
+}
+
+.tool-rules {
+  counter-reset: rule;
+}
+
+.tool-rules li {
+  counter-increment: rule;
+}
+
+.tool-rules li::before {
+  content: counter(rule) ". ";
+  font-weight: 600;
+}
+
+.reddit-runs em {
+  color: #1c1917;
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.tool-heat {
+  margin-top: 28px;
+  display: grid;
+  gap: 3px;
+  overflow-x: auto;
+}
+
+.tool-row {
+  display: grid;
+  grid-template-columns: 36px repeat(24, minmax(14px, 1fr));
+  gap: 2px;
+  align-items: center;
+  min-width: 640px;
+}
+
+.tool-hour,
+.tool-day {
+  color: #6b645b;
+  font-size: 11px;
+}
+
+.tool-row i {
+  display: block;
+  height: 16px;
+}
+
+@media (max-width: 900px) {
+  .kit-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .kit-head h1 {
+    font-size: 42px;
+  }
+
+  .kit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kit-card.feature,
+  .kit-card.half,
+  .kit-drop {
+    grid-column: 1 / -1;
+  }
+}
