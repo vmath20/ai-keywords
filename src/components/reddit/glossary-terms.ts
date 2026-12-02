@@ -542,7 +542,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "If I am cited, did I rank?", a: "Not necessarily. Being named in an answer is its own outcome. You might be cited and sit far down the ordinary link list, or rank and never be cited. Check both if both matter, and do not use one number as a substitute for the other." },
       { q: "What do I do when the citation is wrong?", a: "Open the page they named and see whether a sloppy reading could produce the claim. If your sentence was ambiguous, rewrite it so the fact is unmistakable. If the page is clear and the answer is still false, the error is in the generated answer, and rewriting your page to chase it will make the page worse." },
     ],
-    related: ["answer-engine-optimization", "backlink", "generative-engine-optimization"],
+    related: ["brand-mention", "backlink", "generative-engine-optimization"],
   },
   {
     slug: "ai-overview",
@@ -653,7 +653,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Does the model know my site?", a: "Not in the sense of having visited it for this question, unless the product searched and retrieved a page. If there is no citation and no search step, the answer came from patterns in training, and it can be out of date or simply imagined." },
       { q: "Should I write differently because a model might read it?", a: "Write more plainly, not more cleverly. Short claims that are true alone. Headings that match real questions. No joke that reverses the meaning of the previous sentence. A person benefits from that writing too." },
     ],
-    related: ["hallucination", "ai-overview", "citation"],
+    related: ["context-window", "ai-overview", "citation"],
   },
   {
     slug: "content-marketing",
@@ -986,7 +986,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Does a big subreddit matter more?", a: "Only if your buyers talk there and the rules let you answer. A million subscribers who do not have your problem is a worse room than ten thousand who ask for your kind of tool by name. Size is not relevance." },
       { q: "Can I post the same thing in several?", a: "Almost never. Each room has its own rules and its own regulars, and cross-posting a pitch is one of the fastest ways to get removed from all of them. Write for the thread you are in." },
     ],
-    related: ["thread", "moderator", "reddiquette"],
+    related: ["sidebar", "moderator", "reddiquette"],
   },
   {
     slug: "thread",
@@ -1023,7 +1023,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Should I reply to the post or to a comment?", a: "Reply to the post when you are answering the original question. Reply to a comment when you are correcting or adding to that comment. Replying to the post with a reaction to a comment confuses the thread, and the original poster may never see the point you meant for them." },
       { q: "Is a locked thread worth a draft?", a: "No. Locked means new comments are closed. Save the research if the question is useful. Do not write a reply nobody can post." },
     ],
-    related: ["comment", "megathread", "subreddit"],
+    related: ["comment", "locked-thread", "subreddit"],
   },
   {
     slug: "upvote",
@@ -1134,7 +1134,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Can I ask a moderator for permission to promote?", a: "You can ask, once, in the modmail, and you should expect a no unless the community has a regular thread for that purpose. Do not ask in the comments. Do not keep asking. A designated weekly thread, if one exists, is the permission." },
       { q: "What if a moderator is wrong?", a: "Their subreddit, their call. You can send one polite note if a removal seems like a mistake. You cannot appeal your way into a promotion the rules forbid. Go be useful in a community whose rules fit the reply you want to write." },
     ],
-    related: ["subreddit", "automoderator", "reddiquette"],
+    related: ["ban", "automoderator", "report"],
   },
   {
     slug: "flair",
@@ -1395,7 +1395,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "How soon will a new page be indexed?", a: "There is no honest fixed wait. A site that already has pages in the index is usually fetched sooner than a brand-new domain. Submitting the URL asks for a look. It does not reserve a place in the results." },
       { q: "Should every page be indexed?", a: "No. Thank-you pages, internal search results, and copies of the same article should stay out. Index the pages that answer a question a stranger might type." },
     ],
-    related: ["search-engine-optimization", "canonical-url", "organic-search"],
+    related: ["crawler", "noindex", "canonical-url"],
   },
   {
     slug: "canonical-url",
@@ -1432,7 +1432,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Will a canonical tag move my rank to another site?", a: "Pointing a tag at someone else’s URL asks the engine to treat their page as the original of yours. Do that only when you published their copy on purpose, such as a syndicated article. For your own pages, the canonical stays on your domain." },
       { q: "Is a redirect the same thing?", a: "A redirect sends the person, and the crawler, to the other address. A canonical tag leaves the person on the copy and only suggests which URL to keep in the index. If the copy should not exist, redirect it. If it has to exist, canonicalize it." },
     ],
-    related: ["indexing", "internal-link", "on-page-seo"],
+    related: ["indexing", "redirect", "on-page-seo"],
   },
   {
     slug: "internal-link",
@@ -1543,7 +1543,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Will structured data get me a featured snippet?", a: "No. A snippet is lifted from the words on the page. Markup can help a search engine identify those words. It is not an application, and it is not a substitute for a clear answer." },
       { q: "Do I need it on every page?", a: "Only where you have facts a machine would otherwise have to guess: the headline, the date, the questions, the product. A paragraph that is already plain does not become clearer because it is repeated in a script." },
     ],
-    related: ["featured-snippet", "on-page-seo", "answer-engine-optimization"],
+    related: ["rich-result", "on-page-seo", "answer-engine-optimization"],
   },
   {
     slug: "domain-authority",
@@ -1654,7 +1654,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Is RAG the same as search?", a: "Search returns the pages. RAG returns a written answer and, usually, the pages it used. The search inside it can be ordinary web search or a private set of documents. The person sees the answer first either way." },
       { q: "If I am cited, did the retrieval work?", a: "You were in the set it looked at. That does not mean the sentence above the citation is what you wrote. Open the answer and compare it to the passage. The citation can be right while the sentence is not." },
     ],
-    related: ["grounding", "citation", "large-language-model"],
+    related: ["passage", "citation", "large-language-model"],
   },
   {
     slug: "grounding",
@@ -2099,7 +2099,747 @@ export const glossaryTerms: GlossaryTerm[] = [
       { q: "Is it self-promotion if I do not include a link?", a: "Yes, if the comment is about your product. The link is the obvious tell. The description is still a pitch. Some rules ban the link and still remove the pitch. Write the answer first and see whether the name needs to be in it." },
       { q: "What should I do when the rules ban it?", a: "Leave the product out, or leave the thread. A useful answer that does not name you is allowed in more places than a useful answer that does. If you cannot answer without the pitch, the thread was not yours to be in." },
     ],
-    related: ["reddiquette", "comment", "moderator"],
+    related: ["reddiquette", "ban", "moderator"],
+  },
+  {
+    slug: "crawler",
+    name: "Crawler",
+    category: "SEO",
+    question: "What is a crawler?",
+    definition: "A crawler is a program that fetches pages so a search engine can read them.",
+    more: [
+      "It starts from links it already knows and follows the ones it is allowed to fetch. If nothing links to a page, and you never submitted the URL, the crawler has no reason to visit. Fetching the page is not the same as keeping it. A crawler can read a URL and the index can still leave it out.",
+      "Crawlers are not people. They do not sign in, they do not scroll a page that only fills in after a click, and they do not see text that is drawn into an image. The words have to be in the document it fetched.",
+    ],
+    sections: [
+      {
+        heading: "A visit is not a listing",
+        body: [
+          "The crawl is the fetch. Indexing is the decision to keep the page. Ranking is a later decision, one query at a time. A log that shows a crawler visited is only the first of those. It does not mean the page will be shown to anyone.",
+          "A page behind a login, a page that only exists after a search on your own site, and a page blocked in the site’s instructions to crawlers will not be fetched. Fix the block before you rewrite the title.",
+        ],
+        points: [
+          "A crawler follows links and submitted URLs.",
+          "It can only read the document it was given.",
+          "A fetch does not promise a place in the index.",
+          "Blocking the crawl means the page cannot be listed later.",
+        ],
+      },
+      {
+        heading: "Do not hide the page and then wonder",
+        body: [
+          "Teams block crawlers to keep a staging site out of results, then forget the block on the real site. If a public page should be findable, the crawler has to be allowed to fetch it. The instructions file is a request about fetching, not a place to store secrets. Anything you did not want read should not be on a public URL.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "How often will a crawler come back?", a: "There is no schedule you can set and trust. Pages that change and earn links are fetched more often than pages nobody links to. You can ask for a look at one URL. You cannot book a weekly visit." },
+      { q: "Is a crawler the same as an answer engine?", a: "No. A crawler fetches pages for an index. An answer engine writes a reply, often after looking up passages from pages that were already fetched. If the crawler never got the page, the answer engine cannot quote it either." },
+    ],
+    related: ["indexing", "robots-txt", "sitemap"],
+  },
+  {
+    slug: "robots-txt",
+    name: "Robots.txt",
+    category: "SEO",
+    question: "What is robots.txt?",
+    definition: "Robots.txt is a public file that tells crawlers which parts of a site they are asked not to fetch.",
+    more: [
+      "It sits at the root of the site. A disallow line names a path. Well-behaved crawlers skip that path. The file is a request, not a lock. It does not hide a page from a person who has the URL, and it does not remove a page that is already indexed.",
+      "The usual accident is disallowing the whole site and then wondering why nothing is indexed. The other accident is disallowing a page you meant to keep out of the index with a noindex tag. If the crawler is not allowed to fetch the page, it never sees the tag that asked it not to keep the page.",
+    ],
+    sections: [
+      {
+        heading: "A request about fetching",
+        body: [
+          "Use it for paths a crawler should not spend time on: internal search results, filtered copies of the same list, a staging host you do not want fetched. Do not use it as a privacy control. The file itself is public, and the pages it names can still be opened by anyone who knows the address.",
+          "Leave the pages you want in the index fetchable. A sitemap can list them. The links on the site should point at them. Robots.txt does not promote a page. It only stays out of the way, or it blocks the way.",
+        ],
+        points: [
+          "Disallow means “please do not fetch this path.”",
+          "The file is public. Do not put secrets in it.",
+          "A blocked page can remain in the index if it was already there.",
+          "A blocked page cannot be noindexed, because the tag is never read.",
+        ],
+      },
+      {
+        heading: "Check it before you blame the writing",
+        body: [
+          "If a public page will not appear, open the file and read what you asked crawlers to skip. A single slash in the wrong rule can block the site. Fix the rule, then ask for the URL to be fetched again. Rewriting the title does nothing while the fetch is refused.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Will robots.txt keep a page off Google?", a: "It asks crawlers not to fetch the page. A page that was never fetched usually will not be indexed. A page that was already indexed can stay, sometimes with no description, because the engine was told not to look again. To drop a page you still need it fetched, with a tag that says not to keep it, or you need the page gone." },
+      { q: "Should every site have one?", a: "A real site should have a file that does not block the public pages by mistake. An empty file, or a file that only blocks paths you truly do not want fetched, is enough. A copied file from a staging site is how launches disappear." },
+    ],
+    related: ["crawler", "noindex", "sitemap"],
+  },
+  {
+    slug: "sitemap",
+    name: "Sitemap",
+    category: "SEO",
+    question: "What is a sitemap?",
+    definition: "A sitemap is a file that lists the URLs you would like a search engine to know about.",
+    more: [
+      "It is a hint, not a queue you control. Listing a URL asks for a look. It does not get the page indexed, and it does not get the page ranked. A sitemap full of thin pages, copies, and URLs that redirect does not make those pages worth keeping.",
+      "The list should be the pages a stranger might search for: the definition, the guide, the product page. Leave out thank-you pages, filtered views, and anything robots.txt tells crawlers not to fetch. A URL in both places is a contradiction.",
+    ],
+    sections: [
+      {
+        heading: "A list, not a ranking lever",
+        body: [
+          "Submit the file in the search engine’s tools for site owners if you have them, and mention it in robots.txt so a crawler can find it. Then stop treating the submission as a milestone. The next check is whether the important URLs were fetched and kept.",
+          "Keep the list current. A sitemap that still names last year’s URLs, or that names pages which now redirect, wastes the fetch on addresses you do not want. The canonical address is the one that belongs in the file.",
+        ],
+        points: [
+          "List the canonical URL of each page you want known.",
+          "Leave out pages you do not want indexed.",
+          "Do not list a URL that robots.txt blocks.",
+          "A listing is a request for a crawl, not a place in the results.",
+        ],
+      },
+      {
+        heading: "Links still matter more",
+        body: [
+          "A crawler discovers most pages from links. A sitemap helps with pages that are new or poorly linked. It is not a substitute for an internal link from a page that is already findable. If the only mention of a new guide is the sitemap, add a link a person can follow.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Do I need a sitemap for a small site?", a: "It helps, and it is not what makes the site rank. A handful of pages, each linked from the homepage, will be found without one. Add the file so a new page is not depending on you remembering to link it." },
+      { q: "Why is a URL in the sitemap still not indexed?", a: "Because the list is not a command. The page may be a copy, too thin to keep, or blocked. Read the URL that was skipped. The sitemap did its job by naming it. The page still has to be worth storing." },
+    ],
+    related: ["crawler", "indexing", "canonical-url"],
+  },
+  {
+    slug: "noindex",
+    name: "Noindex",
+    category: "SEO",
+    question: "What is noindex?",
+    definition: "Noindex is an instruction on a page that asks a search engine not to keep that page in its index.",
+    more: [
+      "It belongs on pages a stranger should not find by searching: a thank-you page, an internal result, a copy of an article that has a real home elsewhere. The tag has to be on a page the crawler is allowed to fetch. A robots.txt block hides the tag, so the page can stay indexed.",
+      "Noindex does not delete the page. People with the link can still open it. It asks that the page not be offered as a search result. Use it when the page should exist and should not be listed. If the page should not exist, redirect it or remove it.",
+    ],
+    sections: [
+      {
+        heading: "Keep it out of results, not off the site",
+        body: [
+          "Put the instruction in the page’s HTML, or in the response header, and leave the URL fetchable. Then give the crawler time to come back and see it. A page does not drop the moment you add the tag. It drops after a fetch that reads the tag.",
+          "Do not noindex a page you hope will rank. Teams do this by copying a layout from a private section and shipping the tag with it. If the page is a definition you want found, the tag should not be there. View the source of a page that will not appear before you rewrite the prose.",
+        ],
+        points: [
+          "The crawler must be allowed to fetch the page.",
+          "The tag asks not to store the page, not to hide the URL.",
+          "Thank-you pages and copies are the usual fit.",
+          "A page you want ranked should not carry the tag.",
+        ],
+      },
+      {
+        heading: "Noindex is not canonical",
+        body: [
+          "A canonical tag points at the preferred copy and can leave the other URLs in play as hints. Noindex says this URL should not be listed at all. If two addresses serve the same article, canonicalize the copy. If a URL should never be a result, noindex it, and do not also block the crawl.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "How do I know it worked?", a: "After a crawler has fetched the page again, search for the exact URL. A page that is gone from that search has been dropped. There is no instant switch. If it is still listed, the tag may be missing, or the crawler may not have been back." },
+      { q: "Will noindex hurt the rest of the site?", a: "Not by itself. It keeps one URL out. A sitewide tag, copied into every layout, keeps the whole site out. Check a page you care about before you assume the tag is only on the thank-you screen." },
+    ],
+    related: ["indexing", "robots-txt", "canonical-url"],
+  },
+  {
+    slug: "alt-text",
+    name: "Alt text",
+    category: "SEO",
+    question: "What is alt text?",
+    definition: "Alt text is the written description of an image, for a person who cannot see it and for a crawler that cannot.",
+    more: [
+      "It is read aloud by a screen reader and shown when the image fails to load. A search engine uses it to know what the image is. The description should say what the image shows, in a sentence, if the image is doing work on the page. A decorative line or a spacer can have an empty description so it is skipped.",
+      "Stuffing the description with keywords makes it useless to the person who hears it. “Chart of weekly signups” is alt text. “Best signup growth SEO tool free trial” is a pile of words where a description should be. Write it for the person who cannot see the picture.",
+    ],
+    sections: [
+      {
+        heading: "Describe the picture, or say nothing",
+        body: [
+          "If the image is the point, the text should carry the point: the label on the chart, the words in a screenshot, the thing a diagram is showing. Repeat the surrounding sentence only when the image adds nothing those words missed.",
+          "If the image is a logo that is also a link, the description can be the name of the destination. If the image is a border, leave the description empty. An empty description is a choice. A missing description on a meaningful image is a gap.",
+        ],
+        points: [
+          "Say what the image shows, not what you wish the page ranked for.",
+          "Include words that are only visible inside the image.",
+          "Leave decorative images with an empty description.",
+          "Do not repeat the same phrase on every image.",
+        ],
+      },
+      {
+        heading: "It will not rank a thin page",
+        body: [
+          "Alt text helps an image be understood. It does not turn a page with no answer into an answer. Write the page. Describe the images that carry information. Skip the project of writing a keyword under every icon in the navigation.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Does every image need alt text?", a: "Every image that means something does. Decorative images should be marked so assistive tools skip them, which is an empty description, not a missing one. Icons that are links need a name, because the link otherwise has no words." },
+      { q: "Can I hide keywords in alt text?", a: "You can, and you should not. The text is read to people. A string of queries is audible, and it does not make the page a better answer. Describe the image or leave it." },
+    ],
+    related: ["on-page-seo", "crawler", "title-tag"],
+  },
+  {
+    slug: "redirect",
+    name: "Redirect",
+    category: "SEO",
+    question: "What is a redirect?",
+    definition: "A redirect sends a person, and a crawler, from one URL to another.",
+    more: [
+      "Use one when a page has moved and the old address should not exist anymore. The permanent kind tells a search engine the new address is the one to keep. A temporary kind says the move is short. People use a permanent redirect for a redesign and then change their mind, which is how the old URL gets forgotten while the new one is still settling.",
+      "A redirect is not a canonical tag. The tag leaves the person on the copy and only suggests which URL to list. A redirect moves them. If the old URL should not be opened, redirect it. If both URLs have to stay, canonicalize. Do not chain three hops when one will do. Each extra hop is a chance for the crawler, or the person, to stop.",
+    ],
+    sections: [
+      {
+        heading: "Point the old address at the new one",
+        body: [
+          "When you change a slug, redirect the old URL to the new one. Links from other sites still use the old address. A redirect is how those links keep their value instead of landing on a missing page. The destination should be the page that replaced it, not the homepage, unless the old page truly has no successor.",
+          "Sending every retired URL to the homepage looks tidy and tells a search engine the homepage is a substitute for articles it is not. Those old URLs are better as a redirect to the closest current page, or as a real “gone” response when nothing replaced them.",
+        ],
+        points: [
+          "Permanent when the move is the new home of the page.",
+          "Temporary when the original URL will come back.",
+          "One hop, to the page that replaced it.",
+          "Do not send a dead article to the homepage by default.",
+        ],
+      },
+      {
+        heading: "Check the address you publish",
+        body: [
+          "Internal links should use the final URL, not the old one. A site that links to addresses which immediately redirect is making every click take the long way, and it is a sign the move was never finished. Update the links. Keep the redirect for everyone else.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Will a redirect keep the old page’s rank?", a: "It can pass the signals associated with the old URL to the new one. It does not guarantee the new page will sit where the old one sat. The new page still has to be the same subject. A redirect from a popular guide to an unrelated homepage keeps neither the reader nor the place in the results." },
+      { q: "How is this different from a canonical tag?", a: "A redirect moves the person. A canonical tag does not. Use a redirect when only one URL should open. Use a canonical tag when a second URL has to keep working and you still want one of them listed." },
+    ],
+    related: ["canonical-url", "indexing", "internal-link"],
+  },
+  {
+    slug: "rich-result",
+    name: "Rich result",
+    category: "SEO",
+    question: "What is a rich result?",
+    definition: "A rich result is a search result that shows more than a title, a link, and a description.",
+    more: [
+      "The extra part might be a question and its answer, a price, a set of steps, or a rating. Structured data can make a page eligible for that display. It does not award it. The search engine decides, and it can stop showing the extra part without notice.",
+      "A rich result is not a featured snippet, though both sit in the same results page and both can answer the person before they click. A snippet is a quote lifted from the page. A rich result is a format built from facts the page marked up, or from facts the engine already trusts.",
+    ],
+    sections: [
+      {
+        heading: "Eligible is not selected",
+        body: [
+          "Mark up only facts a person can see on the page. A rating you did not collect, a price the page does not show, and a question the page does not answer are how rich results get turned off. The display is a privilege the engine can revoke.",
+          "Chase the result only when the page is already a clear answer of that type. A recipe page can earn a recipe display. A definition does not become a product because you added product markup. Match the type to the page.",
+        ],
+        points: [
+          "The extra display is never owed to you.",
+          "The markup and the visible page have to say the same thing.",
+          "Do not invent a rating or a price to qualify.",
+          "A plain result that answers the query is still a success.",
+        ],
+      },
+      {
+        heading: "Do not write the page for the decoration",
+        body: [
+          "The title and the first paragraph still decide whether a person trusts the result. A row of stars on a page that does not answer the question gets the click and then the bounce. Build the answer. Add the markup when the facts are real and stable.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Why does my markup not show as a rich result?", a: "Because eligibility is the most it can buy. The page may be valid and still not be chosen. Check that the facts are visible, that the URL is indexed, and that the type matches the page. After that, the decision is the search engine’s." },
+      { q: "Are stars a ranking boost?", a: "Treat them as a way a result can look different, not as a lever you should plan a rank around. A fake rating is a good way to lose the display. A real rating on a weak page does not make the page the best answer." },
+    ],
+    related: ["structured-data", "featured-snippet", "serp"],
+  },
+  {
+    slug: "passage",
+    name: "Passage",
+    category: "AEO",
+    question: "What is a passage?",
+    definition: "A passage is the piece of a page a retrieval system pulls out and hands to a model.",
+    more: [
+      "The model often never sees the whole URL. It sees a chunk: a heading and the paragraph under it, or a slice of the page that looked similar to the question. If the fact is split across three sections, the chunk that gets pulled may contain none of the conclusion.",
+      "This is why a heading should be the question, and the first sentences under it should be the answer. A passage that starts with a story and ends with the point will be retrieved as the story. The point never travels.",
+    ],
+    sections: [
+      {
+        heading: "Write the chunk you want quoted",
+        body: [
+          "One idea under each heading. The first sentences state it in a way that stays true if the heading is all the context the model keeps. Lists stay lists, because a list is already a set of passages with a shape.",
+          "Do not count on the introduction to rescue a later section. The introduction may be a different chunk, retrieved for a different question, or not retrieved at all. Each section has to be able to stand as the thing that was found.",
+        ],
+        points: [
+          "A heading plus the paragraph under it is a typical passage.",
+          "Put the answer in the first sentences of that paragraph.",
+          "Keep one claim in the passage, true on its own.",
+          "Do not hide the fact in the last line of a long story.",
+        ],
+      },
+      {
+        heading: "A passage is not the page",
+        body: [
+          "You can be retrieved and still be misread, because the chunk was the wrong slice or the model added a sentence the slice does not contain. Being the passage they pulled is the goal of the writing. It is not a guarantee the answer above the citation is yours.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "How long should a passage be?", a: "Short enough that the answer is not diluted, and long enough that the sentence is true. A heading and a few sentences is a useful size. A page that is one unbroken block gives the system nothing to cut on, so it will cut anyway, in a place you did not choose." },
+      { q: "Is a passage the same as a featured snippet?", a: "A snippet is one kind of lifted passage, shown on a results page. Retrieval uses the same idea more broadly: a piece of the page, not the whole page, becomes the material for an answer. Write for both by making each section quotable." },
+    ],
+    related: ["retrieval-augmented-generation", "grounding", "featured-snippet"],
+  },
+  {
+    slug: "context-window",
+    name: "Context window",
+    category: "AEO",
+    question: "What is a context window?",
+    definition: "A context window is the amount of text a model can take in at once, including the question and the passages it was given.",
+    more: [
+      "The limit depends on the model and the product. A long page will not be poured in whole. Something gets cut: the middle, the end, or every section except the one that matched the question. You do not get to pick the cut. You get to put the answer where a short excerpt still contains it.",
+      "Instructions, the person’s question, and the retrieved passages all share the same window. A product that pastes five pages in front of the question has less room for yours. The passage that is specific to the question is the one that earns the room.",
+    ],
+    sections: [
+      {
+        heading: "Assume your page will be shortened",
+        body: [
+          "Write the claim in the first sentences under the heading that names it. A model that only received that heading and those sentences should still have the fact. A claim that requires the reader to have finished the previous section will not survive the cut.",
+          "Repeating the claim in slightly different words, so it survives no matter which slice is kept, makes a page worse for a person. One clear statement in the right place beats three diluted ones.",
+        ],
+        points: [
+          "The window is shared by the question, the instructions, and the sources.",
+          "The limit is the model’s, and it is not one number for every product.",
+          "A page longer than the window will be cut.",
+          "The answer has to live inside the piece that is kept.",
+        ],
+      },
+      {
+        heading: "Longer is not more likely to be used",
+        body: [
+          "Adding background so the page “has more context” often pushes the answer past the part that gets retrieved. Context for a model is the passage it was handed, not the length of the URL. Make the passage complete. Let the rest of the page be for the person who clicked.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Should I publish a short page so it fits?", a: "Short enough that each section is a complete answer. Not so short that the page is a slogan. A person who clicks still wants the explanation. The window is a reason to structure the page, not a reason to delete the useful parts." },
+      { q: "Can I know the exact limit?", a: "For a model you run, the provider tells you. For someone else’s answer engine, you will not see the limit or which slice of your page was included. Write as if a heading and the paragraph under it is all that traveled, because often it is." },
+    ],
+    related: ["passage", "large-language-model", "prompt"],
+  },
+  {
+    slug: "brand-mention",
+    name: "Brand mention",
+    category: "AEO",
+    question: "What is a brand mention?",
+    definition: "A brand mention is your name appearing on a page or in an answer, whether or not it is linked.",
+    more: [
+      "A mention without a link is still a mention. People say the name in a thread, a comparison, or a generated answer, and a reader sees it. A backlink is a mention that is also a link another site published. An answer-engine citation is a mention the product attached to a sentence. Count them separately, because they are different events.",
+      "Being named is not being recommended. A mention can be a complaint, a correction, or a list you did not belong on. Read the sentence. “Acme is the one people regret switching to” is a mention. It is not a win, and it is not something to celebrate in a report.",
+    ],
+    sections: [
+      {
+        heading: "The sentence matters more than the name",
+        body: [
+          "Collect the mention with the words around it and the date. “We were mentioned” without the sentence is how a complaint gets filed as awareness. If the sentence is wrong, fix your page when your page caused the misreading. If the sentence is someone else’s opinion, leave it, or answer it where they asked.",
+          "Do not buy mentions. A page that lists fifty tools for a fee is a directory, and a reader can tell. A mention you earned is someone else deciding the name belonged in the answer. You cannot order that and still call it a recommendation.",
+        ],
+        points: [
+          "A mention can exist without a link.",
+          "A link from another site is a backlink, which is a separate fact.",
+          "A citation in a generated answer is a third fact.",
+          "Keep the sentence, not just the count.",
+        ],
+      },
+      {
+        heading: "You do not control the wording",
+        body: [
+          "People will shorten the name, misspell it, and attach it to a feature you do not have. The page they could have quoted should make the real claim easy to lift. Chasing every wrong mention by rewriting your own site produces a page aimed at last week’s error.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Do mentions help me rank?", a: "A link can. A bare mention is not a link, and it is not a ranking dial you should plan around. It matters because a person, or a model, saw the name in a context. Judge that context. Do not add the mention to a chart and call the chart authority." },
+      { q: "Should I ask people to mention us?", a: "Ask them to describe what happened if they are a customer and they want to. Do not hand them a sentence to paste. A pasted sentence is an ad with their name on it, and it reads that way in a thread." },
+    ],
+    related: ["citation", "backlink", "generative-engine-optimization"],
+  },
+  {
+    slug: "social-proof",
+    name: "Social proof",
+    category: "Marketing",
+    question: "What is social proof?",
+    definition: "Social proof is evidence that other people have already chosen, used, or recommended something.",
+    more: [
+      "A named customer describing a result they got is social proof. A logo wall of companies that once had a conversation with sales is not, unless those companies are actually customers and you can say so. A quote you rewrote until it sounded better is not proof. It is copy.",
+      "On Reddit the proof is the thread itself: someone who does not work for you saying the tool did the job, including what it did not do. You cannot manufacture that by posting it yourself. You can be useful enough that a person writes it without being asked.",
+    ],
+    sections: [
+      {
+        heading: "A source a reader can check",
+        body: [
+          "Name the person and the situation, and only with their permission. “A two-person agency used it to find threads they were missing” is proof if that agency exists and agreed. “Teams love it” is a mood. Moods do not survive a reader who asks who.",
+          "Numbers need the same treatment. “Used by teams at a handful of agencies we can name” is a fact you can stand behind. A precise-looking count you did not measure is a lie with a digit in it. Leave the digit out.",
+        ],
+        points: [
+          "Name the source, or do not call it proof.",
+          "Use their words, not a polished version they did not say.",
+          "A logo implies a customer. Do not imply it if they are not.",
+          "A complaint you leave visible is more believable than a page of praise.",
+        ],
+      },
+      {
+        heading: "Proof is not a section you fill",
+        body: [
+          "If you do not have it yet, do not invent the section. A new product can say who it is for and what it does. An empty testimonial slot filled with a made-up first name is the fastest way to lose the reader who was willing to try something new.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Is a star rating social proof?", a: "Only when a person can see that real customers left the ratings and the ratings were not filtered to the happy ones. A rating you computed yourself, or a widget with no reviews behind it, is a graphic. Say how many people rated it and where, or do not show the stars." },
+      { q: "Can I quote a Reddit comment?", a: "Quote it with the thread, the way you would quote any public remark, and do not rewrite it into an endorsement it was not. A comment that says “this almost worked” is not a comment that says “this is the one.” Link the thread so the person can read the line in place." },
+    ],
+    related: ["citation", "positioning", "brand-mention"],
+  },
+  {
+    slug: "objection",
+    name: "Objection",
+    category: "Marketing",
+    question: "What is an objection?",
+    definition: "An objection is the reason a person gives for not choosing you, or for not believing the claim.",
+    more: [
+      "It shows up as a sentence in a thread more often than as a line in a survey. “We already have a spreadsheet.” “This sounds like the last tool that spammed us.” “I do not want to connect my account.” Those are the objections. A page that pretends they do not exist is the page a skeptical reader leaves.",
+      "Answer the objection with a fact, or admit the limit. “It does not post for you” answers a real fear. “We handle everything seamlessly” answers nothing, and it confirms the fear. The threads where people complain are a list of objections you did not have to invent.",
+    ],
+    sections: [
+      {
+        heading: "Use the words they already used",
+        body: [
+          "Write the objection as the person said it, then answer that sentence. A heading that is the objection is easier to find than a heading called “Why us.” The answer belongs in the first sentences under it, the same way a definition does.",
+          "Do not collect objections and then soften them until the answer is easy. If the honest answer is “not for teams that need an on-prem install,” that is the answer. The person who needed the install will leave, which is the point of saying it.",
+        ],
+        points: [
+          "Quote the objection in their words.",
+          "Answer it with a fact or a limit.",
+          "Put the answer where a person scanning can see it.",
+          "A thread full of the same doubt is the page you have not written.",
+        ],
+      },
+      {
+        heading: "An objection is not an attack to defeat",
+        body: [
+          "In a thread, acknowledge the reason and add what you know. Do not pile on reasons they are wrong. They told you the constraint. A reply that respects the constraint and still has something useful will be read. A reply that opens by dismissing it will not.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Should the homepage list objections?", a: "List the ones a buyer actually raises, in their words, with the true answer. Three is plenty. A page of twelve rehearsed objections reads like a script. If you do not have a true answer yet, do not write a fake one." },
+      { q: "Where do I find them?", a: "In the replies under posts where people are already comparing options, and in the reasons your own buyers hesitated. Write those sentences down. They are more useful than a brainstorm in a conference room, because someone already said them." },
+    ],
+    related: ["positioning", "search-intent", "social-listening"],
+  },
+  {
+    slug: "distribution",
+    name: "Distribution",
+    category: "Marketing",
+    question: "What is distribution?",
+    definition: "Distribution is how a piece of writing actually reaches the people it was for.",
+    more: [
+      "Publishing is putting the page on your site. Distribution is the path from that page to a person who did not already know you: a search result, a thread where the question was asked, a newsletter someone opted into, a link another site chose to make. A post with no path is a file on a server.",
+      "The path has to be one you are allowed to use. A useful reply in a thread where the question was asked is distribution. The same reply pasted into ten communities is spam. Buying a mention and calling it a partnership is a purchase. Name the path honestly so you know which one you are counting on.",
+    ],
+    sections: [
+      {
+        heading: "Name the path before you write",
+        body: [
+          "A glossary entry is distributed by search and by links from the rest of the site. A reply is distributed by the thread, and only if it is allowed there. A landing page is distributed by the places that link to it. If you cannot name the path, the piece is a draft, not a plan.",
+          "One path done properly beats a list of channels. “We will be everywhere” means the piece was not written for anywhere. Write it for the path: the query, the thread, or the person who asked to hear from you.",
+        ],
+        points: [
+          "Search is a path if the page answers a query.",
+          "A thread is a path if you are answering the person who asked.",
+          "A link from someone else is a path you earn.",
+          "Posting the same thing in many rooms is not a path. It is a pattern people report.",
+        ],
+      },
+      {
+        heading: "Distribution is not a hack",
+        body: [
+          "There is no sequence of accounts, posts, and times that makes an unwanted pitch welcome. The work is the piece and the one place it belongs. If that place does not want promotional posts, the piece has to be useful without the pitch, or it belongs on your own site.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Is publishing on our blog distribution?", a: "Only after someone who was not already on the site can reach it. A post linked from the homepage and written for a query people type has a path. A post that is only visible if you already have the URL does not, yet." },
+      { q: "What counts as a failed distribution plan?", a: "A plan that lists channels and does not say why a specific person on that channel would see this piece and want it. “Reddit” is not a path. “This thread, where they asked for a way to see which communities already discuss the problem” is a path." },
+    ],
+    related: ["content-marketing", "community-marketing", "organic-search"],
+  },
+  {
+    slug: "offer",
+    name: "Offer",
+    category: "Marketing",
+    question: "What is an offer?",
+    definition: "An offer is the specific thing you ask a person to accept, and what they get if they do.",
+    more: [
+      "“Start free” is not an offer until the sentence says what starts and what it costs later. “We will read the site and list communities where people are already asking” is an offer. A person can picture the result and decide. A verb with no object is a button, not an offer.",
+      "The offer belongs where the person is ready for it. A definition page can end by saying what the product does and linking onward. It should not open with a demand to sign up. A thread can mention the offer once, when it is the answer, and the rules allow it. The offer does not get more persuasive by being repeated.",
+    ],
+    sections: [
+      {
+        heading: "Say what they get",
+        body: [
+          "Name the thing, the person it is for, and the limit. “A list of public threads for the domain you paste. You post the replies yourself. We do not post them.” That is an offer a skeptical reader can accept or refuse. “Unlock growth” is a refusal to say.",
+          "Match the offer to the step they are on. A person who just learned the word needs the definition. A person comparing tools needs the difference. The signup is for the person who already decided the difference matters. One page can point to the next. It should not shout all three.",
+        ],
+        points: [
+          "Name the thing they receive.",
+          "Name what it costs, including “free until you need the paid part.”",
+          "Name the limit, so the offer is not a surprise later.",
+          "Ask for the action after the reason, not before it.",
+        ],
+      },
+      {
+        heading: "An offer you cannot keep",
+        body: [
+          "If the button says the report is ready in a minute and it is not, the offer was a lie. Write the offer from the product a person actually gets this week. A future feature is not an offer. It is a plan, and it belongs in a sentence that says it is not ready.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Is a call to action the same as an offer?", a: "The call to action is the ask: the button, the reply, the next step. The offer is what they get for saying yes. A button without an offer is “submit.” An offer without a next step is a description. You need both, in that order of clarity." },
+      { q: "Should every page make the offer?", a: "Every page should make the next step obvious. The full offer belongs on the page where a person is deciding. A glossary entry that repeats the signup pitch in every section is no longer a definition, and it will not be quoted as one." },
+    ],
+    related: ["call-to-action", "value-proposition", "landing-page"],
+  },
+  {
+    slug: "ban",
+    name: "Ban",
+    category: "Reddit",
+    question: "What is a ban?",
+    definition: "A ban is a moderator, or Reddit, blocking an account from posting in a community or on the site.",
+    more: [
+      "A subreddit ban stops you in that community. You can usually still read it, and you can still use the rest of the site. A site-wide ban is Reddit’s, and it is a different event. A removed post is neither. One post was taken down. The account can still participate.",
+      "The notice tells you which it was, and often how to appeal. Appeal once, with the link and a short account of what happened. A second account created so you can keep posting in a community that banned you is ban evasion. Communities treat that as a worse offense than the original post.",
+    ],
+    sections: [
+      {
+        heading: "Read which door was closed",
+        body: [
+          "A ban message from the moderators is about their community and their rules. Fixing it means following their appeal path, not reposting from the same account. A message from Reddit is about the site. Those go through Reddit’s process, not through a note to one subreddit’s mods.",
+          "Do not argue the ban in a different community. The other room did not ban you, and it does not want the dispute. If the ban was for promotion, the lesson is about the promotion. The next community has the same allergy.",
+        ],
+        points: [
+          "A subreddit ban is one community.",
+          "A site-wide suspension is Reddit’s decision.",
+          "A removed post is not a ban.",
+          "A new account used to get back in is evasion, not a fresh start.",
+        ],
+      },
+      {
+        heading: "Appeal once",
+        body: [
+          "Say what you posted, say you read the rule, and say what you will do differently if they let you back. Insulting the moderators, or sending the same note every day, closes the appeal. Some bans are permanent and say so. Believe the message.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Can I ask why I was banned?", a: "Yes, once, through the message the ban gave you. The mods do not owe you a debate. If the message already names the rule, asking “why” without acknowledging the rule is how appeals fail. Quote the rule and say whether you broke it." },
+      { q: "Will a ban in one subreddit follow me?", a: "That community’s ban does not by itself ban you elsewhere. A pattern of the same promotional posts will get you banned in the next community too, one decision at a time. A site-wide ban does follow the account everywhere." },
+    ],
+    related: ["moderator", "removed-post", "self-promotion"],
+  },
+  {
+    slug: "locked-thread",
+    name: "Locked thread",
+    category: "Reddit",
+    question: "What is a locked thread?",
+    definition: "A locked thread is a thread where moderators have closed new comments.",
+    more: [
+      "The post and the existing comments stay up. Nobody can add another, including the original poster, unless a moderator unlocks it. Threads get locked because they turned into a fight, because the question was answered and the replies turned into ads, or because the event they were about is over.",
+      "A lock is not a suggestion. A draft you cannot post should stay a draft. Reposting the same question so you have somewhere to put the reply is how you get the new post removed. If you have a correction to a fact in the locked thread, message the moderators. Do not start a second thread to sneak it in.",
+    ],
+    sections: [
+      {
+        heading: "The conversation is over",
+        body: [
+          "Read the lock notice if there is one. It often points at a megathread or at the rule people were breaking. That pointer is the only next step. The comments already there are still worth reading. They are not an invitation to continue the argument somewhere else on the site.",
+          "Do not write the reply anyway and save it for a copy of the thread. The reason it was locked will apply to the copy. If the question is generally useful, write the answer on your own site, where you are allowed to publish it, and let people find it there.",
+        ],
+        points: [
+          "New comments are closed. Old ones stay.",
+          "The notice usually says why, or where to go instead.",
+          "A new thread that exists to dodge the lock will be removed.",
+          "A fact you need corrected is a message to the mods, once.",
+        ],
+      },
+      {
+        heading: "Locked is not removed",
+        body: [
+          "People can still read a locked thread. The record stands, including comments that did well and comments that were wrong. Deleting your own comment is still possible in many cases. Adding to it is not. If your comment there is wrong, edit or delete it if the site still lets you, and leave the thread.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Can the original poster still comment?", a: "Not unless the moderators unlocked it or made an exception. A lock applies to new comments from everyone. If you started the thread, message the mods and ask. Posting a fresh thread because you were locked out of your own is still a way around the lock." },
+      { q: "Should I draft a reply for a locked thread?", a: "No. There is nowhere to put it. Keep the research if the question taught you something. Spend the writing on a thread that is still open, or on a page of your own." },
+    ],
+    related: ["thread", "moderator", "megathread"],
+  },
+  {
+    slug: "report",
+    name: "Report",
+    category: "Reddit",
+    question: "What is a report?",
+    definition: "A report is a flag a person sends to moderators, or to Reddit, asking them to look at a post or comment.",
+    more: [
+      "It is not a downvote and it is not a reply. The author does not see who reported them. Moderators see a queue. They may remove the post, ignore the report, or ban the account if the pattern is clear. Reporting something because you disagree with it wastes the queue. Reporting a rule break is what the button is for.",
+      "If your own post was reported and removed, you will usually get a removal notice rather than a note that says “someone reported you.” Answer the notice. Do not try to find out who flagged it, and do not retaliate in the thread. The moderators are the ones who acted.",
+    ],
+    sections: [
+      {
+        heading: "Use it for a rule, not for a rival",
+        body: [
+          "Report spam, a personal attack, a banned sales pitch, or anything the community’s rules name. Do not report a competitor’s honest answer because it is a competitor. Moderators can see a pile of bad-faith reports, and an account that files them can lose the ability to file them.",
+          "One honest report is enough. Asking friends to report the same comment so it “gets seen” is a pile-on, and it is obvious. If the comment broke a rule, one report plus the rule is the whole job.",
+        ],
+        points: [
+          "A report goes to mods, not to the author.",
+          "Downvotes are for sorting. Reports are for rule breaks.",
+          "One report. Do not organize a brigade.",
+          "Disagreement is a reply, or silence.",
+        ],
+      },
+      {
+        heading: "When you are the one reported",
+        body: [
+          "Wait for the moderator’s notice. If nothing was removed, the report was declined or is still in a queue. Editing the comment to disguise it after the fact is a good way to look like you knew it broke the rule. If it did break the rule, delete it and do not post it again.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Will a report remove a post automatically?", a: "Sometimes a filter acts on its own, and sometimes a report sits until a person looks at it. You cannot count on either. A report is a request for a look. The removal, if it happens, is the moderator’s or the filter’s decision." },
+      { q: "Can I report a whole account?", a: "You report the posts and comments that break the rules. A pattern of those is what a ban is based on. A report that says “this person is a competitor” is not a rule, and it will not get an account banned. Name the posts and the rule." },
+    ],
+    related: ["moderator", "removed-post", "downvote"],
+  },
+  {
+    slug: "sidebar",
+    name: "Sidebar",
+    category: "Reddit",
+    question: "What is a sidebar?",
+    definition: "A sidebar is the panel where a subreddit puts its description, its rules, and the links moderators want read first.",
+    more: [
+      "On old Reddit it is a column beside the posts. On the current site it is the About panel and the rules list. The name stuck. Whatever the layout calls it, that panel is the community’s front door. The rules posted there are the ones your post will be judged against, not the rules of a community you used last week.",
+      "Read it before you post. The weekly thread, the ban on links, the required flair, and the “no self-promotion” line are usually in that panel and nowhere in the post button. A removal for breaking a rule that was written at the top of the community is not a surprise. It is a sign the panel was skipped.",
+    ],
+    sections: [
+      {
+        heading: "The rules live there",
+        body: [
+          "Open the rules before you write. Note whether links are allowed, whether a flair is required, and whether promotion has its own thread. If the panel says posts of a certain kind go in a megathread, the megathread is the assignment. Your draft belongs there or nowhere.",
+          "The description also tells you whether you are in the right room. A community for practitioners is not a community for buyers, even when the topic word is the same. The first paragraph of the panel is the filter. If you are the person they asked to stay out, do not post.",
+        ],
+        points: [
+          "Read the rules panel before the post button.",
+          "Flair, links, and promotion are the usual surprises.",
+          "A megathread named there is mandatory.",
+          "The description says who the room is for.",
+        ],
+      },
+      {
+        heading: "It is the moderators’ page",
+        body: [
+          "You do not edit the sidebar. If a rule is ambiguous, ask the moderators in the way the panel tells you to, usually a message, not a post. Quoting the rule in your post does not grant an exception. It shows you read it, which is the minimum.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "What if I cannot find a sidebar?", a: "Look for About, or for Rules, on the community’s page. The column moved. The text did not. On a phone it is often behind a tab rather than beside the feed. The rules still apply if you did not open the tab." },
+      { q: "Do the rules there override reddiquette?", a: "When they are stricter, yes. Reddiquette is the floor. The sidebar is the house rule. A reply that is polite and still breaks a written rule will be removed. The politeness is not a defense." },
+    ],
+    related: ["subreddit", "moderator", "flair"],
+  },
+  {
+    slug: "throwaway-account",
+    name: "Throwaway account",
+    category: "Reddit",
+    question: "What is a throwaway account?",
+    definition: "A throwaway account is an account someone creates so a personal post is not attached to the account they usually use.",
+    more: [
+      "People use one to ask a question they do not want on their main history: a health problem, a workplace dispute, a mistake. The account has no history, which is also why moderators and filters treat it with suspicion. A brand-new account that shows up only to recommend a product looks like a throwaway built for the pitch, and it is treated as one.",
+      "A throwaway is not a way back into a community that banned you. Using a second account to get around a ban is ban evasion. Communities remove those accounts, and Reddit can suspend them. If the main account was blocked for spam, another empty account with the same links is the same spam.",
+    ],
+    sections: [
+      {
+        heading: "Privacy is the ordinary use",
+        body: [
+          "Say it is a throwaway if the missing history would otherwise confuse the thread. Answer the question you came to ask. Do not use the empty account to drop a link, because the emptiness is the only reputation you have, and a link spends it immediately.",
+          "Moderators often require a minimum age or a minimum of participation before a post stays up. A throwaway will fail those rules. That is not a puzzle to solve. It is the community deciding that new accounts do not get to post links. Read the rule and wait, or post from the account that already qualifies, with your name on the claim.",
+        ],
+        points: [
+          "A throwaway separates one personal post from your main history.",
+          "New accounts are filtered more, on purpose.",
+          "A second account used to dodge a ban is evasion.",
+          "Do not use an empty account to carry a pitch.",
+        ],
+      },
+      {
+        heading: "One person, one voice",
+        body: [
+          "Replying to yourself from a second account, so a pitch looks like it has support, is a deception. Readers notice the timing, and moderators have tools for the pattern. If you need a second opinion, it has to come from a second person. An account you also control is not a second person.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Should a company use a throwaway to mention its product?", a: "No. If you are going to mention it, use an account that can say who you are, and say who you are in the comment. A throwaway that pretends to be a customer is the case moderators are filtering for. The disclosure is the whole requirement, and a nameless account cannot meet it." },
+      { q: "Why was the throwaway’s post removed instantly?", a: "Because the community does not allow new accounts to post, or does not allow links from them. The removal is the rule working. There is no setting on your side that marks a throwaway as trustworthy. Participate with an account that has been a participant, or accept that this room is closed to a brand-new one." },
+    ],
+    related: ["ban", "shadowban", "self-promotion"],
+  },
+  {
+    slug: "original-content",
+    name: "Original content",
+    category: "Reddit",
+    question: "What is original content?",
+    definition: "Original content is a post the person made themselves, rather than a copy of something already posted.",
+    more: [
+      "People mark it OC. In communities that trade art, photos, or writing, it means you made this, and you are not reposting someone else’s. In other communities it is used more loosely for a first-hand account: you did the thing, and this is what happened. A brochure with the letters OC on it is still a brochure.",
+      "Taking someone else’s post, cropping it, and calling it yours is the opposite, and it is how accounts get banned in communities that care. A crosspost at least keeps the link to the original. A copied post that pretends to be new does not. If you did not make it, name the person who did or do not post it.",
+    ],
+    sections: [
+      {
+        heading: "Made by you, and honest about that",
+        body: [
+          "If you made the thing, say so, and expect people to ask how. A first-hand account includes the part that went badly. A write-up that reads like a launch post will be received as a launch post, whether or not you added the letters OC.",
+          "Your own blog post is original in the sense that you wrote it. Many communities still do not want the link, because the rule is about the room, not about who holds the copyright. Original does not mean welcome. The sidebar still decides.",
+        ],
+        points: [
+          "You made it, or you say who did.",
+          "A first-hand report includes the drawback.",
+          "OC is not a license to post a pitch.",
+          "A copy presented as new is a repost, not original content.",
+        ],
+      },
+      {
+        heading: "The label is not the substance",
+        body: [
+          "Some communities flair OC so the feed can be filtered. Use the flair only when it is true. A flair you were not offered, or a flair that says you made something you copied, is a false label. Moderators remove the post and remember the account.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Is a link to my own article original content?", a: "You wrote it, so the article is yours. The post may still break the community’s rule on links or on self-promotion. Original answers the question “did you make this?” It does not answer “are you allowed to post it here?”" },
+      { q: "Can I repost my own OC for more reach?", a: "Only where the rules allow, and not as if the second community had never been offered it. Crosspost if that feature is allowed, so the original stays attached. Posting the same story into a dozen rooms in an hour is spam with a true copyright." },
+    ],
+    related: ["crosspost", "self-promotion", "flair"],
   },
 ];
 
