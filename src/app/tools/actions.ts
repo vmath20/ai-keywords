@@ -1,6 +1,6 @@
 "use server";
 
-import { bestTime, checkAccount, checkPost, findComments, relatedSubs } from "@/lib/tools/reddit";
+import { audienceMap, bestTime, checkAccount, checkPost, compareSubs, findComments, mentionTrend, relatedSubs, scoreSpread } from "@/lib/tools/reddit";
 
 export async function runAccountCheck(username: string) {
   return checkAccount(username);
@@ -20,4 +20,20 @@ export async function runRelated(subreddit: string) {
 
 export async function runCommentSearch(query: string) {
   return findComments(query);
+}
+
+export async function runAudienceMap(query: string) {
+  return audienceMap(query);
+}
+
+export async function runMentionTrend(query: string) {
+  return mentionTrend(query);
+}
+
+export async function runCompare(input: string) {
+  return compareSubs(input);
+}
+
+export async function runScoreSpread(subreddit: string) {
+  return scoreSpread(subreddit);
 }

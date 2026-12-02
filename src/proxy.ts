@@ -1,6 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authNext } from "@/lib/auth-server";
 import { siteOrigin } from "@/lib/pending-site";
+import { toolBySlug } from "@/lib/tools/catalog";
+
+const redditPages = new Set(["keywords", "subreddits", "search", "board", "history", "blogs", "settings", "tools"]);
+
+function isRedditPage(path: string) {
+  if (path === "/reddit" || path === "/reddit/glossary" || path.startsWith("/reddit/glossary/")) return true;
+  const parts = path.split("/").filter(Boolean);
+  if (parts[0] !== "reddit") return false;
+  const head = parts[1];
+  if (!head || !redditPages.has(head)) return false;
+  if (parts.length === 2) return true;
+  if (parts.length === 3 && head === "blogs") return true;
+  if (parts.length === 3 && head === "tools") return toolBySlug(parts[2]) !== null;
+  return false;
+}
 
 export async function proxy(request: NextRequest) {
   const auth = authNext;
@@ -8,15 +23,28 @@ export async function proxy(request: NextRequest) {
   return auth.convexAuthNextjsProxy(async (incoming, ctx) => {
     const path = incoming.nextUrl.pathname;
     const params = incoming.nextUrl.searchParams;
-    if (path === "/reddit/glossary" || path.startsWith("/reddit/glossary/")) {
+    if (path.startsWith("/reddit/glossary") || path.startsWith("/reddit/glossary/")) {
       return auth.nextjsProxyRedirect(incoming, `/glossary${path.slice("/reddit/glossary".length)}`);
     }
     // The OAuth return carries the one-time code. Let the page redeem it
     // before treating the visitor as signed out.
     if (params.has("convexAuthCode") || params.has("convexAuthError")) return;
+    if (path.startsWith("/reddit") && !isRedditPage(path)) {
+      // Rewrite to a path with no page so Next responds with the 404,
+      // instead of rendering a matched route that fails while loading.
+      const url = incoming.nextUrl.clone();
+      url.pathname = "/nope";
+      return NextResponse.rewrite(url);
+    }
     const retired = path.startsWith("/onboard") || path.startsWith("/prompts") || path.startsWith("/dashboard") || path.startsWith("/keywords");
     if (path.startsWith("/reddit") || retired) {
-      if (!(await ctx.isAuthenticated())) {
+      let signedIn = false;
+      try {
+        signedIn = await ctx.isAuthenticated();
+      } catch {
+        signedIn = false;
+      }
+      if (!signedIn) {
         let next = "/reddit";
         if (path.startsWith("/reddit")) {
           next = path;

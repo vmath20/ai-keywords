@@ -5,7 +5,12 @@ import { ConvexClientProvider } from "./convex-client-provider";
 
 export async function AuthShell({ children }: { children: React.ReactNode }) {
   if (!authNext) return children;
-  const initialToken = await authNext.convexAuthNextjsAccessToken();
+  let initialToken: string | null = null;
+  try {
+    initialToken = (await authNext.convexAuthNextjsAccessToken()) ?? null;
+  } catch {
+    initialToken = null;
+  }
   return (
     <ConvexClientProvider
       initialToken={initialToken}

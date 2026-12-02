@@ -1,163 +1,86 @@
-"use client";
-
-import { Fragment, useState, type ReactNode } from "react";
-import { BestTimeTool, CanPostTool, CommentsTool, RelatedTool, ShadowbanTool } from "@/components/tools/panels";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { toolCatalog } from "@/lib/tools/catalog";
 import "./kit.css";
 
-type ToolId = "shadowban" | "post" | "time" | "related" | "comments";
+const art: Record<string, ReactNode> = {
+  audience: <BarsArt />,
+  trend: <TrendArt />,
+  "best-time": <HeatArt />,
+};
 
-const TOOLS: {
-  id: ToolId;
-  name: string;
-  detail: string;
-  chip: string;
-  size: "feature" | "half";
-  art: ReactNode;
-  icon: ReactNode;
-  panel: ReactNode;
-}[] = [
-  {
-    id: "shadowban",
-    name: "Shadowban check",
-    detail: "See whether a username is public, suspended, or missing.",
-    chip: "Account",
-    size: "feature",
-    art: <ShadowArt />,
-    icon: <UserIcon />,
-    panel: <ShadowbanTool />,
-  },
-  {
-    id: "post",
-    name: "Can I post",
-    detail: "Read a community’s public rules against a title or a draft.",
-    chip: "Draft",
-    size: "feature",
-    art: <DraftArt />,
-    icon: <DocIcon />,
-    panel: <CanPostTool />,
-  },
-  {
-    id: "time",
-    name: "Best time",
-    detail: "When this month’s top posts went up, in your timezone.",
-    chip: "Time",
-    size: "feature",
-    art: <HeatArt />,
-    icon: <ClockIcon />,
-    panel: <BestTimeTool />,
-  },
-  {
-    id: "related",
-    name: "Related subs",
-    detail: "Nearby communities, with members and this week’s activity.",
-    chip: "Subs",
-    size: "half",
-    art: null,
-    icon: <NodesIcon />,
-    panel: <RelatedTool />,
-  },
-  {
-    id: "comments",
-    name: "Comment search",
-    detail: "Find comments, not just posts, that mention a phrase.",
-    chip: "Search",
-    size: "half",
-    art: null,
-    icon: <ChatIcon />,
-    panel: <CommentsTool />,
-  },
-];
+const icons: Record<string, ReactNode> = {
+  audience: <BarsIcon />,
+  trend: <TrendIcon />,
+  "best-time": <ClockIcon />,
+  compare: <ColumnsIcon />,
+  benchmark: <ScoreIcon />,
+  "can-i-post": <DocIcon />,
+  related: <NodesIcon />,
+  comments: <ChatIcon />,
+  shadowban: <UserIcon />,
+};
 
 export function FreeTools() {
-  const [open, setOpen] = useState<ToolId | null>(null);
-
-  function toggle(id: ToolId) {
-    setOpen((current) => (current === id ? null : id));
-  }
-
   return (
     <section className="kit">
       <header className="kit-head">
         <div>
           <h1>Free tools</h1>
-          <p>Check an account, a draft, a community, or a comment.</p>
+          <p>Find where to show up, when to post, and whether the room will allow it.</p>
         </div>
         <div className="kit-count">
           <div>
-            <strong>5</strong>
+            <strong>{toolCatalog.length}</strong>
             <span>TOOLS</span>
           </div>
-          <button type="button" aria-label={open ? "Close the open tool" : "Open the first tool"} onClick={() => toggle(open ?? "shadowban")}>
-            →
-          </button>
         </div>
       </header>
       <div className="kit-grid">
-        {TOOLS.map((tool) => {
-          const isOpen = open === tool.id;
-          return (
-            <Fragment key={tool.id}>
-              <article className={`kit-card ${tool.size}`} data-open={isOpen}>
-                {tool.size === "feature" ? (
-                  <div className="kit-art">
-                    <div className="kit-art-label">
-                      <span>Reddit</span>
-                      <span>Featured</span>
-                    </div>
-                    {tool.art}
-                  </div>
-                ) : null}
-                <div className={`kit-foot${tool.size === "half" ? " kit-compact" : ""}`}>
-                  <span className="kit-mark" aria-hidden="true">{tool.icon}</span>
-                  <h2>{tool.name}</h2>
-                  {tool.size === "half" ? <span className="kit-chip">{tool.chip}</span> : null}
-                  <p>{tool.detail}</p>
-                  <button type="button" aria-expanded={isOpen} aria-controls={`tool-${tool.id}`} onClick={() => toggle(tool.id)}>
-                    {isOpen ? "Close" : "Open"} →
-                  </button>
+        {toolCatalog.map((tool) => (
+          <Link key={tool.slug} href={`/reddit/tools/${tool.slug}`} className={`kit-card ${tool.size}`}>
+            {tool.size === "feature" ? (
+              <div className="kit-art">
+                <div className="kit-art-label">
+                  <span>Reddit</span>
+                  <span>Featured</span>
                 </div>
-              </article>
-              {isOpen ? (
-                <div className="kit-drop" id={`tool-${tool.id}`}>
-                  {tool.panel}
-                </div>
-              ) : null}
-            </Fragment>
-          );
-        })}
+                {art[tool.slug]}
+              </div>
+            ) : null}
+            <div className={`kit-foot${tool.size === "half" ? " kit-compact" : ""}`}>
+              <span className="kit-mark" aria-hidden="true">{icons[tool.slug]}</span>
+              <h2>{tool.name}</h2>
+              {tool.size === "half" ? <span className="kit-chip">{tool.chip}</span> : null}
+              <p>{tool.detail}</p>
+              <span className="kit-open">Open →</span>
+            </div>
+          </Link>
+        ))}
       </div>
     </section>
   );
 }
 
-function ShadowArt() {
+function BarsArt() {
   return (
     <svg viewBox="0 0 280 140" aria-hidden="true">
-      <rect x="18" y="16" width="150" height="108" rx="12" fill="#3b6bff" stroke="#1c1917" strokeWidth="3" />
-      <circle cx="58" cy="58" r="18" fill="#ffe14a" stroke="#1c1917" strokeWidth="3" />
-      <path d="M40 104c6-16 16-24 18-24s12 8 18 24" fill="#fff" stroke="#1c1917" strokeWidth="3" />
-      <rect x="92" y="46" width="58" height="8" rx="4" fill="#fff" />
-      <rect x="92" y="62" width="42" height="8" rx="4" fill="#fff" opacity="0.8" />
-      <rect x="186" y="36" width="76" height="44" rx="10" fill="#fffdf8" stroke="#1c1917" strokeWidth="3" />
-      <path d="M206 58h36M206 68h24" stroke="#1c1917" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="248" cy="96" r="16" fill="#fffdf8" stroke="#1c1917" strokeWidth="3" />
-      <path d="M242 96h12M248 90v12" stroke="#1c1917" strokeWidth="3" strokeLinecap="round" />
+      <rect x="36" y="78" width="36" height="40" rx="6" fill="#fffdf8" stroke="#1c1917" strokeWidth="3" />
+      <rect x="86" y="48" width="36" height="70" rx="6" fill="#3b6bff" stroke="#1c1917" strokeWidth="3" />
+      <rect x="136" y="28" width="36" height="90" rx="6" fill="#3b6bff" stroke="#1c1917" strokeWidth="3" />
+      <rect x="186" y="62" width="36" height="56" rx="6" fill="#ffe14a" stroke="#1c1917" strokeWidth="3" />
     </svg>
   );
 }
 
-function DraftArt() {
+function TrendArt() {
   return (
     <svg viewBox="0 0 280 140" aria-hidden="true">
-      <rect x="46" y="18" width="188" height="108" rx="12" fill="#fffdf8" stroke="#1c1917" strokeWidth="3" />
-      <path d="M46 42h188" stroke="#1c1917" strokeWidth="3" />
-      <circle cx="66" cy="30" r="4" fill="#3b6bff" />
-      <circle cx="80" cy="30" r="4" fill="#ffe14a" />
-      <rect x="66" y="58" width="120" height="8" rx="4" fill="#1c1917" />
-      <rect x="66" y="76" width="96" height="8" rx="4" fill="#1c1917" opacity="0.35" />
-      <rect x="66" y="94" width="70" height="8" rx="4" fill="#1c1917" opacity="0.2" />
-      <circle cx="206" cy="96" r="18" fill="#3b6bff" stroke="#1c1917" strokeWidth="3" />
-      <path d="M197 96l6 6 12-14" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M32 108h216" stroke="#1c1917" strokeWidth="3" strokeLinecap="round" />
+      <path d="M40 96l36-18 32 10 40-36 48-16 36 8" fill="none" stroke="#3b6bff" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx="76" cy="78" r="6" fill="#fffdf8" stroke="#1c1917" strokeWidth="3" />
+      <circle cx="148" cy="52" r="6" fill="#ffe14a" stroke="#1c1917" strokeWidth="3" />
+      <circle cx="232" cy="44" r="6" fill="#3b6bff" stroke="#1c1917" strokeWidth="3" />
     </svg>
   );
 }
@@ -183,6 +106,41 @@ function HeatArt() {
           );
         }),
       )}
+    </svg>
+  );
+}
+
+function BarsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M5 16v3M10 11v8M15 7v12M20 13v6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function TrendIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 16l5-5 3 3 8-8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14 6h6v6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ColumnsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="4" y="10" width="4" height="8" rx="1" />
+      <rect x="10" y="6" width="4" height="12" rx="1" />
+      <rect x="16" y="8" width="4" height="10" rx="1" />
+    </svg>
+  );
+}
+
+function ScoreIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M5 16V8M10 16v-5M15 16V6M20 16v-3" strokeLinecap="round" />
     </svg>
   );
 }

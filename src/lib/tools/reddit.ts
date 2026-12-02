@@ -73,6 +73,56 @@ export type CommentSearch = {
   error: string;
 };
 
+export type AudienceBar = {
+  name: string;
+  posts: number;
+  score: number;
+  url: string;
+};
+
+export type AudienceMap = {
+  query: string;
+  bars: AudienceBar[];
+  sampled: number;
+  error: string;
+};
+
+export type TrendMonth = { label: string; posts: number };
+
+export type MentionTrend = {
+  query: string;
+  months: TrendMonth[];
+  sampled: number;
+  peak: string;
+  error: string;
+};
+
+export type ComparedSub = {
+  name: string;
+  subscribers: number | null;
+  weeklyActive: number | null;
+  perDay: number | null;
+  url: string;
+};
+
+export type CompareResult = {
+  subs: ComparedSub[];
+  error: string;
+};
+
+export type ScoreBucket = { label: string; posts: number };
+
+export type ScoreSpread = {
+  name: string;
+  subscribers: number | null;
+  url: string;
+  median: number | null;
+  medianComments: number | null;
+  buckets: ScoreBucket[];
+  sampled: number;
+  error: string;
+};
+
 const cache = new Map<string, { at: number; value: unknown }>();
 
 export async function checkAccount(input: string): Promise<AccountCheck> {
@@ -210,7 +260,12 @@ export async function bestTime(input: string): Promise<BestTime> {
     const info = readInfo(infoBody);
     if (!info && posts.length === 0) return { ...empty, error: "No subreddit by that name." };
     if (posts.length === 0) return { ...empty, name: info?.name || name, subscribers: info?.subscribers ?? null, error: "No top posts came back for this month." };
-    return { ...empty, name: info?.name || name, subscribers: info?.subscribers ?? null, posts };
+    return {
+      ...empty,
+      name: info?.name || name,
+      subscribers: info?.subscribers ?? null,
+      posts: posts.map(({ created, score }) => ({ created, score })),
+    };
   });
 }
 
@@ -316,8 +371,186 @@ export async function findComments(input: string): Promise<CommentSearch> {
   });
 }
 
+export async function audienceMap(input: string): Promise<AudienceMap> {
+  const query = phrase(input);
+  const empty: AudienceMap = { query, bars: [], sampled: 0, error: "" };
+  if (query.length < 2) return { ...empty, error: "Enter a product or a problem." };
+  return remember(`audience:${query.toLowerCase()}`, async () => {
+    const key = token();
+    if (!key) return { ...empty, error: "Reddit lookup is not configured." };
+    const sample = await samplePosts(key, query);
+    if (sample.failed) return { ...empty, error: "Reddit did not return a search." };
+    if (!sample.posts.length) return { ...empty, error: "Nothing came back for that." };
+    const groups = new Map<string, { name: string; posts: number; score: number }>();
+    for (const post of sample.posts) {
+      const id = post.subreddit.toLowerCase();
+      const current = groups.get(id) ?? { name: post.subreddit, posts: 0, score: 0 };
+      current.posts += 1;
+      current.score += post.score;
+      groups.set(id, current);
+    }
+    const bars = [...groups.values()]
+      .sort((a, b) => b.posts - a.posts || b.score - a.score || a.name.localeCompare(b.name))
+      .slice(0, 8)
+      .map((bar) => ({
+        name: bar.name,
+        posts: bar.posts,
+        score: bar.score,
+        url: `https://www.reddit.com/r/${encodeURIComponent(bar.name)}`,
+      }));
+    return { query, bars, sampled: sample.posts.length, error: "" };
+  });
+}
+
+export async function mentionTrend(input: string): Promise<MentionTrend> {
+  const query = phrase(input);
+  const empty: MentionTrend = { query, months: [], sampled: 0, peak: "", error: "" };
+  if (query.length < 2) return { ...empty, error: "Enter a product or a phrase." };
+  return remember(`trend:${query.toLowerCase()}`, async () => {
+    const key = token();
+    if (!key) return { ...empty, error: "Reddit lookup is not configured." };
+    const sample = await samplePosts(key, query);
+    if (sample.failed) return { ...empty, error: "Reddit did not return a search." };
+    const dated = sample.posts.filter((post) => post.created !== null);
+    if (!dated.length) return { ...empty, error: sample.posts.length ? "These results did not include dates." : "Nothing came back for that." };
+    const counts = new Map<number, { label: string; posts: number }>();
+    for (const post of dated) {
+      const bucket = monthBucket(post.created as number);
+      const current = counts.get(bucket.key) ?? { label: bucket.label, posts: 0 };
+      current.posts += 1;
+      counts.set(bucket.key, current);
+    }
+    const keys = [...counts.keys()].sort((a, b) => a - b);
+    const months: TrendMonth[] = [];
+    for (let key = keys[0]; key <= keys[keys.length - 1]; key += 1) {
+      const found = counts.get(key);
+      months.push(found ?? { label: monthLabel(key), posts: 0 });
+    }
+    const peak = [...months].sort((a, b) => b.posts - a.posts)[0];
+    return {
+      query,
+      months,
+      sampled: dated.length,
+      peak: peak ? `${peak.label} has the most posts in this sample (${peak.posts}).` : "",
+      error: "",
+    };
+  });
+}
+
+export async function compareSubs(input: string): Promise<CompareResult> {
+  const names = subList(input);
+  if (names.length < 2) return { subs: [], error: "Enter two or three subreddits, separated by commas." };
+  return remember(`compare:${names.map((name) => name.toLowerCase()).join(",")}`, async () => {
+    const key = token();
+    if (!key) return { subs: [], error: "Reddit lookup is not configured." };
+    const details = await Promise.all(names.map(async (name) => {
+      const body = await tregGet(key, "tikhub.x.reddit-app-fetch-subreddit-info", { subreddit_name: name, need_format: "false" });
+      const info = readInfo(body);
+      if (!info || info.nsfw) return null;
+      return {
+        name: info.name,
+        subscribers: info.subscribers,
+        weeklyActive: info.weeklyActive,
+        perDay: info.perDay,
+        url: `https://www.reddit.com/r/${encodeURIComponent(info.name)}`,
+      } satisfies ComparedSub;
+    }));
+    const subs = details.filter((item): item is ComparedSub => item !== null);
+    if (subs.length < 2) return { subs, error: subs.length ? "Only one of those communities came back." : "None of those communities came back." };
+    return { subs, error: "" };
+  });
+}
+
+export async function scoreSpread(input: string): Promise<ScoreSpread> {
+  const name = cleanSub(input);
+  const empty: ScoreSpread = {
+    name,
+    subscribers: null,
+    url: name ? `https://www.reddit.com/r/${encodeURIComponent(name)}` : "",
+    median: null,
+    medianComments: null,
+    buckets: [],
+    sampled: 0,
+    error: "",
+  };
+  if (name.length < 2 || name.length > 21) return { ...empty, error: "Enter a subreddit name." };
+  return remember(`scores:${name.toLowerCase()}`, async () => {
+    const key = token();
+    if (!key) return { ...empty, error: "Reddit lookup is not configured." };
+    const [infoBody, posts] = await Promise.all([
+      tregGet(key, "tikhub.x.reddit-app-fetch-subreddit-info", { subreddit_name: name, need_format: "false" }),
+      topPosts(key, name),
+    ]);
+    const info = readInfo(infoBody);
+    if (!info && posts.length === 0) return { ...empty, error: "No subreddit by that name." };
+    if (posts.length === 0) return { ...empty, name: info?.name || name, subscribers: info?.subscribers ?? null, error: "No top posts came back for this month." };
+    const scores = posts.map((post) => post.score);
+    const comments = posts.map((post) => post.comments).filter((item): item is number => item !== null);
+    return {
+      ...empty,
+      name: info?.name || name,
+      subscribers: info?.subscribers ?? null,
+      median: median(scores),
+      medianComments: comments.length ? median(comments) : null,
+      buckets: [
+        { label: "Under 10", posts: scores.filter((score) => score < 10).length },
+        { label: "10–49", posts: scores.filter((score) => score >= 10 && score < 50).length },
+        { label: "50–99", posts: scores.filter((score) => score >= 50 && score < 100).length },
+        { label: "100–499", posts: scores.filter((score) => score >= 100 && score < 500).length },
+        { label: "500+", posts: scores.filter((score) => score >= 500).length },
+      ],
+      sampled: posts.length,
+    };
+  });
+}
+
+async function samplePosts(key: string, query: string) {
+  const posts: SamplePost[] = [];
+  const seen = new Set<string>();
+  let cursor = "";
+  for (let page = 0; page < 2 && posts.length < 40; page += 1) {
+    const body = await tregGet(key, "scrapecreators.reddit.search.posts", {
+      query,
+      sort: "top",
+      filter: "posts",
+      timeframe: "year",
+      ...(cursor ? { after: cursor } : {}),
+    });
+    if (!body) return { posts, failed: page === 0 && posts.length === 0 };
+    const rows = asList(body, "posts");
+    let added = 0;
+    for (const item of rows) {
+      const post = readSample(item);
+      if (!post || seen.has(post.id)) continue;
+      seen.add(post.id);
+      posts.push(post);
+      added += 1;
+    }
+    const next = text(body.cursor) || text(body.after);
+    if (!next || next === cursor || added === 0) break;
+    cursor = next;
+  }
+  return { posts, failed: false };
+}
+
+function readSample(value: unknown): SamplePost | null {
+  const row = asRecord(value);
+  if (!row || row.over_18 === true || asRecord(row.subreddit)?.nsfw === true) return null;
+  const id = text(row.id);
+  const subreddit = typeof row.subreddit === "string" ? row.subreddit : text(asRecord(row.subreddit)?.name);
+  if (!id || !subreddit) return null;
+  return {
+    id,
+    subreddit,
+    score: numeric(row.score) ?? numeric(row.ups) ?? 0,
+    created: numeric(row.created_utc) ?? fromIso(text(row.created_at_iso)),
+  };
+}
+
+type SamplePost = { id: string; subreddit: string; score: number; created: number | null };
+
 async function topPosts(key: string, name: string) {
-  let best: TimedPost[] = [];
+  let best: RichPost[] = [];
   for (const query of ["the", name]) {
     const posts = await collectPosts(key, name, query);
     if (posts.length > best.length) best = posts;
@@ -327,7 +560,7 @@ async function topPosts(key: string, name: string) {
 }
 
 async function collectPosts(key: string, name: string, query: string) {
-  const posts: TimedPost[] = [];
+  const posts: RichPost[] = [];
   let cursor = "";
   for (let page = 0; page < 3 && posts.length < 21; page += 1) {
     const body = await tregGet(key, "scrapecreators.x.v1-reddit-subreddit-search", {
@@ -344,13 +577,53 @@ async function collectPosts(key: string, name: string, query: string) {
       if (!row || row.over_18 === true) continue;
       const created = number(row.created_utc) ?? fromIso(text(row.created_at_iso));
       if (!created) continue;
-      posts.push({ created, score: number(row.score) ?? number(row.ups) ?? 0 });
+      posts.push({
+        created,
+        score: number(row.score) ?? number(row.ups) ?? 0,
+        comments: number(row.num_comments),
+      });
     }
     const next = text(body?.cursor) || text(body?.after);
     if (!next || next === cursor) break;
     cursor = next;
   }
   return posts;
+}
+
+type RichPost = TimedPost & { comments: number | null };
+
+function phrase(input: string) {
+  return input.replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
+function subList(input: string) {
+  const names = input.split(/[,\n]+/).flatMap((part) => part.trim().split(/\s+/)).map(cleanSub);
+  return [...new Set(names.filter((name) => name.length >= 2 && name.length <= 21))].slice(0, 3);
+}
+
+function monthBucket(created: number) {
+  const date = new Date(created * 1000);
+  const key = date.getUTCFullYear() * 12 + date.getUTCMonth();
+  return { key, label: monthLabel(key) };
+}
+
+function monthLabel(key: number) {
+  const year = Math.floor(key / 12);
+  const month = key % 12;
+  return new Date(Date.UTC(year, month, 1)).toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+function median(values: number[]) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+function numeric(value: unknown) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) return Number(value);
+  return null;
 }
 
 type SubInfo = {
