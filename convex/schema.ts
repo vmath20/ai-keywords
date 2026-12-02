@@ -210,6 +210,7 @@ export default defineSchema({
     userId: v.id("users"),
     rules: v.string(),
     keywords: v.array(v.string()),
+    spentMicro: v.optional(v.number()),
   }).index("by_user", ["userId"]),
 
   redditContexts: defineTable({

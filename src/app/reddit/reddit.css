@@ -38,6 +38,7 @@
 .reddit-nav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 18px;
 }
 
@@ -209,6 +210,15 @@
   margin: 6px 0 0;
   font-size: 22px;
   letter-spacing: -0.03em;
+}
+
+.reddit-spent {
+  display: block;
+  margin-top: 6px;
+  color: #6b645b;
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 500;
 }
 
 .reddit-settings select,

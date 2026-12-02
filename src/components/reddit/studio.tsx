@@ -7,7 +7,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { NinjaMark } from "@/components/ninja-mark";
-import { draftReply, findPlaces, watchKeywords, type RedditComment, type RedditPost, type RedditReport, type WatchHit } from "@/app/reddit/find";
+import { draftReply, findPlaces, searchSubreddits, watchKeywords, type RedditComment, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
 
 let flightDomain = "";
@@ -27,7 +27,7 @@ function loadPlaces(domain: string) {
   return flight;
 }
 
-type Panel = "lookup" | "history" | "monitor" | "settings";
+type Panel = "lookup" | "history" | "monitor" | "subs" | "settings";
 type DraftState = { fit: boolean; text: string; note?: string };
 
 export function RedditStudio() {
@@ -48,6 +48,10 @@ export function RedditStudio() {
   const settings = useQuery(api.reddit.settings, {});
   const saveSettings = useMutation(api.reddit.saveSettings);
   const [keyword, setKeyword] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [subreddits, setSubreddits] = useState<SubredditHit[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const [hits, setHits] = useState<WatchHit[] | null>(null);
   const [watching, setWatching] = useState(false);
   const [watchError, setWatchError] = useState("");
@@ -219,6 +223,22 @@ export function RedditStudio() {
     }
   }
 
+  async function submitSubs(event: FormEvent) {
+    event.preventDefault();
+    setSearching(true);
+    setSearchError("");
+    try {
+      const next = await searchSubreddits(prompt);
+      setSubreddits(next.subreddits);
+      setSearchError(next.error);
+    } catch (caught) {
+      setSubreddits([]);
+      setSearchError(plainError(caught, "The subreddit search failed."));
+    } finally {
+      setSearching(false);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -253,6 +273,9 @@ export function RedditStudio() {
             </button>
             <button type="button" aria-current={panel === "monitor" ? "page" : undefined} onClick={() => openPanel("monitor")}>
               Keywords
+            </button>
+            <button type="button" aria-current={panel === "subs" ? "page" : undefined} onClick={() => openPanel("subs")}>
+              Subreddit search
             </button>
             <button type="button" aria-current={panel === "history" ? "page" : undefined} onClick={() => openPanel("history")}>
               History
@@ -306,6 +329,42 @@ export function RedditStudio() {
 
       {panel === "lookup" && error ? <p className="reddit-error">{error}</p> : null}
       {report && panel === "lookup" && !report.runId ? <p className="reddit-error">This run could not be saved.</p> : null}
+
+      {panel === "subs" ? (
+        <section className="reddit-panel">
+          <h1>Subreddit search</h1>
+          <form className="reddit-search" onSubmit={(event) => void submitSubs(event)}>
+            <label className="reddit-field">
+              <span>Prompt</span>
+              <input
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                placeholder="people asking for a simpler way to track habits"
+                required
+              />
+            </label>
+            <button type="submit" disabled={searching || !prompt.trim()}>
+              {searching ? "Searching…" : "Search"}
+            </button>
+          </form>
+          {searchError ? <p className="reddit-error">{searchError}</p> : null}
+          {subreddits && subreddits.length === 0 && !searching && !searchError ? <p className="reddit-empty">No subreddit came back for that.</p> : null}
+          {subreddits && subreddits.length > 0 ? (
+            <ul className="reddit-runs">
+              {subreddits.map((item) => (
+                <li key={item.name}>
+                  <a href={item.url}>
+                    <strong>r/{item.name}</strong>
+                    <span>
+                      {item.mentions} post{item.mentions === 1 ? "" : "s"} · {item.title}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
 
       {panel === "history" ? (
         <section className="reddit-panel">
@@ -719,6 +778,13 @@ function SettingsPanel({
           <dd>{email || "—"}</dd>
         </div>
         <div>
+          <dt>Spent</dt>
+          <dd>
+            {settings ? money(settings.spentMicro) : "—"}
+            <span className="reddit-spent">From the tasks run on this account.</span>
+          </dd>
+        </div>
+        <div>
           <dt>Product</dt>
           <dd>
             {domains.length === 0 ? <p className="reddit-empty">Look up a domain first. Its description will show up here.</p> : null}
@@ -791,6 +857,16 @@ function SettingsPanel({
       </button>
     </section>
   );
+}
+
+function money(micro: number) {
+  const dollars = micro / 1_000_000;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: dollars >= 1 ? 2 : 4,
+  }).format(dollars);
 }
 
 function plainError(caught: unknown, fallback: string) {

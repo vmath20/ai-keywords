@@ -129,7 +129,26 @@ export const settings = query({
       .query("redditSettings")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
-    return { rules: row?.rules ?? "", keywords: row?.keywords ?? [] };
+    return { rules: row?.rules ?? "", keywords: row?.keywords ?? [], spentMicro: row?.spentMicro ?? 0 };
+  },
+});
+
+export const addSpend = mutation({
+  args: { micro: v.number() },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const micro = Math.round(args.micro);
+    if (!Number.isFinite(micro) || micro <= 0 || micro > 5_000_000) return null;
+    const existing = await ctx.db
+      .query("redditSettings")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique();
+    if (existing) {
+      const spentMicro = (existing.spentMicro ?? 0) + micro;
+      await ctx.db.patch(existing._id, { spentMicro });
+      return spentMicro;
+    }
+    return await ctx.db.insert("redditSettings", { userId, rules: "", keywords: [], spentMicro: micro });
   },
 });
 

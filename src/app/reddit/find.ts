@@ -1,5 +1,6 @@
 "use server";
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../../convex/_generated/api";
 import { authNext } from "@/lib/auth-server";
@@ -97,9 +98,47 @@ type RawComment = {
   query: string;
 };
 
+const spendStore = new AsyncLocalStorage<{ micro: number }>();
+
+function noteMicro(micro: number) {
+  if (!Number.isFinite(micro) || micro <= 0) return;
+  const box = spendStore.getStore();
+  if (box) box.micro += Math.round(micro);
+}
+
+function noteResponse(response: Response) {
+  noteMicro(Number(response.headers.get("x-treg-cost-micro")));
+}
+
+async function commitSpend(token: string, micro: number) {
+  if (!token || micro <= 0) return;
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!url) return;
+  try {
+    const client = new ConvexHttpClient(url);
+    client.setAuth(token);
+    await client.mutation(api.reddit.addSpend, { micro: Math.round(micro) });
+  } catch (caught) {
+    console.error(caught);
+  }
+}
+
+async function tracked<T>(token: string, run: () => Promise<T>) {
+  const box = { micro: 0 };
+  try {
+    return await spendStore.run(box, run);
+  } finally {
+    await commitSpend(token, box.micro);
+  }
+}
+
 export async function findPlaces(input: string): Promise<RedditReport> {
   const token = await authNext?.convexAuthNextjsAccessToken();
   if (!token) throw new Error("Sign in before looking up a domain.");
+  return tracked(token, () => lookupPlaces(token, input));
+}
+
+async function lookupPlaces(token: string, input: string): Promise<RedditReport> {
   const tregKey = process.env.TREG_TOKEN;
   if (!tregKey) throw new Error("Reddit lookup is not configured.");
 
@@ -324,6 +363,7 @@ export async function draftReply(input: {
 }): Promise<{ fit: boolean; text: string; note: string }> {
   const token = await authNext?.convexAuthNextjsAccessToken();
   if (!token) throw new Error("Sign in before drafting a reply.");
+  return tracked(token, async () => {
   const tregKey = process.env.TREG_TOKEN;
   const saved = await loadDraftContext(token, input.domain);
   const summary = saved?.summary || input.summary;
@@ -364,6 +404,7 @@ export async function draftReply(input: {
   const written = clip(text(parsed?.text), 500);
   if (!written) throw new Error("The draft could not be written.");
   return { fit: parsed?.fit === true, text: written, note: clip(text(parsed?.note), 220) };
+  });
 }
 
 const rooms = new Map<string, { at: number; rules: string; voice: string }>();
@@ -471,10 +512,64 @@ export type WatchHit = {
   score: number | null;
 };
 
+export type SubredditHit = {
+  name: string;
+  mentions: number;
+  title: string;
+  url: string;
+};
+
+export async function searchSubreddits(prompt: string): Promise<{ subreddits: SubredditHit[]; error: string }> {
+  try {
+    const token = await authNext?.convexAuthNextjsAccessToken();
+    if (!token) return { subreddits: [], error: "Sign in before searching." };
+    const tregKey = process.env.TREG_TOKEN;
+    if (!tregKey) return { subreddits: [], error: "Reddit lookup is not configured." };
+    const query = prompt.replace(/\s+/g, " ").trim().slice(0, 180);
+    if (query.length < 2) return { subreddits: [], error: "Describe who you want to find." };
+    const subreddits = await tracked(token, async () => {
+      const rows = await gather(tregKey, [query], "posts", (item, used) => {
+        const post = readPost(item);
+        return post ? { ...post, query: used } : null;
+      });
+      const groups = new Map<string, SubredditHit & { score: number }>();
+      for (const post of rows) {
+        const key = post.subreddit.toLowerCase();
+        const score = post.score ?? 0;
+        const current = groups.get(key);
+        if (!current) {
+          groups.set(key, {
+            name: post.subreddit,
+            mentions: 1,
+            title: post.title,
+            url: `https://www.reddit.com/r/${post.subreddit}`,
+            score,
+          });
+          continue;
+        }
+        current.mentions += 1;
+        if (score > current.score) {
+          current.score = score;
+          current.title = post.title;
+        }
+      }
+      return [...groups.values()]
+        .sort((a, b) => b.mentions - a.mentions || b.score - a.score)
+        .slice(0, 24)
+        .map(({ name, mentions, title, url }) => ({ name, mentions, title, url }));
+    });
+    return { subreddits, error: "" };
+  } catch (caught) {
+    console.error(caught);
+    return { subreddits: [], error: "The subreddit search failed." };
+  }
+}
+
 export async function watchKeywords(): Promise<{ hits: WatchHit[]; error: string }> {
   try {
     const token = await authNext?.convexAuthNextjsAccessToken();
     if (!token) return { hits: [], error: "Sign in before checking keywords." };
+    return await tracked(token, async () => {
     const tregKey = process.env.TREG_TOKEN;
     if (!tregKey) return { hits: [], error: "Reddit lookup is not configured." };
     const url = process.env.NEXT_PUBLIC_CONVEX_URL;
@@ -502,6 +597,7 @@ export async function watchKeywords(): Promise<{ hits: WatchHit[]; error: string
       return hits;
     }));
     return { hits: batches.flat(), error: "" };
+    });
   } catch (caught) {
     console.error(caught);
     return { hits: [], error: "The keyword check failed." };
@@ -577,6 +673,7 @@ async function tregFetch(key: string, url: string | URL, init: RequestInit) {
       cache: "no-store",
       signal: AbortSignal.timeout(12_000),
     });
+    noteResponse(response);
     if (!response.ok) return null;
     return await response.json() as Record<string, unknown>;
   } catch {
@@ -593,6 +690,7 @@ async function reddit(key: string, params: Record<string, string>) {
       cache: "no-store",
       signal: AbortSignal.timeout(12_000),
     });
+    noteResponse(response);
     if (!response.ok) return null;
     return await response.json() as Record<string, unknown>;
   } catch {
@@ -652,7 +750,7 @@ async function askModel(system: string, user: string, maxTokens: number, tempera
   const key = process.env.OPENROUTER_API_KEY?.trim();
   if (!key) return null;
   try {
-    const response = await postJson<{ choices?: Array<{ message?: { content?: string } }> }>(
+    const response = await postJson<{ choices?: Array<{ message?: { content?: string } }>; usage?: { cost?: number } }>(
       "https://openrouter.ai/api/v1/chat/completions",
       {
         model: process.env.OPENROUTER_MODEL?.trim() || "openai/gpt-4o-mini",
@@ -673,6 +771,7 @@ async function askModel(system: string, user: string, maxTokens: number, tempera
         timeoutMs: 18_000,
       },
     );
+    if (typeof response.usage?.cost === "number") noteMicro(response.usage.cost * 1_000_000);
     return parseJson(response.choices?.[0]?.message?.content ?? "");
   } catch {
     return null;
