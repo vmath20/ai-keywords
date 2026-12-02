@@ -45,6 +45,7 @@ export type RedditReport = {
   summary: string;
   users: string[];
   queries: string[];
+  features: string[];
   communities: RedditCommunity[];
   posts: RedditPost[];
   comments: RedditComment[];
@@ -69,6 +70,7 @@ type ProductRead = {
   summary: string;
   users: string[];
   queries: string[];
+  features: string[];
 };
 
 type RawPost = {
@@ -113,6 +115,7 @@ export async function findPlaces(input: string): Promise<RedditReport> {
 
   const product = await readProduct(domain, source);
   const queries = product.queries.length ? product.queries : [product.name || domain];
+  const features = product.features;
   const [posts, comments] = await Promise.all([
     searchPosts(tregKey, queries),
     searchComments(tregKey, queries),
@@ -124,6 +127,7 @@ export async function findPlaces(input: string): Promise<RedditReport> {
     summary: product.summary,
     users: product.users,
     queries,
+    features,
     communities: picked.communities,
     posts: picked.posts,
     comments: picked.comments,
@@ -186,13 +190,14 @@ function describeSite(domain: string, brand: Record<string, unknown> | null, pro
 }
 
 async function readProduct(domain: string, source: string): Promise<ProductRead> {
-  const fallback: ProductRead = { name: domain, summary: "", users: [], queries: [domain] };
+  const fallback: ProductRead = { name: domain, summary: "", users: [], queries: [domain], features: [] };
   const parsed = await askModel(
     [
       "Read the site notes and return JSON only.",
-      '{"name":"","summary":"","users":[""],"queries":["","","","","","","",""]}',
+      '{"name":"","summary":"","features":[""],"users":[""],"queries":["","","","","","","",""]}',
       "name is the product name from the notes.",
       "summary is one sentence about what it does, using only the notes.",
+      "features are up to six short things the notes say the product actually does. Leave features empty if the notes do not name any.",
       "users are the kinds of people the notes say it is for. Leave users empty if the notes do not say.",
       "queries are eight different short Reddit searches a buyer would type when they have the problem this product solves. Cover different wordings of that problem. Do not use the brand name unless the notes say people search for it.",
     ].join(" "),
@@ -201,11 +206,13 @@ async function readProduct(domain: string, source: string): Promise<ProductRead>
   );
   if (!parsed) return fallback;
   const users = strings(parsed.users).slice(0, 6);
+  const features = strings(parsed.features).map((item) => item.slice(0, 80)).slice(0, 6);
   const queries = strings(parsed.queries).map((query) => query.slice(0, 80)).filter((query) => query.length > 2).slice(0, 8);
   return {
     name: text(parsed.name) || domain,
     summary: text(parsed.summary),
     users,
+    features,
     queries: queries.length ? queries : fallback.queries,
   };
 }
@@ -307,21 +314,33 @@ export async function draftReply(input: {
   name: string;
   domain: string;
   summary: string;
+  features?: string[];
   users: string[];
   subreddit: string;
   kind: "post" | "comment";
   title: string;
   postText: string;
   commentText: string;
-}): Promise<{ fit: boolean; text: string }> {
+}): Promise<{ fit: boolean; text: string; note: string }> {
   const token = await authNext?.convexAuthNextjsAccessToken();
   if (!token) throw new Error("Sign in before drafting a reply.");
+  const tregKey = process.env.TREG_TOKEN;
+  const saved = await loadDraftContext(token, input.domain);
+  const summary = saved?.summary || input.summary;
+  const features = saved?.features.length ? saved.features : input.features ?? [];
+  const name = saved?.name || input.name;
+  const subreddit = input.subreddit.replace(/^r\//i, "").trim();
+  const room = tregKey ? await subredditRoom(tregKey, subreddit) : { rules: "", voice: "" };
   const postText = clip(input.postText, 1200);
   const commentText = clip(input.commentText, 1200);
   const notes = [
-    `Product name, for a passing mention only: ${clip(input.name, 120)}`,
-    `What it does, do not recite this: ${clip(input.summary, 400)}`,
-    `Subreddit: r/${clip(input.subreddit, 80)}`,
+    `Product name: ${clip(name, 120)}`,
+    `What it does, for your understanding only: ${clip(summary, 500)}`,
+    features.length ? `Features you may name only when one is the direct answer: ${features.map((item) => clip(item, 80)).join("; ")}` : "",
+    saved?.rules ? `The account's reply rules, follow them: ${clip(saved.rules, 1000)}` : "",
+    `Subreddit: r/${clip(subreddit, 80)}`,
+    room.rules ? `Subreddit rules and description:\n${clip(room.rules, 1500)}` : "No subreddit rules came back. Do not invent any.",
+    room.voice ? `Recent posts in that subreddit, match this length and tone:\n${clip(room.voice, 900)}` : "",
     `You are replying to a ${input.kind}.`,
     `Post title: ${clip(input.title, 300) || "(none)"}`,
     `Post text: ${postText || "(not available)"}`,
@@ -329,21 +348,153 @@ export async function draftReply(input: {
   ].filter(Boolean).join("\n");
   const parsed = await askModel(
     [
-      "Write one Reddit reply as JSON only: {\"fit\":true,\"text\":\"\"}.",
-      "Reply to the exact post or comment above. Use a concrete detail from it so the reply only makes sense under that thread.",
-      "Sound like a person typing fast. Casual, short, contractions, a little messy. One to three sentences. Under 40 words.",
-      "No greeting, no sign-off, no bullets, no link, no emoji, no hashtag. Do not write an essay or a recommendation.",
+      "Write one Reddit reply as JSON only: {\"fit\":true,\"text\":\"\",\"note\":\"\"}.",
+      "First read the subreddit rules. note is one short sentence naming the rule that decides whether a reply is welcome. If no rules came back, note is empty.",
+      "If a rule forbids promotion, links, surveys, or this kind of reply, fit is false and text is one casual sentence saying you would not reply. Do not draft around a rule.",
+      "When a reply is welcome, answer the exact post or comment. Use a concrete detail from it. Be useful to that person. Two or three sentences, closer to the sample posts than to an ad.",
+      "No greeting, no sign-off, no bullets, no link, no emoji, no hashtag.",
       "Do not say great question, as someone who, I work on, we built, check out, honestly, or that said.",
-      "The product is not the point. If it actually fits what they are talking about, drop the product name once, mid-sentence, then move on. Do not explain it, sell it, or invent a story about using it.",
-      "If it does not fit, fit is false and text is one casual sentence on why you would leave the product out.",
+      "Do not pitch. Name the product once, mid-sentence, only when a feature actually answers what they asked. Otherwise leave the product out. Never invent a story about using it.",
+      "If the product does not help, fit is false and text is one casual sentence on why you would stay quiet.",
     ].join(" "),
     notes,
-    180,
-    0.9,
+    280,
+    0.7,
   );
   const written = clip(text(parsed?.text), 500);
   if (!written) throw new Error("The draft could not be written.");
-  return { fit: parsed?.fit === true, text: written };
+  return { fit: parsed?.fit === true, text: written, note: clip(text(parsed?.note), 220) };
+}
+
+const rooms = new Map<string, { at: number; rules: string; voice: string }>();
+
+async function subredditRoom(key: string, subreddit: string) {
+  const name = subreddit.replace(/[^A-Za-z0-9_]/g, "");
+  if (!name) return { rules: "", voice: "" };
+  const cached = rooms.get(name.toLowerCase());
+  if (cached && Date.now() - cached.at < 30 * 60 * 1000) return cached;
+  const [details, feed] = await Promise.all([
+    tregGet(key, "scrapecreators.x.v1-reddit-subreddit-details", { subreddit: name }),
+    tregPost(key, "treg.reddit.subreddit.posts", { subreddit: name }),
+  ]);
+  const room = { at: Date.now(), rules: ruleText(details), voice: voiceText(feed) };
+  rooms.set(name.toLowerCase(), room);
+  return room;
+}
+
+function ruleText(body: Record<string, unknown> | null) {
+  if (!body) return "";
+  const rules = findRules(body).slice(0, 12);
+  const about = findAbout(body);
+  return [about ? `About: ${about}` : "", ...rules].filter(Boolean).join("\n");
+}
+
+function findRules(value: unknown, depth = 0): string[] {
+  if (depth > 5 || !value) return [];
+  if (Array.isArray(value)) return value.flatMap((item) => findRules(item, depth + 1));
+  const row = asRecord(value);
+  if (!row) return [];
+  const lines: string[] = [];
+  for (const [key, child] of Object.entries(row)) {
+    if (!/rule/i.test(key) || !Array.isArray(child)) continue;
+    for (const item of child) {
+      if (typeof item === "string" && item.trim()) {
+        lines.push(item.trim());
+        continue;
+      }
+      const rule = asRecord(item);
+      if (!rule) continue;
+      const title = text(rule.short_name) || text(rule.violation_reason) || text(rule.title) || text(rule.name);
+      const description = text(rule.description) || text(rule.description_html);
+      const line = [title, description].filter(Boolean).join(": ");
+      if (line) lines.push(line);
+    }
+  }
+  if (lines.length) return lines;
+  return Object.values(row).flatMap((child) => findRules(child, depth + 1));
+}
+
+function findAbout(value: unknown, depth = 0): string {
+  if (depth > 5 || !value) return "";
+  const row = asRecord(value);
+  if (!row) return "";
+  const about = text(row.public_description) || text(row.publicDescriptionText) || text(row.publicDescription);
+  if (about) return about;
+  for (const child of Object.values(row)) {
+    const found = findAbout(child, depth + 1);
+    if (found) return found;
+  }
+  return "";
+}
+
+function voiceText(body: Record<string, unknown> | null) {
+  const rows = asList(body, "posts").slice(0, 6);
+  const lines: string[] = [];
+  for (const item of rows) {
+    const post = readPost(item);
+    if (!post) continue;
+    const bit = post.text ? `${post.title} — ${post.text.slice(0, 140)}` : post.title;
+    lines.push(bit);
+  }
+  return lines.join("\n");
+}
+
+type DraftContext = { name: string; summary: string; features: string[]; rules: string };
+
+async function loadDraftContext(token: string, domain: string): Promise<DraftContext | null> {
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!url) return null;
+  try {
+    const client = new ConvexHttpClient(url);
+    client.setAuth(token);
+    const [context, settings] = await Promise.all([
+      client.query(api.reddit.contextFor, { domain }),
+      client.query(api.reddit.settings, {}),
+    ]);
+    if (!context && !settings.rules) return settings.rules ? { name: "", summary: "", features: [], rules: settings.rules } : null;
+    return {
+      name: context?.name ?? "",
+      summary: context?.summary ?? "",
+      features: context?.features ?? [],
+      rules: settings.rules,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export type WatchHit = {
+  keyword: string;
+  title: string;
+  url: string;
+  subreddit: string;
+  score: number | null;
+};
+
+export async function watchKeywords(): Promise<WatchHit[]> {
+  const token = await authNext?.convexAuthNextjsAccessToken();
+  if (!token) throw new Error("Sign in before checking keywords.");
+  const tregKey = process.env.TREG_TOKEN;
+  if (!tregKey) throw new Error("Reddit lookup is not configured.");
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!url) return [];
+  const client = new ConvexHttpClient(url);
+  client.setAuth(token);
+  const settings = await client.query(api.reddit.settings, {});
+  const keywords = settings.keywords.slice(0, 8);
+  if (!keywords.length) throw new Error("Add keywords in Settings, then check again.");
+  const batches = await Promise.all(keywords.map(async (keyword) => {
+    const body = await reddit(tregKey, { query: keyword, sort: "new", filter: "posts", timeframe: "month" });
+    const hits: WatchHit[] = [];
+    for (const item of asList(body, "posts")) {
+      const post = readPost(item);
+      if (!post || SKIP_SUBS.has(post.subreddit.toLowerCase())) continue;
+      hits.push({ keyword, title: post.title, url: post.url, subreddit: post.subreddit, score: post.score });
+      if (hits.length >= 4) break;
+    }
+    return hits;
+  }));
+  return batches.flat();
 }
 
 function clip(value: string, max: number) {
@@ -379,10 +530,44 @@ async function saveRun(token: string, report: Omit<RedditReport, "runId">) {
       summary: report.summary,
       users: report.users,
       queries: report.queries,
+      features: report.features,
       communities: report.communities,
       posts: report.posts,
       comments: report.comments,
     });
+  } catch {
+    return null;
+  }
+}
+
+async function tregGet(key: string, endpoint: string, params: Record<string, string>) {
+  const url = new URL(`https://treg.to/call/${endpoint}`);
+  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
+  return tregFetch(key, url, { method: "GET" });
+}
+
+async function tregPost(key: string, endpoint: string, body: Record<string, string>) {
+  return tregFetch(key, `https://treg.to/call/${endpoint}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+async function tregFetch(key: string, url: string | URL, init: RequestInit) {
+  try {
+    const response = await fetch(url, {
+      ...init,
+      headers: {
+        ...(init.headers ?? {}),
+        "x-treg-token": key,
+        "x-treg-route-max-cost": "0.02",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) return null;
+    return await response.json() as Record<string, unknown>;
   } catch {
     return null;
   }

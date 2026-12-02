@@ -7,7 +7,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { NinjaMark } from "@/components/ninja-mark";
-import { draftReply, findPlaces, type RedditComment, type RedditPost, type RedditReport } from "@/app/reddit/find";
+import { draftReply, findPlaces, watchKeywords, type RedditComment, type RedditPost, type RedditReport, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
 
 let flightDomain = "";
@@ -27,7 +27,8 @@ function loadPlaces(domain: string) {
   return flight;
 }
 
-type Panel = "lookup" | "history" | "settings";
+type Panel = "lookup" | "history" | "monitor" | "settings";
+type DraftState = { fit: boolean; text: string; note?: string };
 
 export function RedditStudio() {
   const { signOut } = useAuthActions();
@@ -43,7 +44,10 @@ export function RedditStudio() {
   const saveDraft = useMutation(api.reddit.saveDraft);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [drafts, setDrafts] = useState<Record<string, { fit: boolean; text: string }>>({});
+  const [drafts, setDrafts] = useState<Record<string, DraftState>>({});
+  const [hits, setHits] = useState<WatchHit[] | null>(null);
+  const [watching, setWatching] = useState(false);
+  const [watchError, setWatchError] = useState("");
   const [draftingId, setDraftingId] = useState<string | null>(null);
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
 
@@ -110,9 +114,24 @@ export function RedditStudio() {
     };
   }, [menuOpen]);
 
+  async function refreshWatch() {
+    setWatching(true);
+    setWatchError("");
+    try {
+      const next = await watchKeywords();
+      setHits(next);
+    } catch (caught) {
+      setHits([]);
+      setWatchError(caught instanceof Error ? caught.message : "The keyword check failed.");
+    } finally {
+      setWatching(false);
+    }
+  }
+
   function openPanel(next: Panel) {
     setMenuOpen(false);
     setPanel(next);
+    if (next === "monitor" && hits === null) void refreshWatch();
   }
 
   async function leave() {
@@ -132,6 +151,7 @@ export function RedditStudio() {
         name: source.name,
         domain: source.domain,
         summary: source.summary,
+        features: source.features,
         users: source.users,
         subreddit: target.subreddit,
         kind: target.kind,
@@ -204,6 +224,9 @@ export function RedditStudio() {
               <button type="button" role="menuitem" onClick={() => openPanel("history")}>
                 History
               </button>
+              <button type="button" role="menuitem" onClick={() => openPanel("monitor")}>
+                Monitor
+              </button>
               <button type="button" role="menuitem" onClick={() => openPanel("settings")}>
                 Settings
               </button>
@@ -264,23 +287,34 @@ export function RedditStudio() {
         </section>
       ) : null}
 
-      {panel === "settings" ? (
+      {panel === "monitor" ? (
         <section className="reddit-panel">
-          <h1>Settings</h1>
-          <dl className="reddit-settings">
-            <div>
-              <dt>Name</dt>
-              <dd>{me?.name || "—"}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{me?.email || "—"}</dd>
-            </div>
-          </dl>
-          <button type="button" className="reddit-signout" onClick={() => void leave()}>
-            Sign out
+          <h1>Monitor</h1>
+          <button type="button" className="reddit-quiet" disabled={watching} onClick={() => void refreshWatch()}>
+            {watching ? "Checking…" : "Check keywords"}
           </button>
+          {watchError ? <p className="reddit-error">{watchError}</p> : null}
+          {hits && hits.length === 0 && !watching && !watchError ? <p className="reddit-empty">Nothing new turned up for those keywords.</p> : null}
+          {hits && hits.length > 0 ? (
+            <ul className="reddit-runs">
+              {hits.map((hit) => (
+                <li key={`${hit.keyword}-${hit.url}`}>
+                  <a href={hit.url}>
+                    <strong>{hit.title}</strong>
+                    <span>
+                      {hit.keyword} · r/{hit.subreddit}
+                      {hit.score == null ? "" : ` · ${hit.score.toLocaleString()} points`}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </section>
+      ) : null}
+
+      {panel === "settings" ? (
+        <SettingsPanel name={me?.name || ""} email={me?.email || ""} runs={runs ?? []} onSignOut={() => void leave()} />
       ) : null}
 
       {panel === "lookup" && shown ? (
@@ -289,6 +323,16 @@ export function RedditStudio() {
             <p className="reddit-kicker">{shown.domain}</p>
             <h1>{shown.name}</h1>
             {shown.summary ? <p className="reddit-summary">{shown.summary}</p> : null}
+            {shown.communities.length > 0 ? (
+              <p className="reddit-places">
+                <span>Post in</span>
+                {shown.communities.map((community) => (
+                  <a key={community.name} href={`https://www.reddit.com/r/${encodeURIComponent(community.name)}`}>
+                    r/{community.name}
+                  </a>
+                ))}
+              </p>
+            ) : null}
           </div>
 
           {shown.users.length > 0 ? (
@@ -322,7 +366,7 @@ function ThreadBoard({
   onDraft,
 }: {
   report: RedditReport;
-  drafts: Record<string, { fit: boolean; text: string }>;
+  drafts: Record<string, DraftState>;
   draftingId: string | null;
   draftErrors: Record<string, string>;
   onDraft: (target: DraftTarget) => void;
@@ -436,7 +480,7 @@ function ThreadCard({
   kind: "post" | "comment";
   href: string;
   meta: string;
-  draft?: { fit: boolean; text: string };
+  draft?: DraftState;
   drafting: boolean;
   error: string;
   onDraft: () => void;
@@ -449,6 +493,7 @@ function ThreadCard({
       {meta ? <footer>{meta}</footer> : null}
       {draft ? (
         <div className="reddit-draft">
+          {draft.note ? <p className="reddit-note">{draft.note}</p> : null}
           <p>{draft.text}</p>
           {draft.fit ? (
             <button
@@ -507,6 +552,176 @@ function groupThreads(report: RedditReport) {
   });
 }
 
+function SettingsPanel({
+  name,
+  email,
+  runs,
+  onSignOut,
+}: {
+  name: string;
+  email: string;
+  runs: { domain: string }[];
+  onSignOut: () => void;
+}) {
+  const settings = useQuery(api.reddit.settings, {});
+  const saveSettings = useMutation(api.reddit.saveSettings);
+  const saveContext = useMutation(api.reddit.saveContext);
+  const domains = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const run of runs) {
+      if (seen.has(run.domain)) continue;
+      seen.add(run.domain);
+      list.push(run.domain);
+    }
+    return list;
+  }, [runs]);
+  const [domain, setDomain] = useState(domains[0] ?? "");
+  const context = useQuery(api.reddit.contextFor, domain ? { domain } : "skip");
+  const [summary, setSummary] = useState("");
+  const [featureText, setFeatureText] = useState("");
+  const [rules, setRules] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [keywords, setKeywords] = useState<string[]>([]);
+  const [contextStamp, setContextStamp] = useState("");
+  const [ruleStamp, setRuleStamp] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!domain && domains[0]) setDomain(domains[0]);
+  }, [domain, domains]);
+
+  useEffect(() => {
+    if (!context || !domain) return;
+    const next = `${domain}:${context.summary}:${context.features.join("|")}`;
+    if (next === contextStamp) return;
+    setSummary(context.summary);
+    setFeatureText(context.features.join("\n"));
+    setContextStamp(next);
+  }, [context, contextStamp, domain]);
+
+  useEffect(() => {
+    if (!settings) return;
+    const next = `${settings.rules}:${settings.keywords.join("|")}`;
+    if (next === ruleStamp) return;
+    setRules(settings.rules);
+    setKeywords(settings.keywords);
+    setRuleStamp(next);
+  }, [ruleStamp, settings]);
+
+  async function saveProduct() {
+    if (!domain) return;
+    setNotice("");
+    try {
+      await saveContext({
+        domain,
+        name: context?.name || domain,
+        summary,
+        features: featureText.split("\n"),
+      });
+      setNotice("Saved");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Could not save.");
+    }
+  }
+
+  async function saveVoice(nextKeywords = keywords, nextRules = rules) {
+    setNotice("");
+    try {
+      await saveSettings({ rules: nextRules, keywords: nextKeywords });
+      setNotice("Saved");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Could not save.");
+    }
+  }
+
+  return (
+    <section className="reddit-panel">
+      <h1>Settings</h1>
+      <dl className="reddit-settings">
+        <div>
+          <dt>Name</dt>
+          <dd>{name || "—"}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>{email || "—"}</dd>
+        </div>
+        <div>
+          <dt>Product</dt>
+          <dd>
+            {domains.length === 0 ? <p className="reddit-empty">Look up a domain first. Its description will show up here.</p> : null}
+            {domains.length > 1 ? (
+              <select value={domain} onChange={(event) => setDomain(event.target.value)}>
+                {domains.map((item) => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
+              </select>
+            ) : domain ? <p>{domain}</p> : null}
+            {domain ? (
+              <>
+                <textarea value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="What the product does" />
+                <textarea value={featureText} onChange={(event) => setFeatureText(event.target.value)} placeholder="One feature per line" />
+                <button type="button" className="reddit-quiet" onClick={() => void saveProduct()}>Save product</button>
+              </>
+            ) : null}
+          </dd>
+        </div>
+        <div>
+          <dt>Reply rules</dt>
+          <dd>
+            <textarea value={rules} onChange={(event) => setRules(event.target.value)} placeholder="Tone, words to avoid, anything the draft should follow" />
+            <button type="button" className="reddit-quiet" onClick={() => void saveVoice()}>Save rules</button>
+          </dd>
+        </div>
+        <div>
+          <dt>Keywords</dt>
+          <dd>
+            <form
+              className="reddit-keywords"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const next = keyword.trim();
+                if (!next || keywords.includes(next) || keywords.length >= 8) return;
+                const list = [...keywords, next];
+                setKeywords(list);
+                setKeyword("");
+                void saveVoice(list);
+              }}
+            >
+              <input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="A brand, a competitor, a phrase" />
+              <button type="submit" className="reddit-quiet">Add</button>
+            </form>
+            {keywords.length > 0 ? (
+              <ul>
+                {keywords.map((item) => (
+                  <li key={item}>
+                    {item}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const list = keywords.filter((word) => word !== item);
+                        setKeywords(list);
+                        void saveVoice(list, rules);
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="reddit-empty">None yet. Monitor uses these.</p>}
+          </dd>
+        </div>
+      </dl>
+      {notice ? <p className="reddit-lead">{notice}</p> : null}
+      <button type="button" className="reddit-signout" onClick={onSignOut}>
+        Sign out
+      </button>
+    </section>
+  );
+}
+
 function fromSaved(run: Doc<"redditRuns">): RedditReport {
   return {
     domain: run.domain,
@@ -514,6 +729,7 @@ function fromSaved(run: Doc<"redditRuns">): RedditReport {
     summary: run.summary,
     users: run.users,
     queries: run.queries,
+    features: run.features ?? [],
     communities: run.communities,
     posts: run.posts.map((post) => ({ ...post, excerpt: post.excerpt ?? "", draft: post.draft })),
     comments: run.comments.map((comment) => ({

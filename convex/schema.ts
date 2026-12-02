@@ -167,6 +167,7 @@ export default defineSchema({
     summary: v.string(),
     users: v.array(v.string()),
     queries: v.array(v.string()),
+    features: v.optional(v.array(v.string())),
     communities: v.array(
       v.object({
         name: v.string(),
@@ -204,6 +205,23 @@ export default defineSchema({
     ),
     createdAt: v.number(),
   }).index("by_user", ["userId"]),
+
+  redditSettings: defineTable({
+    userId: v.id("users"),
+    rules: v.string(),
+    keywords: v.array(v.string()),
+  }).index("by_user", ["userId"]),
+
+  redditContexts: defineTable({
+    userId: v.id("users"),
+    domain: v.string(),
+    name: v.string(),
+    summary: v.string(),
+    features: v.array(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_domain", ["userId", "domain"]),
 
   prompts: defineTable({
     projectId: v.id("projects"),
