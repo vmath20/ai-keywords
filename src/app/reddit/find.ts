@@ -277,6 +277,7 @@ async function gather<T extends { id: string; subreddit: string }>(
   kind: "posts" | "comments",
   read: (item: unknown, query: string) => T | null,
   maxPages = 2,
+  options?: { sort?: string; timeframe?: string },
 ) {
   const seen = new Set<string>();
   const rows: T[] = [];
@@ -284,9 +285,9 @@ async function gather<T extends { id: string; subreddit: string }>(
   for (let page = 0; page < maxPages && rows.length < 160 && cursors.length; page += 1) {
     const bodies = await Promise.all(cursors.map((cursor) => reddit(key, {
       query: cursor.query,
-      sort: "relevance",
+      sort: options?.sort ?? "relevance",
       filter: kind,
-      timeframe: "year",
+      timeframe: options?.timeframe ?? "year",
       ...(cursor.after ? { after: cursor.after } : {}),
     })));
     const next: { query: string; after: string }[] = [];
@@ -583,33 +584,39 @@ export async function moreSubreddits(runId: string): Promise<{ added: number; er
     const have = new Set(run.communities.map((item) => item.name.toLowerCase()));
     const found = await tracked(token, async () => {
       const queries = await moreQueries(run);
-      if (!queries.length) return [];
+      if (!queries.length) return { queries, communities: [] as RedditCommunity[] };
+      const counts = new Map<string, { name: string; mentions: number }>();
       const posts = await gather(tregKey, queries, "posts", (item, used) => {
         const post = readPost(item);
         return post ? { ...post, query: used } : null;
-      }, 1);
-      const needles = [...new Set(queries.flatMap(tokens))];
-      const counts = new Map<string, { name: string; mentions: number }>();
-      for (const post of posts) {
-        const key = post.subreddit.toLowerCase();
-        if (have.has(key) || SKIP_SUBS.has(key)) continue;
-        if (overlap(`${post.title} ${post.text} ${post.subreddit}`, needles) < 1) continue;
-        const current = counts.get(key);
-        if (current) current.mentions += 1;
-        else counts.set(key, { name: post.subreddit, mentions: 1 });
+      }, 2, { timeframe: "all" });
+      addCommunityCounts(counts, posts, have);
+      if (counts.size < 4) {
+        const comments = await gather(tregKey, queries, "comments", (item, used) => {
+          const comment = readComment(item);
+          return comment ? { ...comment, query: used } : null;
+        }, 1, { timeframe: "all" });
+        addCommunityCounts(counts, comments, have);
       }
-      return [...counts.values()]
-        .sort((a, b) => b.mentions - a.mentions)
-        .slice(0, 16)
-        .map((item) => ({
-          name: item.name,
-          mentions: item.mentions,
-          why: `${item.mentions} matching thread${item.mentions === 1 ? "" : "s"} in this search.`,
-        }));
+      if (!counts.size) {
+        const extra = backupQueries(run, queries);
+        if (extra.length) {
+          queries.push(...extra);
+          const more = await gather(tregKey, extra, "posts", (item, used) => {
+            const post = readPost(item);
+            return post ? { ...post, query: used } : null;
+          }, 1, { sort: "new", timeframe: "all" });
+          addCommunityCounts(counts, more, have);
+        }
+      }
+      return { queries, communities: finishCommunities(counts) };
     });
-    if (!found.length) return { added: 0, error: "", communities: [] };
-    const added = await client.mutation(api.reddit.addCommunities, { runId: runId as Id<"redditRuns">, communities: found });
-    return { added: added ?? 0, error: "", communities: found };
+    const added = await client.mutation(api.reddit.addCommunities, {
+      runId: runId as Id<"redditRuns">,
+      communities: found.communities,
+      queries: found.queries,
+    });
+    return { added: added ?? 0, error: "", communities: found.communities };
   } catch (caught) {
     console.error(caught);
     return { added: 0, error: "More subreddits could not be found.", communities: [] };
@@ -639,8 +646,44 @@ async function moreQueries(run: { name: string; summary: string; queries: string
     .map((query) => query.slice(0, 80))
     .filter((query) => query.length > 2 && !used.has(query.toLowerCase()));
   if (queries.length) return queries.slice(0, 4);
-  const seed = run.users[0] || run.summary.split(" ").slice(0, 4).join(" ") || run.name;
-  return [`${seed} community`, `${seed} advice`].map((query) => query.slice(0, 80)).filter((query) => !used.has(query.toLowerCase()));
+  return backupQueries(run, []);
+}
+
+function backupQueries(run: { name: string; summary: string; queries: string[]; users: string[]; features?: string[] }, already: string[]) {
+  const used = new Set([...run.queries, ...already].map((query) => query.toLowerCase()));
+  const brand = new Set(tokens(run.name));
+  const words = tokens(`${run.summary} ${run.users.join(" ")} ${(run.features ?? []).join(" ")}`).filter((word) => !brand.has(word));
+  const stems = ["how to", "best way to", "recommend", "struggling with"];
+  const made: string[] = [];
+  for (const word of words) {
+    if (made.length >= 3) break;
+    const query = `${stems[made.length] ?? "advice"} ${word}`.slice(0, 80);
+    if (used.has(query.toLowerCase())) continue;
+    used.add(query.toLowerCase());
+    made.push(query);
+  }
+  return made;
+}
+
+function addCommunityCounts(counts: Map<string, { name: string; mentions: number }>, rows: { subreddit: string }[], have: Set<string>) {
+  for (const row of rows) {
+    const key = row.subreddit.toLowerCase();
+    if (!key || have.has(key) || SKIP_SUBS.has(key)) continue;
+    const current = counts.get(key);
+    if (current) current.mentions += 1;
+    else counts.set(key, { name: row.subreddit, mentions: 1 });
+  }
+}
+
+function finishCommunities(counts: Map<string, { name: string; mentions: number }>): RedditCommunity[] {
+  return [...counts.values()]
+    .sort((a, b) => b.mentions - a.mentions)
+    .slice(0, 16)
+    .map((item) => ({
+      name: item.name,
+      mentions: item.mentions,
+      why: `${item.mentions} matching thread${item.mentions === 1 ? "" : "s"} in this search.`,
+    }));
 }
 
 export async function watchKeywords(): Promise<{ hits: WatchHit[]; error: string }> {

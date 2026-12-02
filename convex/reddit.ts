@@ -99,6 +99,7 @@ export const addCommunities = mutation({
   args: {
     runId: v.id("redditRuns"),
     communities: v.array(community),
+    queries: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
@@ -117,8 +118,17 @@ export const addCommunities = mutation({
         mentions: item.mentions,
       });
     }
-    if (!extra.length) return 0;
-    await ctx.db.patch(args.runId, { communities: [...run.communities, ...extra].slice(0, 400) });
+    const queries = [...run.queries];
+    for (const query of args.queries ?? []) {
+      const clean = query.replace(/\s+/g, " ").trim().slice(0, 80);
+      if (clean.length < 3 || queries.some((item) => item.toLowerCase() === clean.toLowerCase())) continue;
+      queries.push(clean);
+    }
+    const patch: { communities?: typeof run.communities; queries?: string[] } = {};
+    if (extra.length) patch.communities = [...run.communities, ...extra].slice(0, 400);
+    if (queries.length !== run.queries.length) patch.queries = queries.slice(0, 40);
+    if (!patch.communities && !patch.queries) return 0;
+    await ctx.db.patch(args.runId, patch);
     return extra.length;
   },
 });

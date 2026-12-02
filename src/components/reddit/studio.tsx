@@ -454,12 +454,6 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
                 ) : null}
                 {adding ? "Searching" : "More subreddits"}
               </button>
-              {adding ? (
-                <p className="reddit-searching" role="status">
-                  <span className="reddit-dots" aria-hidden="true"><i /><i /><i /></span>
-                  Searching for more subreddits
-                </p>
-              ) : null}
               {addNote ? <p className="reddit-error">{addNote}</p> : null}
               {places.length > 0 ? (
                 <p className="reddit-places">
