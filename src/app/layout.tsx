@@ -13,7 +13,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Reddit Ninja",
   description:
-    "Find your users where they're already asking. Paste a domain and get the Reddit threads where that product fits.",
+    "Find the threads where people are already asking for what you build. Paste a domain and get the subreddits, posts, comments, and a reply you can copy.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
