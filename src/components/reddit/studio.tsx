@@ -11,6 +11,7 @@ import { NinjaMark } from "@/components/ninja-mark";
 import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditCommunity, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
 import { BlogList, BlogPost } from "@/components/reddit/reading";
+import { QuestionBoard } from "@/components/reddit/board";
 
 let flightDomain = "";
 let flight: Promise<RedditReport> | null = null;
@@ -29,7 +30,7 @@ function loadPlaces(domain: string) {
   return flight;
 }
 
-type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "blogs" | "glossary" | "post";
+type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "blogs" | "glossary" | "post" | "board";
 type DraftState = { fit: boolean; text: string; note?: string };
 
 const NAV: { href: string; label: string; page: Panel }[] = [
@@ -37,6 +38,7 @@ const NAV: { href: string; label: string; page: Panel }[] = [
   { href: "/reddit/keywords", label: "Keywords", page: "monitor" },
   { href: "/reddit/subreddits", label: "Subreddits", page: "places" },
   { href: "/reddit/search", label: "Search", page: "subs" },
+  { href: "/reddit/board", label: "Map", page: "board" },
   { href: "/reddit/history", label: "History", page: "history" },
   { href: "/reddit/blogs", label: "Blogs", page: "blogs" },
   { href: "/glossary", label: "Glossary", page: "glossary" },
@@ -473,6 +475,7 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
         </section>
       ) : null}
 
+      {page === "board" ? <QuestionBoard /> : null}
       {page === "blogs" ? <BlogList /> : null}
       {page === "post" ? <BlogPost slug={slug} /> : null}
 

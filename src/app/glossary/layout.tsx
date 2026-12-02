@@ -8,6 +8,7 @@ const links = [
   { href: "/reddit/keywords", label: "Keywords" },
   { href: "/reddit/subreddits", label: "Subreddits" },
   { href: "/reddit/search", label: "Search" },
+  { href: "/reddit/board", label: "Map" },
   { href: "/reddit/history", label: "History" },
   { href: "/reddit/blogs", label: "Blogs" },
   { href: "/glossary", label: "Glossary" },

@@ -686,6 +686,100 @@ function finishCommunities(counts: Map<string, { name: string; mentions: number 
     }));
 }
 
+export type BoardLink = {
+  title: string;
+  url: string;
+  score: number | null;
+  comments: number | null;
+};
+
+export type BoardCell = {
+  phrase: string;
+  subreddit: string;
+  posts: number;
+  topScore: number | null;
+  topComments: number | null;
+  links: BoardLink[];
+};
+
+export type QuestionBoard = {
+  phrases: string[];
+  subreddits: string[];
+  cells: BoardCell[];
+  error: string;
+  note: string;
+};
+
+export async function mapQuestions(input: string): Promise<QuestionBoard> {
+  const empty: QuestionBoard = { phrases: [], subreddits: [], cells: [], error: "", note: "" };
+  try {
+    const token = await authNext?.convexAuthNextjsAccessToken();
+    if (!token) return { ...empty, error: "Sign in before mapping questions." };
+    const tregKey = process.env.TREG_TOKEN;
+    if (!tregKey) return { ...empty, error: "Reddit lookup is not configured." };
+    const seen = new Set<string>();
+    const phrases: string[] = [];
+    for (const line of input.split(/\n+/)) {
+      const phrase = line.replace(/\s+/g, " ").trim().slice(0, 80);
+      const key = phrase.toLowerCase();
+      if (phrase.length < 2 || seen.has(key)) continue;
+      seen.add(key);
+      phrases.push(phrase);
+      if (phrases.length >= 6) break;
+    }
+    if (!phrases.length) return { ...empty, error: "Add at least one phrase." };
+    return await tracked(token, async () => {
+      let failed = 0;
+      const groups = await Promise.all(phrases.map(async (phrase) => {
+        const body = await reddit(tregKey, { query: phrase, sort: "relevance", filter: "posts", timeframe: "year" });
+        if (!body) failed += 1;
+        const posts: BoardLink[] = [];
+        const homes: string[] = [];
+        for (const item of asList(body, "posts")) {
+          const post = readPost(item);
+          if (!post || SKIP_SUBS.has(post.subreddit.toLowerCase())) continue;
+          homes.push(post.subreddit);
+          posts.push({
+            title: post.title,
+            url: post.url,
+            score: post.score,
+            comments: post.comments,
+          });
+        }
+        return { phrase, homes, posts };
+      }));
+      if (failed === phrases.length) return { ...empty, phrases, error: "Reddit did not return a search." };
+      const totals = new Map<string, number>();
+      for (const group of groups) {
+        for (const name of group.homes) bump(totals, name);
+      }
+      const subreddits = [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([name]) => name);
+      const cells: BoardCell[] = [];
+      for (const group of groups) {
+        for (const subreddit of subreddits) {
+          const matched = group.posts.filter((_, index) => group.homes[index].toLowerCase() === subreddit.toLowerCase());
+          if (!matched.length) continue;
+          const scores = matched.map((item) => item.score).filter((item): item is number => item !== null);
+          const replies = matched.map((item) => item.comments).filter((item): item is number => item !== null);
+          cells.push({
+            phrase: group.phrase,
+            subreddit,
+            posts: matched.length,
+            topScore: scores.length ? Math.max(...scores) : null,
+            topComments: replies.length ? Math.max(...replies) : null,
+            links: matched.slice(0, 5),
+          });
+        }
+      }
+      const note = failed > 0 ? "Not every phrase returned." : "";
+      return { phrases, subreddits, cells, error: "", note };
+    });
+  } catch (caught) {
+    console.error(caught);
+    return { phrases: [], subreddits: [], cells: [], error: "The map failed.", note: "" };
+  }
+}
+
 export async function watchKeywords(): Promise<{ hits: WatchHit[]; error: string }> {
   try {
     const token = await authNext?.convexAuthNextjsAccessToken();
