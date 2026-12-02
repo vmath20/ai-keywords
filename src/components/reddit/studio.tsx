@@ -29,13 +29,14 @@ function loadPlaces(domain: string) {
   return flight;
 }
 
-type Panel = "lookup" | "history" | "monitor" | "subs" | "settings" | "blogs" | "glossary" | "post";
+type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "blogs" | "glossary" | "post";
 type DraftState = { fit: boolean; text: string; note?: string };
 
 const NAV: { href: string; label: string; page: Panel }[] = [
   { href: "/reddit", label: "Home", page: "lookup" },
   { href: "/reddit/keywords", label: "Keywords", page: "monitor" },
-  { href: "/reddit/subreddits", label: "Subreddit search", page: "subs" },
+  { href: "/reddit/subreddits", label: "Subreddits", page: "places" },
+  { href: "/reddit/search", label: "Search", page: "subs" },
   { href: "/reddit/history", label: "History", page: "history" },
   { href: "/reddit/blogs", label: "Blogs", page: "blogs" },
   { href: "/reddit/glossary", label: "Glossary", page: "glossary" },
@@ -80,6 +81,18 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
     setDrafts({});
     setDraftErrors({});
   }, [activeId]);
+
+  useEffect(() => {
+    if (page !== "lookup" || !shown?.runId) return;
+    window.sessionStorage.setItem("reddit-ninja-run", shown.runId);
+  }, [page, shown?.runId]);
+
+  useEffect(() => {
+    if (page !== "places" || !runs) return;
+    const stored = window.sessionStorage.getItem("reddit-ninja-run");
+    const id = runs.some((run) => run.id === stored) ? stored : runs[0]?.id;
+    if (id) setActiveId(id as Id<"redditRuns">);
+  }, [page, runs]);
 
   useEffect(() => {
     if (page !== "lookup") return;
@@ -350,7 +363,7 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
 
       {page === "subs" ? (
         <section className="reddit-panel">
-          <h1>Subreddit search</h1>
+          <h1>Search</h1>
           <form className="reddit-search" onSubmit={(event) => void submitSubs(event)}>
             <label className="reddit-field">
               <span>Prompt</span>
@@ -380,6 +393,28 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
                 </li>
               ))}
             </ul>
+          ) : null}
+        </section>
+      ) : null}
+
+      {page === "places" ? (
+        <section className="reddit-panel">
+          <h1>Subreddits</h1>
+          {shown && shown.communities.length > 0 ? (
+            <>
+              <p className="reddit-kicker">{shown.domain}</p>
+              <p className="reddit-places">
+                {shown.communities.map((community) => (
+                  <a key={community.name} href={`https://www.reddit.com/r/${encodeURIComponent(community.name)}`}>
+                    r/{community.name}
+                  </a>
+                ))}
+              </p>
+            </>
+          ) : runs && runs.length === 0 ? (
+            <p className="reddit-empty">Look up a domain on Home. The subreddits show up here.</p>
+          ) : shown ? (
+            <p className="reddit-empty">No subreddit came back for {shown.domain}.</p>
           ) : null}
         </section>
       ) : null}
