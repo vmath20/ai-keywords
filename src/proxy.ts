@@ -15,12 +15,18 @@ export async function proxy(request: NextRequest) {
     if (path.startsWith("/reddit") || retired) {
       if (!(await ctx.isAuthenticated())) {
         let next = "/reddit";
-        const domain = path.startsWith("/reddit") ? params.get("domain") : null;
-        if (domain) {
-          try {
-            next = `/reddit?domain=${encodeURIComponent(siteOrigin(domain).domain)}`;
-          } catch {
-            next = "/reddit";
+        if (path.startsWith("/reddit")) {
+          next = path;
+          const domain = params.get("domain");
+          const run = params.get("run");
+          if (path === "/reddit" && domain) {
+            try {
+              next = `/reddit?domain=${encodeURIComponent(siteOrigin(domain).domain)}`;
+            } catch {
+              next = "/reddit";
+            }
+          } else if (path === "/reddit" && run && /^[A-Za-z0-9]+$/.test(run)) {
+            next = `/reddit?run=${encodeURIComponent(run)}`;
           }
         }
         return auth.nextjsProxyRedirect(incoming, `/login?next=${encodeURIComponent(next)}`);

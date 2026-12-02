@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -9,6 +10,7 @@ import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { NinjaMark } from "@/components/ninja-mark";
 import { draftReply, findPlaces, searchSubreddits, watchKeywords, type RedditComment, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
+import { BlogList, BlogPost, Glossary } from "@/components/reddit/reading";
 
 let flightDomain = "";
 let flight: Promise<RedditReport> | null = null;
@@ -27,16 +29,28 @@ function loadPlaces(domain: string) {
   return flight;
 }
 
-type Panel = "lookup" | "history" | "monitor" | "subs" | "settings";
+type Panel = "lookup" | "history" | "monitor" | "subs" | "settings" | "blogs" | "glossary" | "post";
 type DraftState = { fit: boolean; text: string; note?: string };
 
-export function RedditStudio() {
+const NAV: { href: string; label: string; page: Panel }[] = [
+  { href: "/reddit", label: "Home", page: "lookup" },
+  { href: "/reddit/keywords", label: "Keywords", page: "monitor" },
+  { href: "/reddit/subreddits", label: "Subreddit search", page: "subs" },
+  { href: "/reddit/history", label: "History", page: "history" },
+  { href: "/reddit/blogs", label: "Blogs", page: "blogs" },
+  { href: "/reddit/glossary", label: "Glossary", page: "glossary" },
+];
+
+export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }) {
   const { signOut } = useAuthActions();
   const me = useQuery(api.users.me, {});
   const runs = useQuery(api.reddit.list, {});
   const menuRef = useRef<HTMLDivElement>(null);
+  const search = useSearchParams();
+  const runParam = page === "lookup" ? search.get("run") : null;
+  const domainParam = page === "lookup" ? search.get("domain") : null;
+  const seenRun = useRef<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<Panel>("lookup");
   const [website, setWebsite] = useState("");
   const [report, setReport] = useState<RedditReport | null>(null);
   const [activeId, setActiveId] = useState<Id<"redditRuns"> | null>(null);
@@ -68,11 +82,22 @@ export function RedditStudio() {
   }, [activeId]);
 
   useEffect(() => {
-    const raw = new URLSearchParams(window.location.search).get("domain");
-    if (!raw) return;
+    if (page !== "lookup") return;
+    if (runParam) {
+      seenRun.current = runParam;
+      setReport(null);
+      setActiveId(runParam as Id<"redditRuns">);
+      return;
+    }
+    if (seenRun.current) {
+      seenRun.current = null;
+      setReport(null);
+      setActiveId(null);
+    }
+    if (!domainParam) return;
     let domain = "";
     try {
-      domain = siteOrigin(raw).domain;
+      domain = siteOrigin(domainParam).domain;
     } catch {
       window.history.replaceState(null, "", "/reddit");
       return;
@@ -82,7 +107,6 @@ export function RedditStudio() {
     setError("");
     setDrafts({});
     setDraftErrors({});
-    setPanel("lookup");
     setActiveId(null);
     let cancelled = false;
     void loadPlaces(domain)
@@ -104,7 +128,7 @@ export function RedditStudio() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [page, runParam, domainParam]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -138,7 +162,7 @@ export function RedditStudio() {
   }
 
   useEffect(() => {
-    if (panel !== "monitor" || settings === undefined) return;
+    if (page !== "monitor" || settings === undefined) return;
     const key = settings.keywords.join("\n");
     if (!key) {
       watched.current = "";
@@ -150,12 +174,7 @@ export function RedditStudio() {
     watched.current = key;
     setHits(null);
     void refreshWatch();
-  }, [panel, settings]);
-
-  function openPanel(next: Panel) {
-    setMenuOpen(false);
-    setPanel(next);
-  }
+  }, [page, settings]);
 
   async function addKeyword(event: FormEvent) {
     event.preventDefault();
@@ -245,8 +264,9 @@ export function RedditStudio() {
     setError("");
     setDrafts({});
     setDraftErrors({});
-    setPanel("lookup");
     setActiveId(null);
+    seenRun.current = null;
+    window.history.replaceState(null, "", "/reddit");
     try {
       const next = await findPlaces(website);
       setReport(next);
@@ -268,18 +288,16 @@ export function RedditStudio() {
             Reddit Ninja
           </Link>
           <nav className="reddit-nav">
-            <button type="button" aria-current={panel === "lookup" ? "page" : undefined} onClick={() => openPanel("lookup")}>
-              Home
-            </button>
-            <button type="button" aria-current={panel === "monitor" ? "page" : undefined} onClick={() => openPanel("monitor")}>
-              Keywords
-            </button>
-            <button type="button" aria-current={panel === "subs" ? "page" : undefined} onClick={() => openPanel("subs")}>
-              Subreddit search
-            </button>
-            <button type="button" aria-current={panel === "history" ? "page" : undefined} onClick={() => openPanel("history")}>
-              History
-            </button>
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={page === item.page || (page === "post" && item.page === "blogs") ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
         </div>
         <div className="reddit-account" ref={menuRef}>
@@ -299,9 +317,9 @@ export function RedditStudio() {
                 {me?.name || "Account"}
                 {me?.email ? <span>{me.email}</span> : null}
               </p>
-              <button type="button" role="menuitem" onClick={() => openPanel("settings")}>
+              <Link href="/reddit/settings" role="menuitem" onClick={() => setMenuOpen(false)}>
                 Settings
-              </button>
+              </Link>
               <button type="button" role="menuitem" onClick={() => void leave()}>
                 Sign out
               </button>
@@ -310,7 +328,7 @@ export function RedditStudio() {
         </div>
       </header>
 
-      {panel === "lookup" ? <form className="reddit-search" onSubmit={submit}>
+      {page === "lookup" ? <form className="reddit-search" onSubmit={submit}>
         <label className="reddit-field">
           <span>Website</span>
           <input
@@ -327,10 +345,10 @@ export function RedditStudio() {
         </button>
       </form> : null}
 
-      {panel === "lookup" && error ? <p className="reddit-error">{error}</p> : null}
-      {report && panel === "lookup" && !report.runId ? <p className="reddit-error">This run could not be saved.</p> : null}
+      {page === "lookup" && error ? <p className="reddit-error">{error}</p> : null}
+      {report && page === "lookup" && !report.runId ? <p className="reddit-error">This run could not be saved.</p> : null}
 
-      {panel === "subs" ? (
+      {page === "subs" ? (
         <section className="reddit-panel">
           <h1>Subreddit search</h1>
           <form className="reddit-search" onSubmit={(event) => void submitSubs(event)}>
@@ -366,7 +384,11 @@ export function RedditStudio() {
         </section>
       ) : null}
 
-      {panel === "history" ? (
+      {page === "blogs" ? <BlogList /> : null}
+      {page === "post" ? <BlogPost slug={slug} /> : null}
+      {page === "glossary" ? <Glossary /> : null}
+
+      {page === "history" ? (
         <section className="reddit-panel">
           <h1>History</h1>
           {!runs || runs.length === 0 ? (
@@ -375,19 +397,12 @@ export function RedditStudio() {
             <ul className="reddit-runs">
               {runs.map((run) => (
                 <li key={run.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReport(null);
-                      setActiveId(run.id);
-                      setPanel("lookup");
-                    }}
-                  >
+                  <Link href={`/reddit?run=${run.id}`}>
                     <strong>{run.domain}</strong>
                     <span>
                       {when(run.createdAt)} · {run.posts} posts · {run.comments} comments · {run.communities} communities
                     </span>
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -395,7 +410,7 @@ export function RedditStudio() {
         </section>
       ) : null}
 
-      {panel === "monitor" ? (
+      {page === "monitor" ? (
         <section className="reddit-panel">
           <h1>Keywords</h1>
           <form className="reddit-keywords reddit-watch" onSubmit={(event) => void addKeyword(event)}>
@@ -443,11 +458,11 @@ export function RedditStudio() {
         </section>
       ) : null}
 
-      {panel === "settings" ? (
+      {page === "settings" ? (
         <SettingsPanel name={me?.name || ""} email={me?.email || ""} runs={runs ?? []} onSignOut={() => void leave()} />
       ) : null}
 
-      {panel === "lookup" && shown ? (
+      {page === "lookup" && shown ? (
         <section className="reddit-report">
           <div className="reddit-head">
             <p className="reddit-kicker">{shown.domain}</p>
@@ -481,7 +496,7 @@ export function RedditStudio() {
             onDraft={(target) => void writeDraft(shown, target)}
           />
         </section>
-      ) : panel === "lookup" ? (
+      ) : page === "lookup" ? (
         <p className="reddit-lead">Enter a domain. Each community becomes a board of the posts and comments where the product fits.</p>
       ) : null}
     </div>
