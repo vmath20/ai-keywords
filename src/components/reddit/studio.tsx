@@ -423,10 +423,17 @@ export function RedditStudio({ page, slug = "" }: { page: Panel; slug?: string }
                 type="button"
                 className="reddit-quiet"
                 disabled={adding || shown.communities.length >= 100}
+                aria-busy={adding}
                 onClick={() => void addPlaces()}
               >
-                {adding ? "Looking…" : "More subreddits"}
+                {adding ? "Searching…" : "More subreddits"}
               </button>
+              {adding ? (
+                <p className="reddit-searching" role="status">
+                  <span className="reddit-searching-bar" aria-hidden="true" />
+                  Looking through Reddit for subreddits that are not on this list.
+                </p>
+              ) : null}
               {addNote ? <p className="reddit-error">{addNote}</p> : null}
               {shown.communities.length > 0 ? (
                 <p className="reddit-places">
