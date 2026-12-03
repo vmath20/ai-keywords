@@ -1,23 +1,22 @@
-import Link from "next/link";
-import { Wordmark } from "@/components/studio/chrome";
+import type { ReactNode } from "react";
+import { SiteFrame } from "@/components/landing/frame";
 
 export function LegalPage({
   title,
+  updated,
   children,
 }: {
   title: string;
-  children: React.ReactNode;
+  updated: string;
+  children: ReactNode;
 }) {
   return (
-    <main className="legal-screen">
-      <Wordmark />
-      <article>
+    <SiteFrame>
+      <article className="land-legal">
         <h1>{title}</h1>
+        <p className="land-legal-date">Last updated {updated}</p>
         {children}
-        <p>
-          <Link href="/">Back</Link>
-        </p>
       </article>
-    </main>
+    </SiteFrame>
   );
 }

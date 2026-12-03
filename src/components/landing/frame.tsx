@@ -24,7 +24,7 @@ export function SiteFrame({
 }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const enter = isAuthenticated ? "/reddit" : "/login?next=%2Freddit";
-  const [open, setOpen] = useState<"product" | "tools" | null>(null);
+  const [open, setOpen] = useState<"tools" | null>(null);
   const [menu, setMenu] = useState(false);
   const barRef = useRef<HTMLElement>(null);
 
@@ -74,21 +74,6 @@ export function SiteFrame({
         </button>
         <nav className="land-nav" data-open={menu}>
           <div className="land-drop">
-            <button type="button" aria-expanded={open === "product"} onClick={() => setOpen((value) => (value === "product" ? null : "product"))}>
-              Product
-            </button>
-            {open === "product" ? (
-              <div className="land-pop" role="menu">
-                {PRODUCT.map((item) => (
-                  <Link key={item.href} href={go(item.href)} role="menuitem" onClick={() => { setOpen(null); setMenu(false); }}>
-                    <strong>{item.label}</strong>
-                    <span>{item.detail}</span>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <div className="land-drop">
             <button
               type="button"
               aria-expanded={open === "tools"}
@@ -118,12 +103,20 @@ export function SiteFrame({
           <Link href="/blog" aria-current={current === "blog" ? "page" : undefined} onClick={() => setMenu(false)}>
             Blog
           </Link>
-          <Link href={enter} className="land-signin" onClick={() => setMenu(false)}>
-            {isAuthenticated ? "Dashboard" : "Sign in"}
-          </Link>
-          <Link href={enter} className="land-start" onClick={() => setMenu(false)}>
-            Get started
-          </Link>
+          {isAuthenticated ? (
+            <Link href="/reddit" className="land-dash" onClick={() => setMenu(false)}>
+              Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link href={enter} className="land-signin" onClick={() => setMenu(false)}>
+                Sign in
+              </Link>
+              <Link href={enter} className="land-start" onClick={() => setMenu(false)}>
+                Get started
+              </Link>
+            </>
+          )}
         </nav>
       </header>
       {children}

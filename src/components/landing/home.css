@@ -303,6 +303,7 @@ a.land-home {
 .land-page .land-faq,
 .land-page .land-close,
 .land-page .land-foot,
+.land-page .land-legal,
 .land-page .land-sheet {
   max-width: 1120px;
   width: min(1120px, calc(100% - 80px));
@@ -412,6 +413,19 @@ a.land-home {
   text-decoration: none;
   font-size: 14px;
   font-weight: 550;
+}
+
+.land-dash {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid #1c1917;
+  background: #fffdf8;
+  color: #1c1917;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .land-page .land-hero {
@@ -749,10 +763,28 @@ a.land-home {
 
 .land-path-grid ul {
   margin: 16px 0 0;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
   color: #4a453e;
   font-size: 15px;
   line-height: 1.5;
+}
+
+.land-path-grid li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.land-path-grid li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  background: #3b6bff;
 }
 
 .land-faq {
@@ -906,7 +938,8 @@ a.land-home {
   }
 
   .land-signin,
-  .land-start {
+  .land-start,
+  .land-dash {
     margin: 8px 14px;
     padding: 10px 12px;
     justify-content: center;
@@ -967,7 +1000,72 @@ a.land-home {
   .land-page .land-faq,
   .land-page .land-close,
   .land-page .land-foot,
+  .land-page .land-legal,
   .land-page .land-sheet {
     width: 100%;
   }
+}
+
+.land-legal {
+  margin-top: 56px;
+  max-width: 720px;
+}
+
+.land-legal h1 {
+  margin: 0;
+  font-size: 48px;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+
+.land-legal-date {
+  margin: 14px 0 0;
+  color: #6b645b;
+  font-size: 15px;
+}
+
+.land-legal h2 {
+  margin: 32px 0 0;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+
+.land-legal p,
+.land-legal li {
+  color: #3f3a34;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.land-legal p {
+  margin: 12px 0 0;
+}
+
+.land-legal ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.land-legal li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.land-legal li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  background: #3b6bff;
+}
+
+.land-legal a {
+  color: inherit;
 }
