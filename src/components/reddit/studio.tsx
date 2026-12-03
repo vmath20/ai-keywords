@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState, type ReactNode } from 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useMutation, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditCommunity, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
@@ -44,8 +44,10 @@ const NAV: { href: string; label: string; page: Panel }[] = [
 
 export function RedditStudio({ page }: { page: Panel }) {
   const { signOut } = useAuthActions();
-  const me = useQuery(api.users.me, {});
-  const runs = useQuery(api.reddit.list, {});
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const authed = isAuthenticated ? ({} as const) : "skip";
+  const me = useQuery(api.users.me, authed);
+  const runs = useQuery(api.reddit.list, authed);
   const menuRef = useRef<HTMLDivElement>(null);
   const search = useSearchParams();
   const runParam = page === "lookup" ? search.get("run") : null;
@@ -55,13 +57,13 @@ export function RedditStudio({ page }: { page: Panel }) {
   const [website, setWebsite] = useState("");
   const [report, setReport] = useState<RedditReport | null>(null);
   const [activeId, setActiveId] = useState<Id<"redditRuns"> | null>(null);
-  const saved = useQuery(api.reddit.get, activeId ? { runId: activeId } : "skip");
+  const saved = useQuery(api.reddit.get, isAuthenticated && activeId ? { runId: activeId } : "skip");
   const saveDraft = useMutation(api.reddit.saveDraft);
   const removeRun = useMutation(api.reddit.remove);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, DraftState>>({});
-  const settings = useQuery(api.reddit.settings, {});
+  const settings = useQuery(api.reddit.settings, authed);
   const saveSettings = useMutation(api.reddit.saveSettings);
   const [keyword, setKeyword] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -110,6 +112,19 @@ export function RedditStudio({ page }: { page: Panel }) {
     setDrafts({});
     setDraftErrors({});
   }, [activeId]);
+
+  useEffect(() => {
+    if (isLoading || isAuthenticated) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("convexAuthCode") || url.searchParams.has("convexAuthError")) return;
+    const timer = window.setTimeout(() => {
+      const now = new URL(window.location.href);
+      if (now.searchParams.has("convexAuthCode") || now.searchParams.has("convexAuthError")) return;
+      const next = `${now.pathname}${now.search}`;
+      window.location.replace(`/login?next=${encodeURIComponent(next)}`);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [isAuthenticated, isLoading]);
 
   useEffect(() => {
     if (page !== "lookup" || !shown?.runId) return;
@@ -883,7 +898,8 @@ function SettingsPanel({
   runs: { domain: string }[];
   onSignOut: () => void;
 }) {
-  const settings = useQuery(api.reddit.settings, {});
+  const { isAuthenticated } = useConvexAuth();
+  const settings = useQuery(api.reddit.settings, isAuthenticated ? {} : "skip");
   const saveSettings = useMutation(api.reddit.saveSettings);
   const saveContext = useMutation(api.reddit.saveContext);
   const domains = useMemo(() => {
@@ -897,7 +913,7 @@ function SettingsPanel({
     return list;
   }, [runs]);
   const [domain, setDomain] = useState(domains[0] ?? "");
-  const context = useQuery(api.reddit.contextFor, domain ? { domain } : "skip");
+  const context = useQuery(api.reddit.contextFor, isAuthenticated && domain ? { domain } : "skip");
   const [summary, setSummary] = useState("");
   const [featureText, setFeatureText] = useState("");
   const [rules, setRules] = useState("");

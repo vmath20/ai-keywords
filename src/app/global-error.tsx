@@ -1,6 +1,24 @@
 "use client";
 
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+import { useEffect } from "react";
+
+function signedOut(error: Error) {
+  return /sign in to continue/i.test(error.message);
+}
+
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    if (!signedOut(error)) return;
+    const next = `${window.location.pathname}${window.location.search}`;
+    window.location.replace(`/login?next=${encodeURIComponent(next)}`);
+  }, [error]);
+
+  if (signedOut(error)) return (
+    <html lang="en">
+      <body />
+    </html>
+  );
+
   return (
     <html lang="en">
       <body style={{ margin: 0, background: "#fff", color: "#171717", fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}>

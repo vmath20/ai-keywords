@@ -9,10 +9,6 @@
   flex-direction: column;
 }
 
-.land-login .land-foot {
-  margin-bottom: -64px;
-}
-
 .login-stage {
   position: relative;
   z-index: 2;
@@ -20,7 +16,7 @@
   flex-direction: column;
   gap: 14px;
   width: calc(100% + 80px);
-  margin: auto -40px 36px;
+  margin: 36px -40px 36px;
   overflow: hidden;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
@@ -1156,7 +1152,7 @@ a.land-home {
 
   .login-stage {
     width: calc(100% + 32px);
-    margin: auto -16px 28px;
+    margin: 28px -16px 28px;
   }
 
   .login-card {
@@ -1270,10 +1266,6 @@ a.land-home {
   .land-foot {
     margin: 64px -16px -40px;
     padding: 40px 16px 0;
-  }
-
-  .land-login .land-foot {
-    margin-bottom: -40px;
   }
 
   .land-foot-cols {

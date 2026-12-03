@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { useConvexAuth } from "convex/react";
 import { useSignInWithGoogle, useOauth } from "@convex-dev/auth/methods/google/react";
 import { api } from "../../../convex/_generated/api";
-import { SiteFooter } from "@/components/landing/frame";
 import { PostCarousel } from "@/components/login/post-carousel";
 import { NinjaMark } from "@/components/ninja-mark";
 import { siteOrigin } from "@/lib/pending-site";
@@ -65,7 +64,15 @@ function LoginForm() {
 
   useEffect(() => {
     if (next?.includes("convexAuthCode=") || next?.includes("convexAuthError=")) return;
-    if (!isLoading && isAuthenticated) window.location.replace(destination);
+    if (isLoading || !isAuthenticated) return;
+    // A redirect that bounces straight back would spin until the browser
+    // gives up and shows the failed-load page. One hop, then stay here.
+    const key = "reddit-ninja-auth-hop";
+    const now = Date.now();
+    const previous = Number(window.sessionStorage.getItem(key) || "0");
+    if (now - previous < 5000) return;
+    window.sessionStorage.setItem(key, String(now));
+    window.location.replace(destination);
   }, [destination, isAuthenticated, isLoading, next]);
 
   return (
@@ -107,7 +114,6 @@ function LoginForm() {
       </button>
       </section>
       </div>
-      <SiteFooter />
     </main>
   );
 }

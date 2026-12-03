@@ -4,6 +4,21 @@ import { siteOrigin } from "@/lib/pending-site";
 
 const redditPages = new Set(["keywords", "subreddits", "search", "board", "history", "settings"]);
 
+// A client navigation or prefetch that receives a 307 follows it with the
+// router headers still attached. The login page then comes back as a document
+// the router cannot render, and the app shows "This page failed to load".
+function isRouterFetch(request: NextRequest) {
+  const headers = request.headers;
+  // Next removes the rsc and prefetch headers before the proxy runs, and
+  // leaves `next-url` on client navigations. A document load does not send it.
+  if (headers.has("next-url")) return true;
+  if (headers.get("rsc") === "1") return true;
+  if (headers.has("next-router-prefetch")) return true;
+  if (headers.has("next-router-segment-prefetch")) return true;
+  const purpose = `${headers.get("sec-purpose") ?? ""} ${headers.get("purpose") ?? ""}`.toLowerCase();
+  return purpose.includes("prefetch") || purpose.includes("prerender");
+}
+
 function isRedditPage(path: string) {
   if (path === "/reddit" || path === "/reddit/glossary" || path.startsWith("/reddit/glossary/")) return true;
   const parts = path.split("/").filter(Boolean);
@@ -42,12 +57,16 @@ export async function proxy(request: NextRequest) {
     const retired = path.startsWith("/onboard") || path.startsWith("/prompts") || path.startsWith("/dashboard") || path.startsWith("/keywords");
     if (path.startsWith("/reddit") || retired) {
       let signedIn = false;
+      let authCheckFailed = false;
       try {
         signedIn = await ctx.isAuthenticated();
       } catch {
-        signedIn = false;
+        authCheckFailed = true;
       }
-      if (!signedIn) {
+      if (!signedIn && !authCheckFailed) {
+        // Router fetches render the page. The studio sends a signed-out
+        // visitor to login with a normal document load.
+        if (isRouterFetch(incoming)) return;
         let next = "/reddit";
         if (path.startsWith("/reddit")) {
           next = path;
@@ -63,7 +82,9 @@ export async function proxy(request: NextRequest) {
             next = `/reddit?run=${encodeURIComponent(run)}`;
           }
         }
-        return auth.nextjsProxyRedirect(incoming, `/login?next=${encodeURIComponent(next)}`);
+        const response = auth.nextjsProxyRedirect(incoming, `/login?next=${encodeURIComponent(next)}`);
+        response.headers.set("Cache-Control", "private, no-store");
+        return response;
       }
       if (retired) return auth.nextjsProxyRedirect(incoming, "/reddit");
     }
