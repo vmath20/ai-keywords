@@ -2,9 +2,10 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { ChevronLeft, ChevronRight, ChevronsUpDown, FileText, LayoutDashboard, Map as MapIcon, Plus, Search, Settings, type LucideIcon } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditCommunity, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
@@ -30,64 +31,48 @@ function loadPlaces(domain: string) {
   return flight;
 }
 
-type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "board";
+type Panel = "lookup" | "subs" | "settings" | "board" | "context";
 type DraftState = { fit: boolean; text: string; note?: string };
 
-const NAV: { href: string; label: string; page: Panel; icon: SideIcon }[] = [
-  { href: "/reddit", label: "Dashboard", page: "lookup", icon: "dashboard" },
-  { href: "/reddit/keywords", label: "Keywords", page: "monitor", icon: "keywords" },
-  { href: "/reddit/subreddits", label: "Subreddits", page: "places", icon: "subreddits" },
-  { href: "/reddit/search", label: "Search", page: "subs", icon: "search" },
-  { href: "/reddit/board", label: "Map", page: "board", icon: "map" },
-  { href: "/reddit/history", label: "History", page: "history", icon: "history" },
-  { href: "/reddit/settings", label: "Settings", page: "settings", icon: "settings" },
+const WORKSPACE_KEY = "reddit-ninja-workspace";
+
+const NAV: { href: string; label: string; page: Panel; icon: LucideIcon }[] = [
+  { href: "/reddit", label: "Dashboard", page: "lookup", icon: LayoutDashboard },
+  { href: "/reddit/context", label: "Context", page: "context", icon: FileText },
+  { href: "/reddit/search", label: "Search", page: "subs", icon: Search },
+  { href: "/reddit/board", label: "Map", page: "board", icon: MapIcon },
+  { href: "/reddit/settings", label: "Settings", page: "settings", icon: Settings },
 ];
 
-type SideIcon = "dashboard" | "keywords" | "subreddits" | "search" | "map" | "history" | "settings";
-
-function SideGlyph({ name }: { name: SideIcon }) {
-  const paths: Record<SideIcon, string> = {
-    dashboard: "M3.5 3.5h4v4h-4zm5 0h4v4h-4zm-5 5h4v4h-4zm5 0h4v4h-4z",
-    keywords: "M5 4.5h6M5 8h6M5 11.5h3.5",
-    subreddits: "M4.6 6.1a1.6 1.6 0 1 1 -0.01 0M8.3 9.4a1.8 1.8 0 1 1 -0.01 0M12 6.5a1.4 1.4 0 1 1 -0.01 0",
-    search: "M7.2 4.2a3 3 0 1 0 0.01 0M9.4 9.4 12.2 12.2",
-    map: "M3.5 5.2 6.2 4l3.6 1.6L13 4.2V11l-3.2 1.4L6.2 10.8 3.5 12zM6.2 4v6.8M9.8 5.6v6.8",
-    history: "M8 4.2a3.8 3.8 0 1 0 3.6 2.6M8 5.6V8l1.8 1.2",
-    settings: "M8 6.1a1.9 1.9 0 1 0 0.01 0M8 2.8v1.4M8 11.8v1.4M3.4 4.6l1.2.8M11.4 10.6l1.2.8M3.4 11.4l1.2-.8M11.4 5.4l1.2-.8",
-  };
-  return (
-    <svg className="reddit-glyph" viewBox="0 0 16 16" aria-hidden="true">
-      <path d={paths[name]} />
-    </svg>
-  );
-}
-
 export function RedditStudio({ page }: { page: Panel }) {
+  const router = useRouter();
   const { signOut } = useAuthActions();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const authed = isAuthenticated ? ({} as const) : "skip";
   const me = useQuery(api.users.me, authed);
   const runs = useQuery(api.reddit.list, authed);
   const menuRef = useRef<HTMLDivElement>(null);
+  const workRef = useRef<HTMLDivElement>(null);
   const search = useSearchParams();
   const runParam = page === "lookup" ? search.get("run") : null;
   const domainParam = page === "lookup" ? search.get("domain") : null;
   const seenRun = useRef<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [switchOpen, setSwitchOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const sideSkip = useRef(true);
+  const [workspace, setWorkspace] = useState<string | null>(null);
   const [website, setWebsite] = useState("");
   const [report, setReport] = useState<RedditReport | null>(null);
+  const reportRef = useRef<RedditReport | null>(null);
+  reportRef.current = report;
   const [activeId, setActiveId] = useState<Id<"redditRuns"> | null>(null);
   const saved = useQuery(api.reddit.get, isAuthenticated && activeId ? { runId: activeId } : "skip");
   const saveDraft = useMutation(api.reddit.saveDraft);
-  const removeRun = useMutation(api.reddit.remove);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, DraftState>>({});
-  const settings = useQuery(api.reddit.settings, authed);
-  const saveSettings = useMutation(api.reddit.saveSettings);
-  const [keyword, setKeyword] = useState("");
   const [prompt, setPrompt] = useState("");
   const [subreddits, setSubreddits] = useState<SubredditHit[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -96,15 +81,10 @@ export function RedditStudio({ page }: { page: Panel }) {
   const [addNote, setAddNote] = useState("");
   const [places, setPlaces] = useState<RedditCommunity[]>([]);
   const [placeView, setPlaceView] = useState<"visual" | "table">("visual");
-  const [gone, setGone] = useState<Set<string>>(new Set());
-  const [deleteError, setDeleteError] = useState("");
   const placeRun = useRef("");
-  const [hits, setHits] = useState<WatchHit[] | null>(null);
-  const [watching, setWatching] = useState(false);
-  const [watchError, setWatchError] = useState("");
-  const watched = useRef<string | null>(null);
   const [draftingId, setDraftingId] = useState<string | null>(null);
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
+  const workspaces = useMemo(() => runs ?? [], [runs]);
 
   const shown = report ?? (saved ? fromSaved(saved) : null);
   const communityThreads = useMemo(() => {
@@ -172,7 +152,7 @@ export function RedditStudio({ page }: { page: Panel }) {
   shownPlaces.current = shown;
 
   useEffect(() => {
-    if (page !== "places") return;
+    if (page !== "lookup") return;
     const source = shownPlaces.current;
     if (!source) return;
     const runId = source.runId ?? "";
@@ -185,12 +165,27 @@ export function RedditStudio({ page }: { page: Panel }) {
   }, [page, placeKey]);
 
   useEffect(() => {
-    if (page !== "places" || !runs) return;
-    if (activeId && runs.some((run) => run.id === activeId)) return;
-    const stored = window.sessionStorage.getItem("reddit-ninja-run");
-    const id = runs.some((run) => run.id === stored) ? stored : runs[0]?.id;
-    if (id) setActiveId(id as Id<"redditRuns">);
-  }, [page, runs, activeId]);
+    if (!runs || domainParam || runParam) return;
+    const stored = window.localStorage.getItem(WORKSPACE_KEY);
+    const chosen = stored ? workspaces.find((item) => item.domain === stored) : undefined;
+    if (stored && !chosen) {
+      setWorkspace(stored);
+      return;
+    }
+    const next = chosen ?? workspaces[0];
+    if (!next) return;
+    setWorkspace(next.domain);
+    if (stored !== next.domain) window.localStorage.setItem(WORKSPACE_KEY, next.domain);
+    const fresh = reportRef.current;
+    if (fresh?.domain === next.domain && fresh.runId) {
+      setActiveId(fresh.runId as Id<"redditRuns">);
+      return;
+    }
+    setActiveId((current) => {
+      const owns = runs.some((run) => run.id === current && run.domain === next.domain);
+      return owns && current ? current : next.id;
+    });
+  }, [runs, workspaces, domainParam, runParam]);
 
   useEffect(() => {
     if (page !== "lookup") return;
@@ -224,6 +219,8 @@ export function RedditStudio({ page }: { page: Panel }) {
       .then((next) => {
         if (cancelled) return;
         setReport(next);
+        setWorkspace(next.domain);
+        window.localStorage.setItem(WORKSPACE_KEY, next.domain);
         if (next.runId) setActiveId(next.runId as Id<"redditRuns">);
         window.history.replaceState(null, "", "/reddit");
       })
@@ -257,58 +254,27 @@ export function RedditStudio({ page }: { page: Panel }) {
     };
   }, [menuOpen]);
 
-  async function refreshWatch() {
-    setWatching(true);
-    setWatchError("");
-    try {
-      const next = await watchKeywords();
-      setHits(next.hits);
-      setWatchError(next.error);
-    } catch (caught) {
-      setHits([]);
-      setWatchError(plainError(caught, "The keyword check failed."));
-    } finally {
-      setWatching(false);
-    }
-  }
+  useEffect(() => {
+    if (!runParam || !saved || saved._id !== runParam) return;
+    setWorkspace(saved.domain);
+    window.localStorage.setItem(WORKSPACE_KEY, saved.domain);
+  }, [runParam, saved]);
 
   useEffect(() => {
-    if (page !== "monitor" || settings === undefined) return;
-    const key = settings.keywords.join("\n");
-    if (!key) {
-      watched.current = "";
-      setHits([]);
-      setWatchError("");
-      return;
+    if (!switchOpen) return;
+    function close(event: PointerEvent) {
+      if (!workRef.current?.contains(event.target as Node)) setSwitchOpen(false);
     }
-    if (watched.current === key) return;
-    watched.current = key;
-    setHits(null);
-    void refreshWatch();
-  }, [page, settings]);
-
-  async function addKeyword(event: FormEvent) {
-    event.preventDefault();
-    const next = keyword.trim().replace(/\s+/g, " ");
-    if (!next || !settings || settings.keywords.includes(next) || settings.keywords.length >= 8) return;
-    setKeyword("");
-    setWatchError("");
-    try {
-      await saveSettings({ rules: settings.rules, keywords: [...settings.keywords, next] });
-    } catch (caught) {
-      setWatchError(plainError(caught, "That keyword could not be saved."));
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setSwitchOpen(false);
     }
-  }
-
-  async function removeKeyword(word: string) {
-    if (!settings) return;
-    setWatchError("");
-    try {
-      await saveSettings({ rules: settings.rules, keywords: settings.keywords.filter((item) => item !== word) });
-    } catch (caught) {
-      setWatchError(plainError(caught, "That keyword could not be removed."));
-    }
-  }
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [switchOpen]);
 
   async function leave() {
     try {
@@ -353,22 +319,39 @@ export function RedditStudio({ page }: { page: Panel }) {
     }
   }
 
-  async function deleteRun(runId: Id<"redditRuns">) {
-    setDeleteError("");
-    setGone((current) => new Set(current).add(runId));
-    if (window.sessionStorage.getItem("reddit-ninja-run") === runId) {
-      window.sessionStorage.removeItem("reddit-ninja-run");
-    }
-    if (activeId === runId) setActiveId(null);
+  function openWorkspace(domain: string) {
+    const chosen = workspaces.find((item) => item.domain === domain);
+    window.localStorage.setItem(WORKSPACE_KEY, domain);
+    setWorkspace(domain);
+    setReport(null);
+    setError("");
+    setSwitchOpen(false);
+    setCreating(false);
+    if (chosen) setActiveId(chosen.id);
+    if (runParam || domainParam) router.replace("/reddit");
+  }
+
+  async function createWorkspace(raw: string) {
+    const value = raw.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    setError("");
+    setDrafts({});
+    setDraftErrors({});
+    setSwitchOpen(false);
+    setCreating(false);
     try {
-      await removeRun({ runId });
+      const next = await findPlaces(value);
+      setReport(next);
+      setWebsite("");
+      setWorkspace(next.domain);
+      window.localStorage.setItem(WORKSPACE_KEY, next.domain);
+      if (next.runId) setActiveId(next.runId as Id<"redditRuns">);
+      if (page !== "lookup" || runParam || domainParam) router.push("/reddit");
     } catch (caught) {
-      setGone((current) => {
-        const next = new Set(current);
-        next.delete(runId);
-        return next;
-      });
-      setDeleteError(plainError(caught, "That lookup could not be deleted."));
+      setError(caught instanceof Error ? caught.message : "The Reddit lookup failed.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -403,28 +386,8 @@ export function RedditStudio({ page }: { page: Panel }) {
     }
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setDrafts({});
-    setDraftErrors({});
-    setActiveId(null);
-    seenRun.current = null;
-    window.history.replaceState(null, "", "/reddit");
-    try {
-      const next = await findPlaces(website);
-      setReport(next);
-      if (next.runId) setActiveId(next.runId as Id<"redditRuns">);
-    } catch (caught) {
-      setReport(null);
-      setError(caught instanceof Error ? caught.message : "The Reddit lookup failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const recent = (runs ?? []).filter((run) => !gone.has(run.id)).slice(0, 5);
+  const workLabel = workspace || "New workspace";
+  const workMark = (workspace || "+").trim().charAt(0).toUpperCase() || "+";
 
   return (
     <div className="reddit" data-collapsed={collapsed ? "true" : "false"}>
@@ -434,19 +397,94 @@ export function RedditStudio({ page }: { page: Panel }) {
             <NinjaMark />
             <span>Reddit Ninja</span>
           </Link>
+          <div className="reddit-work" ref={workRef}>
+            <button
+              type="button"
+              className="reddit-work-button"
+              aria-expanded={switchOpen}
+              aria-haspopup="menu"
+              title={workLabel}
+              onClick={() => {
+                setSwitchOpen((open) => !open);
+                setCreating(false);
+              }}
+            >
+              <span className="reddit-work-mark">{workMark}</span>
+              <span className="reddit-work-copy">
+                <strong>{workLabel}</strong>
+                <small>Workspace</small>
+              </span>
+              <ChevronsUpDown className="reddit-work-chevron" size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            {switchOpen ? (
+              <div className="reddit-work-menu" role="menu">
+                {workspaces.map((item) => (
+                  <button
+                    key={item.domain}
+                    type="button"
+                    className="reddit-work-item"
+                    role="menuitem"
+                    aria-current={item.domain === workspace ? "true" : undefined}
+                    onClick={() => openWorkspace(item.domain)}
+                  >
+                    <span className="reddit-work-mark">{item.domain.charAt(0).toUpperCase()}</span>
+                    <span>{item.domain}</span>
+                  </button>
+                ))}
+                {creating ? (
+                  <form
+                    className="reddit-work-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void createWorkspace(website);
+                    }}
+                  >
+                    <input
+                      value={website}
+                      onChange={(event) => setWebsite(event.target.value)}
+                      placeholder="boat.dev"
+                      inputMode="url"
+                      autoComplete="url"
+                      autoFocus
+                      required
+                    />
+                    <button type="submit" disabled={busy || !website.trim()}>
+                      {busy ? "Reading…" : "Create"}
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="reddit-work-new"
+                    role="menuitem"
+                    onClick={() => {
+                      setWebsite("");
+                      setCreating(true);
+                    }}
+                  >
+                    <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                    New workspace
+                  </button>
+                )}
+              </div>
+            ) : null}
+          </div>
           <nav className="reddit-nav" aria-label="Dashboard">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={page === item.page ? "page" : undefined}
-                title={item.label}
-                onClick={() => setMenuOpen(false)}
-              >
-                <SideGlyph name={item.icon} />
-                <span>{item.label}</span>
-              </Link>
-            ))}
+            {NAV.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={page === item.page ? "page" : undefined}
+                  title={item.label}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <Icon className="reddit-glyph" size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
           </nav>
         </div>
         <button
@@ -456,9 +494,11 @@ export function RedditStudio({ page }: { page: Panel }) {
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={() => setCollapsed((value) => !value)}
         >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M6 3.5 10.5 8 6 12.5" : "M10 3.5 5.5 8 10 12.5"} />
-          </svg>
+          {collapsed ? (
+            <ChevronRight className="reddit-glyph" size={14} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <ChevronLeft className="reddit-glyph" size={14} strokeWidth={1.75} aria-hidden="true" />
+          )}
         </button>
         <div className="reddit-account" ref={menuRef}>
           <button
@@ -489,26 +529,39 @@ export function RedditStudio({ page }: { page: Panel }) {
       {page === "lookup" && !shown ? (
         <section className="reddit-panel reddit-dash">
           <h1>Dashboard</h1>
-          <p className="reddit-lead">Paste a domain, or open a lookup you already ran.</p>
+          {busy || !runs || (workspace && activeId && saved === undefined) ? (
+            <p className="reddit-lead">{busy ? "Reading Reddit…" : workspace ? `Loading ${workspace}…` : "Loading…"}</p>
+          ) : workspaces.length === 0 ? (
+            <>
+              <p className="reddit-lead">Add a website. It becomes a workspace, and the communities and posts for that site show up here.</p>
+              <form
+                className="reddit-search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void createWorkspace(website);
+                }}
+              >
+                <label className="reddit-field">
+                  <span>Website</span>
+                  <input
+                    value={website}
+                    onChange={(event) => setWebsite(event.target.value)}
+                    placeholder="boat.dev"
+                    inputMode="url"
+                    autoComplete="url"
+                    required
+                  />
+                </label>
+                <button type="submit" disabled={busy || !website.trim()}>
+                  Create workspace
+                </button>
+              </form>
+            </>
+          ) : (
+            <p className="reddit-lead">{workspace ? `Loading ${workspace}…` : "Choose a workspace."}</p>
+          )}
         </section>
       ) : null}
-
-      {page === "lookup" ? <form className="reddit-search" onSubmit={submit}>
-        <label className="reddit-field">
-          <span>Website</span>
-          <input
-            value={website}
-            onChange={(event) => setWebsite(event.target.value)}
-            placeholder="boat.dev"
-            inputMode="url"
-            autoComplete="url"
-            required
-          />
-        </label>
-        <button type="submit" disabled={busy || !website.trim()}>
-          {busy ? "Reading Reddit…" : "Find threads"}
-        </button>
-      </form> : null}
 
       {page === "lookup" && error ? <p className="reddit-error">{error}</p> : null}
       {report && page === "lookup" && !report.runId ? <p className="reddit-error">This run could not be saved.</p> : null}
@@ -549,132 +602,12 @@ export function RedditStudio({ page }: { page: Panel }) {
         </section>
       ) : null}
 
-      {page === "places" ? (
-        <section className="reddit-panel">
-          <div className="reddit-places-head">
-            <h1>Subreddits</h1>
-            {shown || places.length > 0 ? (
-              <div className="reddit-switch" role="group" aria-label="Subreddit view">
-                <button type="button" aria-pressed={placeView === "visual"} onClick={() => setPlaceView("visual")}>
-                  Visual
-                </button>
-                <button type="button" aria-pressed={placeView === "table"} onClick={() => setPlaceView("table")}>
-                  Table
-                </button>
-              </div>
-            ) : null}
-          </div>
-          {shown || places.length > 0 ? (
-            <>
-              {shown ? <p className="reddit-kicker">{shown.domain}</p> : null}
-              <button
-                type="button"
-                className="reddit-quiet"
-                disabled={adding || !shown?.runId || places.length >= 400}
-                aria-busy={adding}
-                onClick={() => void addPlaces()}
-              >
-                {adding ? (
-                  <span className="reddit-dots" aria-hidden="true"><i /><i /><i /></span>
-                ) : null}
-                {adding ? "Searching" : "More subreddits"}
-              </button>
-              {addNote ? <p className="reddit-error">{addNote}</p> : null}
-              {places.length > 0 ? (
-                <CommunityViews communities={places} view={placeView} threads={communityThreads} />
-              ) : (
-                <p className="reddit-empty">No subreddit came back for {shown?.domain}.</p>
-              )}
-            </>
-          ) : runs && runs.length === 0 ? (
-            <p className="reddit-empty">Look up a domain on Dashboard. The subreddits show up here.</p>
-          ) : null}
-        </section>
-      ) : null}
-
       {page === "board" ? <QuestionBoard /> : null}
 
-      {page === "history" ? (
-        <section className="reddit-panel">
-          <h1>History</h1>
-          {deleteError ? <p className="reddit-error">{deleteError}</p> : null}
-          {!(runs && runs.some((run) => !gone.has(run.id))) ? (
-            <p className="reddit-empty">No saved runs yet.</p>
-          ) : (
-            <ul className="reddit-runs">
-              {runs.filter((run) => !gone.has(run.id)).map((run) => (
-                <li key={run.id}>
-                  <Link href={`/reddit?run=${run.id}`}>
-                    <strong>{run.domain}</strong>
-                    <span>
-                      {when(run.createdAt)} · {run.posts} posts · {run.comments} comments · {run.communities} communities
-                    </span>
-                  </Link>
-                  <button
-                    type="button"
-                    className="reddit-delete"
-                    aria-label={`Delete ${run.domain}`}
-                    onClick={() => void deleteRun(run.id)}
-                  >
-                    <TrashIcon />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : null}
-
-      {page === "monitor" ? (
-        <section className="reddit-panel">
-          <h1>Keywords</h1>
-          <form className="reddit-keywords reddit-watch" onSubmit={(event) => void addKeyword(event)}>
-            <input
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder="A brand, a competitor, a phrase"
-            />
-            <button type="submit" className="reddit-quiet" disabled={!keyword.trim() || (settings?.keywords.length ?? 0) >= 8}>
-              Add
-            </button>
-          </form>
-          {settings && settings.keywords.length > 0 ? (
-            <ul className="reddit-words">
-              {settings.keywords.map((item) => (
-                <li key={item}>
-                  {item}
-                  <button type="button" onClick={() => void removeKeyword(item)}>Remove</button>
-                </li>
-              ))}
-            </ul>
-          ) : settings ? <p className="reddit-empty">Add a keyword. The latest posts for it show up here.</p> : null}
-          {settings && settings.keywords.length > 0 ? (
-            <button type="button" className="reddit-quiet" disabled={watching} onClick={() => void refreshWatch()}>
-              {watching ? "Checking…" : "Check keywords"}
-            </button>
-          ) : null}
-          {watchError ? <p className="reddit-error">{watchError}</p> : null}
-          {hits && hits.length === 0 && settings && settings.keywords.length > 0 && !watching && !watchError ? <p className="reddit-empty">Nothing new turned up for those keywords.</p> : null}
-          {hits && hits.length > 0 ? (
-            <ul className="reddit-runs">
-              {hits.map((hit, index) => (
-                <li key={`${hit.keyword}-${hit.url}-${index}`}>
-                  <a href={hit.url}>
-                    <strong>{hit.title}</strong>
-                    <span>
-                      {hit.keyword} · r/{hit.subreddit}
-                      {hit.score == null ? "" : ` · ${hit.score.toLocaleString()} points`}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </section>
-      ) : null}
+      {page === "context" ? <ContextPanel domain={workspace} /> : null}
 
       {page === "settings" ? (
-        <SettingsPanel name={me?.name || ""} email={me?.email || ""} runs={runs ?? []} onSignOut={() => void leave()} />
+        <SettingsPanel name={me?.name || ""} email={me?.email || ""} onSignOut={() => void leave()} />
       ) : null}
 
       {page === "lookup" && shown ? (
@@ -682,27 +615,42 @@ export function RedditStudio({ page }: { page: Panel }) {
           <div className="reddit-head">
             <p className="reddit-kicker">{shown.domain}</p>
             <h1>{shown.name}</h1>
-            {shown.summary ? <p className="reddit-summary">{shown.summary}</p> : null}
-            {shown.communities.length > 0 ? (
-              <p className="reddit-places">
-                <span>Post in</span>
-                {shown.communities.map((community) => (
-                  <a key={community.name} href={`https://www.reddit.com/r/${encodeURIComponent(community.name)}`}>
-                    r/{community.name}
-                  </a>
-                ))}
-              </p>
-            ) : null}
           </div>
 
-          {shown.users.length > 0 ? (
-            <ul className="reddit-users">
-              {shown.users.map((user) => (
-                <li key={user}>{user}</li>
-              ))}
-            </ul>
-          ) : null}
+          <div className="reddit-block">
+            <div className="reddit-places-head">
+              <h2>Communities</h2>
+              <div className="reddit-switch" role="group" aria-label="Community view">
+                <button type="button" aria-pressed={placeView === "visual"} onClick={() => setPlaceView("visual")}>
+                  Visual
+                </button>
+                <button type="button" aria-pressed={placeView === "table"} onClick={() => setPlaceView("table")}>
+                  Table
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="reddit-quiet"
+              disabled={adding || !shown.runId || places.length >= 400}
+              aria-busy={adding}
+              onClick={() => void addPlaces()}
+            >
+              {adding ? (
+                <span className="reddit-dots" aria-hidden="true"><i /><i /><i /></span>
+              ) : null}
+              {adding ? "Searching" : "More subreddits"}
+            </button>
+            {addNote ? <p className="reddit-error">{addNote}</p> : null}
+            {places.length > 0 ? (
+              <CommunityViews communities={places} view={placeView} threads={communityThreads} />
+            ) : (
+              <p className="reddit-empty">No community came back for {shown.domain}.</p>
+            )}
+          </div>
 
+          <div className="reddit-block">
+            <h2>Posts</h2>
           <ThreadBoard
             report={shown}
             drafts={drafts}
@@ -710,35 +658,7 @@ export function RedditStudio({ page }: { page: Panel }) {
             draftErrors={draftErrors}
             onDraft={(target) => void writeDraft(shown, target)}
           />
-        </section>
-      ) : page === "lookup" ? (
-        <section className="reddit-dash-rest">
-          <dl className="reddit-metrics">
-            <div>
-              <dt>Recent lookups</dt>
-              <dd>{runs ? runs.filter((run) => !gone.has(run.id)).length : "—"}</dd>
-            </div>
-            <div>
-              <dt>Keywords</dt>
-              <dd>{settings ? settings.keywords.length : "—"}</dd>
-            </div>
-          </dl>
-          {recent.length > 0 ? (
-            <ul className="reddit-recent">
-              {recent.map((run) => (
-                <li key={run.id}>
-                  <Link href={`/reddit?run=${run.id}`}>
-                    <strong>{run.domain}</strong>
-                    <span>
-                      {when(run.createdAt)} · {run.communities} communities · {run.posts} posts
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : runs ? (
-            <p className="reddit-empty">No lookup yet. The ones you run show up here.</p>
-          ) : null}
+          </div>
         </section>
       ) : null}
       </div>
@@ -940,89 +860,183 @@ function groupThreads(report: RedditReport) {
   });
 }
 
-function SettingsPanel({
-  name,
-  email,
-  runs,
-  onSignOut,
-}: {
-  name: string;
-  email: string;
-  runs: { domain: string }[];
-  onSignOut: () => void;
-}) {
+function ContextPanel({ domain }: { domain: string | null }) {
   const { isAuthenticated } = useConvexAuth();
-  const settings = useQuery(api.reddit.settings, isAuthenticated ? {} : "skip");
-  const saveSettings = useMutation(api.reddit.saveSettings);
-  const saveContext = useMutation(api.reddit.saveContext);
-  const domains = useMemo(() => {
-    const seen = new Set<string>();
-    const list: string[] = [];
-    for (const run of runs) {
-      if (seen.has(run.domain)) continue;
-      seen.add(run.domain);
-      list.push(run.domain);
-    }
-    return list;
-  }, [runs]);
-  const [domain, setDomain] = useState(domains[0] ?? "");
   const context = useQuery(api.reddit.contextFor, isAuthenticated && domain ? { domain } : "skip");
+  const saveContext = useMutation(api.reddit.saveContext);
+  const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
   const [featureText, setFeatureText] = useState("");
   const [rules, setRules] = useState("");
   const [keyword, setKeyword] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
-  const [contextStamp, setContextStamp] = useState("");
-  const [ruleStamp, setRuleStamp] = useState("");
+  const [stamp, setStamp] = useState("");
   const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    if (!domain && domains[0]) setDomain(domains[0]);
-  }, [domain, domains]);
+  const [hits, setHits] = useState<WatchHit[] | null>(null);
+  const [watching, setWatching] = useState(false);
+  const [watchError, setWatchError] = useState("");
 
   useEffect(() => {
     if (!context || !domain) return;
-    const next = `${domain}:${context.summary}:${context.features.join("|")}`;
-    if (next === contextStamp) return;
+    const next = `${domain}:${context.name}:${context.summary}:${context.features.join("|")}:${context.rules}:${context.keywords.join("|")}`;
+    if (next === stamp) return;
+    setName(context.name);
     setSummary(context.summary);
     setFeatureText(context.features.join("\n"));
-    setContextStamp(next);
-  }, [context, contextStamp, domain]);
+    setRules(context.rules);
+    setKeywords(context.keywords);
+    setStamp(next);
+  }, [context, domain, stamp]);
 
-  useEffect(() => {
-    if (!settings) return;
-    const next = `${settings.rules}:${settings.keywords.join("|")}`;
-    if (next === ruleStamp) return;
-    setRules(settings.rules);
-    setKeywords(settings.keywords);
-    setRuleStamp(next);
-  }, [ruleStamp, settings]);
-
-  async function saveProduct() {
+  async function persist(next?: { keywords?: string[]; rules?: string }) {
     if (!domain) return;
     setNotice("");
     try {
       await saveContext({
         domain,
-        name: context?.name || domain,
+        name: name || context?.name || domain,
         summary,
         features: featureText.split("\n"),
+        rules: next?.rules ?? rules,
+        keywords: next?.keywords ?? keywords,
       });
       setNotice("Saved");
     } catch (caught) {
-      setNotice(caught instanceof Error ? caught.message : "Could not save.");
+      setNotice(plainError(caught, "Could not save."));
     }
   }
 
-  async function saveVoice(nextKeywords = keywords, nextRules = rules) {
-    setNotice("");
+  async function checkKeywords() {
+    if (!domain) return;
+    setWatching(true);
+    setWatchError("");
     try {
-      await saveSettings({ rules: nextRules, keywords: nextKeywords });
-      setNotice("Saved");
+      const next = await watchKeywords(domain);
+      setHits(next.hits);
+      setWatchError(next.error);
     } catch (caught) {
-      setNotice(caught instanceof Error ? caught.message : "Could not save.");
+      setHits([]);
+      setWatchError(plainError(caught, "The keyword check failed."));
+    } finally {
+      setWatching(false);
     }
   }
+
+  if (!domain) {
+    return (
+      <section className="reddit-panel">
+        <h1>Context</h1>
+        <p className="reddit-lead">Create a workspace first. Product information, reply rules, and keywords belong to that website.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="reddit-panel">
+      <h1>Context</h1>
+      <p className="reddit-kicker">{domain}</p>
+      {context === undefined ? (
+        <p className="reddit-lead">Loading…</p>
+      ) : context === null ? (
+        <p className="reddit-empty">This website has no product notes yet.</p>
+      ) : (
+        <dl className="reddit-settings">
+          <div>
+            <dt>Product</dt>
+            <dd>
+              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Product name" />
+              <textarea value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="What the product does" />
+              <textarea value={featureText} onChange={(event) => setFeatureText(event.target.value)} placeholder="One feature per line" />
+            </dd>
+          </div>
+          <div>
+            <dt>Reply rules</dt>
+            <dd>
+              <textarea value={rules} onChange={(event) => setRules(event.target.value)} placeholder="Tone, words to avoid, anything a draft for this website should follow" />
+            </dd>
+          </div>
+          <div>
+            <dt>Keywords</dt>
+            <dd>
+              <form
+                className="reddit-keywords"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const next = keyword.trim().replace(/\s+/g, " ");
+                  if (!next || keywords.includes(next) || keywords.length >= 8) return;
+                  const list = [...keywords, next];
+                  setKeywords(list);
+                  setKeyword("");
+                  void persist({ keywords: list });
+                }}
+              >
+                <input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="A brand, a competitor, a phrase" />
+                <button type="submit" className="reddit-quiet" disabled={!keyword.trim() || keywords.length >= 8}>Add</button>
+              </form>
+              {keywords.length > 0 ? (
+                <ul className="reddit-words">
+                  {keywords.map((item) => (
+                    <li key={item}>
+                      {item}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const list = keywords.filter((word) => word !== item);
+                          setKeywords(list);
+                          void persist({ keywords: list });
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="reddit-empty">None yet. These are checked for this website only.</p>}
+            </dd>
+          </div>
+        </dl>
+      )}
+      {context ? (
+        <button type="button" className="reddit-quiet" onClick={() => void persist()}>Save</button>
+      ) : null}
+      {notice ? <p className="reddit-lead">{notice}</p> : null}
+      {context && keywords.length > 0 ? (
+        <button type="button" className="reddit-quiet" disabled={watching} onClick={() => void checkKeywords()}>
+          {watching ? "Checking…" : "Check keywords"}
+        </button>
+      ) : null}
+      {watchError ? <p className="reddit-error">{watchError}</p> : null}
+      {hits && hits.length === 0 && keywords.length > 0 && !watching && !watchError ? <p className="reddit-empty">Nothing new turned up for those keywords.</p> : null}
+      {hits && hits.length > 0 ? (
+        <ul className="reddit-runs">
+          {hits.map((hit, index) => (
+            <li key={`${hit.keyword}-${hit.url}-${index}`}>
+              <a href={hit.url}>
+                <strong>{hit.title}</strong>
+                <span>
+                  {hit.keyword} · r/{hit.subreddit}
+                  {hit.score == null ? "" : ` · ${hit.score.toLocaleString()} points`}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function SettingsPanel({
+  name,
+  email,
+  onSignOut,
+}: {
+  name: string;
+  email: string;
+  onSignOut: () => void;
+}) {
+  const { isAuthenticated } = useConvexAuth();
+  const settings = useQuery(api.reddit.settings, isAuthenticated ? {} : "skip");
 
   return (
     <section className="reddit-panel">
@@ -1043,74 +1057,7 @@ function SettingsPanel({
             <span className="reddit-spent">From the tasks run on this account.</span>
           </dd>
         </div>
-        <div>
-          <dt>Product</dt>
-          <dd>
-            {domains.length === 0 ? <p className="reddit-empty">Look up a domain first. Its description will show up here.</p> : null}
-            {domains.length > 1 ? (
-              <select value={domain} onChange={(event) => setDomain(event.target.value)}>
-                {domains.map((item) => (
-                  <option key={item} value={item}>{item}</option>
-                ))}
-              </select>
-            ) : domain ? <p>{domain}</p> : null}
-            {domain ? (
-              <>
-                <textarea value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="What the product does" />
-                <textarea value={featureText} onChange={(event) => setFeatureText(event.target.value)} placeholder="One feature per line" />
-                <button type="button" className="reddit-quiet" onClick={() => void saveProduct()}>Save product</button>
-              </>
-            ) : null}
-          </dd>
-        </div>
-        <div>
-          <dt>Reply rules</dt>
-          <dd>
-            <textarea value={rules} onChange={(event) => setRules(event.target.value)} placeholder="Tone, words to avoid, anything the draft should follow" />
-            <button type="button" className="reddit-quiet" onClick={() => void saveVoice()}>Save rules</button>
-          </dd>
-        </div>
-        <div>
-          <dt>Keywords</dt>
-          <dd>
-            <form
-              className="reddit-keywords"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const next = keyword.trim();
-                if (!next || keywords.includes(next) || keywords.length >= 8) return;
-                const list = [...keywords, next];
-                setKeywords(list);
-                setKeyword("");
-                void saveVoice(list);
-              }}
-            >
-              <input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="A brand, a competitor, a phrase" />
-              <button type="submit" className="reddit-quiet">Add</button>
-            </form>
-            {keywords.length > 0 ? (
-              <ul>
-                {keywords.map((item) => (
-                  <li key={item}>
-                    {item}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const list = keywords.filter((word) => word !== item);
-                        setKeywords(list);
-                        void saveVoice(list, rules);
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="reddit-empty">None yet. Monitor uses these.</p>}
-          </dd>
-        </div>
       </dl>
-      {notice ? <p className="reddit-lead">{notice}</p> : null}
       <button type="button" className="reddit-signout" onClick={onSignOut}>
         Sign out
       </button>
@@ -1168,17 +1115,3 @@ function fromSaved(run: Doc<"redditRuns">): RedditReport {
   };
 }
 
-function when(ms: number) {
-  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(ms);
-}
-
-function TrashIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M3 4.5h10" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M6.2 4.4V3.2h3.6v1.2" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M4.4 4.5l.5 8.2h6.2l.5-8.2" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M6.6 7v3.4M9.4 7v3.4" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  );
-}

@@ -1,5 +1,5 @@
-import { RedditStudio } from "@/components/reddit/studio";
+import { redirect } from "next/navigation";
 
 export default function HistoryPage() {
-  return <RedditStudio page="history" />;
+  redirect("/reddit");
 }

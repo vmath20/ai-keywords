@@ -8,11 +8,10 @@ import { toolCatalog } from "@/lib/tools/catalog";
 import "./home.css";
 
 const PRODUCT = [
-  { href: "/reddit", label: "Find threads", detail: "Paste a domain and read the matches." },
-  { href: "/reddit/keywords", label: "Keywords", detail: "Check a phrase against new posts." },
-  { href: "/reddit/subreddits", label: "Subreddits", detail: "The communities from a lookup." },
+  { href: "/reddit", label: "Find threads", detail: "Communities and posts for one website." },
+  { href: "/reddit/context", label: "Context", detail: "Product, reply rules, and keywords for that site." },
+  { href: "/reddit/search", label: "Search", detail: "Find subreddits from a prompt." },
   { href: "/reddit/board", label: "Map", detail: "Phrases beside the rooms they showed up in." },
-  { href: "/reddit/history", label: "History", detail: "Lookups you have already run." },
 ];
 
 export function SiteFrame({

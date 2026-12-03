@@ -380,7 +380,7 @@ export async function draftReply(input: {
     `Product name: ${clip(name, 120)}`,
     `What it does, for your understanding only: ${clip(summary, 500)}`,
     features.length ? `Features you may name only when one is the direct answer: ${features.map((item) => clip(item, 80)).join("; ")}` : "",
-    saved?.rules ? `The account's reply rules, follow them: ${clip(saved.rules, 1000)}` : "",
+    saved?.rules ? `This website's reply rules, follow them: ${clip(saved.rules, 1000)}` : "",
     `Subreddit: r/${clip(subreddit, 80)}`,
     room.rules ? `Subreddit rules and description:\n${clip(room.rules, 1500)}` : "No subreddit rules came back. Do not invent any.",
     room.voice ? `Recent posts in that subreddit, match this length and tone:\n${clip(room.voice, 900)}` : "",
@@ -491,16 +491,13 @@ async function loadDraftContext(token: string, domain: string): Promise<DraftCon
   try {
     const client = new ConvexHttpClient(url);
     client.setAuth(token);
-    const [context, settings] = await Promise.all([
-      client.query(api.reddit.contextFor, { domain }),
-      client.query(api.reddit.settings, {}),
-    ]);
-    if (!context && !settings.rules) return settings.rules ? { name: "", summary: "", features: [], rules: settings.rules } : null;
+    const context = await client.query(api.reddit.contextFor, { domain });
+    if (!context) return null;
     return {
-      name: context?.name ?? "",
-      summary: context?.summary ?? "",
-      features: context?.features ?? [],
-      rules: settings.rules,
+      name: context.name,
+      summary: context.summary,
+      features: context.features,
+      rules: context.rules,
     };
   } catch {
     return null;
@@ -782,10 +779,12 @@ export async function mapQuestions(input: string): Promise<QuestionBoard> {
   }
 }
 
-export async function watchKeywords(): Promise<{ hits: WatchHit[]; error: string }> {
+export async function watchKeywords(domain: string): Promise<{ hits: WatchHit[]; error: string }> {
   try {
     const token = await authNext?.convexAuthNextjsAccessToken();
     if (!token) return { hits: [], error: "Sign in before checking keywords." };
+    const cleanDomain = domain.trim().toLowerCase();
+    if (!cleanDomain) return { hits: [], error: "Open a workspace before checking keywords." };
     return await tracked(token, async () => {
     const tregKey = process.env.TREG_TOKEN;
     if (!tregKey) return { hits: [], error: "Reddit lookup is not configured." };
@@ -793,8 +792,8 @@ export async function watchKeywords(): Promise<{ hits: WatchHit[]; error: string
     if (!url) return { hits: [], error: "" };
     const client = new ConvexHttpClient(url);
     client.setAuth(token);
-    const settings = await client.query(api.reddit.settings, {});
-    const keywords = settings.keywords.slice(0, 8);
+    const context = await client.query(api.reddit.contextFor, { domain: cleanDomain });
+    const keywords = (context?.keywords ?? []).slice(0, 8);
     if (!keywords.length) return { hits: [], error: "" };
     const batches = await Promise.all(keywords.map(async (keyword) => {
       const body = await reddit(tregKey, { query: keyword, sort: "new", filter: "posts", timeframe: "month" });

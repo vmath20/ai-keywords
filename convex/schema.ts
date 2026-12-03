@@ -219,6 +219,8 @@ export default defineSchema({
     name: v.string(),
     summary: v.string(),
     features: v.array(v.string()),
+    rules: v.optional(v.string()),
+    keywords: v.optional(v.array(v.string())),
     updatedAt: v.number(),
   })
     .index("by_user", ["userId"])

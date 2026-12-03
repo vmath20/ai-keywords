@@ -42,16 +42,32 @@ export const list = query({
       .query("redditRuns")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .order("desc")
-      .take(24);
-    return runs.map((run) => ({
-      id: run._id,
-      domain: run.domain,
-      name: run.name,
-      createdAt: run.createdAt,
-      communities: run.communities.length,
-      posts: run.posts.length,
-      comments: run.comments.length,
-    }));
+      .take(200);
+    const seen = new Set<string>();
+    const rows: Array<{
+      id: (typeof runs)[number]["_id"];
+      domain: string;
+      name: string;
+      createdAt: number;
+      communities: number;
+      posts: number;
+      comments: number;
+    }> = [];
+    for (const run of runs) {
+      const key = run.domain.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({
+        id: run._id,
+        domain: run.domain,
+        name: run.name,
+        createdAt: run.createdAt,
+        communities: run.communities.length,
+        posts: run.posts.length,
+        comments: run.comments.length,
+      });
+    }
+    return rows;
   },
 });
 
@@ -89,19 +105,37 @@ export const save = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
-    return await ctx.db.insert("redditRuns", {
+    const features = (args.features ?? []).slice(0, 8);
+    const runId = await ctx.db.insert("redditRuns", {
       userId,
       domain: args.domain,
       name: args.name,
       summary: args.summary,
       users: args.users.slice(0, 12),
       queries: args.queries.slice(0, 12),
-      features: (args.features ?? []).slice(0, 8),
+      features,
       communities: args.communities.slice(0, 100),
       posts: args.posts.slice(0, 100),
       comments: args.comments.slice(0, 100),
       createdAt: Date.now(),
     });
+    const existing = await ctx.db
+      .query("redditContexts")
+      .withIndex("by_user_domain", (q) => q.eq("userId", userId).eq("domain", args.domain))
+      .unique();
+    if (!existing) {
+      await ctx.db.insert("redditContexts", {
+        userId,
+        domain: args.domain,
+        name: args.name,
+        summary: args.summary,
+        features,
+        rules: "",
+        keywords: [],
+        updatedAt: Date.now(),
+      });
+    }
+    return runId;
   },
 });
 
@@ -231,15 +265,24 @@ export const contextFor = query({
       .query("redditContexts")
       .withIndex("by_user_domain", (q) => q.eq("userId", userId).eq("domain", domain))
       .unique();
-    if (saved) return { name: saved.name, summary: saved.summary, features: saved.features, saved: true };
+    if (saved) {
+      return {
+        name: saved.name,
+        summary: saved.summary,
+        features: saved.features,
+        rules: saved.rules ?? "",
+        keywords: saved.keywords ?? [],
+        saved: true,
+      };
+    }
     const runs = await ctx.db
       .query("redditRuns")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .order("desc")
-      .take(24);
-    const run = runs.find((item) => item.domain === domain);
+      .take(200);
+    const run = runs.find((item) => item.domain.toLowerCase() === domain);
     if (!run) return null;
-    return { name: run.name, summary: run.summary, features: run.features ?? [], saved: false };
+    return { name: run.name, summary: run.summary, features: run.features ?? [], rules: "", keywords: [], saved: false };
   },
 });
 
@@ -249,6 +292,8 @@ export const saveContext = mutation({
     name: v.string(),
     summary: v.string(),
     features: v.array(v.string()),
+    rules: v.optional(v.string()),
+    keywords: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
@@ -261,7 +306,11 @@ export const saveContext = mutation({
       .query("redditContexts")
       .withIndex("by_user_domain", (q) => q.eq("userId", userId).eq("domain", domain))
       .unique();
-    const patch = { name, summary, features, updatedAt: Date.now() };
+    const rules = (args.rules === undefined ? existing?.rules ?? "" : args.rules).replace(/\r\n/g, "\n").trim().slice(0, 1000);
+    const keywords = args.keywords === undefined
+      ? existing?.keywords ?? []
+      : [...new Set(args.keywords.map((item) => item.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 8);
+    const patch = { name, summary, features, rules, keywords, updatedAt: Date.now() };
     if (existing) {
       await ctx.db.patch(existing._id, patch);
       return existing._id;

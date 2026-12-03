@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authNext } from "@/lib/auth-server";
 import { siteOrigin } from "@/lib/pending-site";
 
-const redditPages = new Set(["keywords", "subreddits", "search", "board", "history", "settings"]);
+const redditPages = new Set(["keywords", "subreddits", "search", "board", "history", "settings", "context"]);
 
 // A client navigation or prefetch that receives a 307 follows it with the
 // router headers still attached. The login page then comes back as a document
