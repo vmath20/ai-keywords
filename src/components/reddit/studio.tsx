@@ -7,7 +7,6 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { NinjaMark } from "@/components/ninja-mark";
 import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditCommunity, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
 import { QuestionBoard } from "@/components/reddit/board";
@@ -334,10 +333,6 @@ export function RedditStudio({ page }: { page: Panel }) {
     <div className="reddit">
       <header className="reddit-bar">
         <div className="reddit-brand">
-          <Link href="/" className="reddit-mark">
-            <NinjaMark />
-            Reddit Ninja
-          </Link>
           <nav className="reddit-nav">
             {NAV.map((item) => (
               <Link

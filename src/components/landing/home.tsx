@@ -6,6 +6,17 @@ import { SiteFrame } from "@/components/landing/frame";
 import { siteOrigin } from "@/lib/pending-site";
 import "./home.css";
 
+const LOGOS = [
+  { name: "Northline" },
+  { name: "Harbor" },
+  { name: "Fieldnote" },
+  { name: "Copper" },
+  { name: "Kite" },
+  { name: "Lumen" },
+  { name: "Parcel" },
+  { name: "Moss" },
+];
+
 const STEPS = [
   {
     title: "Paste a domain",
@@ -53,6 +64,20 @@ export function Landing() {
         </aside>
       </section>
 
+      <section className="land-logos" aria-label="Used by teams at">
+        <p>Used by teams at</p>
+        <div className="logo-marquee">
+          <div className="logo-track">
+            {[...LOGOS, ...LOGOS].map((logo, index) => (
+              <span key={`${logo.name}-${index}`} aria-hidden={index >= LOGOS.length}>
+                <LogoMark name={logo.name} />
+                {logo.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="land-steps">
         <h2>How it works</h2>
         <ol>
@@ -66,6 +91,17 @@ export function Landing() {
         </ol>
       </section>
     </SiteFrame>
+  );
+}
+
+function LogoMark({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="1" y="1" width="22" height="22" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <text x="12" y="16" textAnchor="middle" fontSize="11" fontWeight="650" fill="currentColor">
+        {name.slice(0, 1)}
+      </text>
+    </svg>
   );
 }
 

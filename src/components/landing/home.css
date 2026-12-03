@@ -294,6 +294,7 @@ a.land-home {
 
 .land-page .land-bar,
 .land-page .land-hero,
+.land-page .land-logos,
 .land-page .land-steps,
 .land-page .land-gets,
 .land-page .land-stage,
@@ -546,8 +547,59 @@ a.land-home {
   color: #f6f3ec;
 }
 
+.land-logos {
+  margin-top: 72px;
+}
+
+.land-logos > p {
+  margin: 0 0 18px;
+  color: #6b645b;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.logo-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
+.logo-track {
+  display: flex;
+  width: max-content;
+  gap: 42px;
+  animation: logo-slide 36s linear infinite;
+}
+
+.logo-track span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #1c1917;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.logo-track svg {
+  width: 28px;
+  height: 28px;
+}
+
+@keyframes logo-slide {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-track { animation: none; }
+}
+
 .land-steps {
-  margin-top: 28px;
+  margin-top: 88px;
 }
 
 .land-steps h2 {
@@ -1231,6 +1283,7 @@ a.land-home {
 
   .land-page .land-bar,
   .land-page .land-hero,
+  .land-page .land-logos,
   .land-page .land-steps,
   .land-page .land-gets,
   .land-page .land-stage,
