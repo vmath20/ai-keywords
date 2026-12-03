@@ -24,7 +24,6 @@ export function SiteFrame({
 }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const enter = isAuthenticated ? "/reddit" : "/login?next=%2Freddit";
-  const [open, setOpen] = useState<"tools" | null>(null);
   const [menu, setMenu] = useState(false);
   const barRef = useRef<HTMLElement>(null);
 
@@ -34,18 +33,12 @@ export function SiteFrame({
   }
 
   useEffect(() => {
-    if (!open && !menu) return;
+    if (!menu) return;
     function close(event: PointerEvent) {
-      if (!barRef.current?.contains(event.target as Node)) {
-        setOpen(null);
-        setMenu(false);
-      }
+      if (!barRef.current?.contains(event.target as Node)) setMenu(false);
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(null);
-        setMenu(false);
-      }
+      if (event.key === "Escape") setMenu(false);
     }
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", onKey);
@@ -53,7 +46,7 @@ export function SiteFrame({
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, menu]);
+  }, [menu]);
 
   return (
     <main className="land land-page">
@@ -65,37 +58,22 @@ export function SiteFrame({
           type="button"
           className="land-burger"
           aria-expanded={menu}
-          onClick={() => {
-            setOpen(null);
-            setMenu((value) => !value);
-          }}
+          onClick={() => setMenu((value) => !value)}
         >
           Menu
         </button>
         <nav className="land-nav" data-open={menu}>
           <div className="land-drop">
-            <button
-              type="button"
-              aria-expanded={open === "tools"}
-              aria-current={current === "tools" ? "page" : undefined}
-              onClick={() => setOpen((value) => (value === "tools" ? null : "tools"))}
-            >
+            <Link href="/tools" aria-current={current === "tools" ? "page" : undefined} onClick={() => setMenu(false)}>
               Tools
-            </button>
-            {open === "tools" ? (
-              <div className="land-pop" role="menu">
-                <Link href="/tools" role="menuitem" onClick={() => { setOpen(null); setMenu(false); }}>
-                  <strong>All tools</strong>
-                  <span>Nine tools, each on its own page.</span>
+            </Link>
+            <div className="land-pop" role="menu">
+              {toolCatalog.map((tool) => (
+                <Link key={tool.slug} href={`/tools/${tool.slug}`} role="menuitem" onClick={() => setMenu(false)}>
+                  {tool.name}
                 </Link>
-                {toolCatalog.map((tool) => (
-                  <Link key={tool.slug} href={`/tools/${tool.slug}`} role="menuitem" onClick={() => { setOpen(null); setMenu(false); }}>
-                    <strong>{tool.name}</strong>
-                    <span>{tool.detail}</span>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
+              ))}
+            </div>
           </div>
           <Link href="/glossary" aria-current={current === "glossary" ? "page" : undefined} onClick={() => setMenu(false)}>
             Glossary

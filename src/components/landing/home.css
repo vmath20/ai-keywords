@@ -333,6 +333,7 @@ a.land-home {
 }
 
 .land-page .land-nav > a,
+.land-page .land-drop > a,
 .land-page .land-drop > button {
   font-size: 17px;
 }
@@ -370,6 +371,7 @@ a.land-home {
 }
 
 .land-nav > a,
+.land-drop > a,
 .land-drop > button {
   border: 0;
   background: transparent;
@@ -383,6 +385,7 @@ a.land-home {
 }
 
 .land-nav > a[aria-current="page"],
+.land-drop > a[aria-current="page"],
 .land-drop > button[aria-current="page"] {
   font-weight: 650;
 }
@@ -392,44 +395,37 @@ a.land-home {
 }
 
 .land-pop {
+  display: none;
   position: absolute;
-  top: calc(100% + 12px);
-  left: 0;
-  width: 280px;
-  max-height: 70vh;
-  overflow: auto;
-  display: grid;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 188px;
+  padding: 6px;
   background: #fffdf8;
-  border: 1px solid #1c1917;
+  border: 1px solid rgba(28, 25, 23, 0.1);
+  box-shadow: 0 10px 24px rgba(28, 25, 23, 0.08);
   z-index: 7;
 }
 
-.land-pop a {
+.land-drop:hover .land-pop,
+.land-drop:focus-within .land-pop {
   display: grid;
-  gap: 2px;
+}
+
+.land-pop a {
+  display: block;
   border: 0;
-  border-top: 1px solid #efe8db;
   height: auto;
-  padding: 12px 14px;
-  color: inherit;
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.land-pop a:first-child {
-  border-top: 0;
-}
-
-.land-pop strong {
+  padding: 7px 10px;
+  color: #1c1917;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
+  text-decoration: none;
 }
 
-.land-pop span {
-  color: #6b645b;
-  font-size: 13px;
-  line-height: 1.35;
-  font-weight: 450;
+.land-pop a:hover {
+  background: #f3efe6;
 }
 
 .land-signin {
@@ -584,9 +580,10 @@ a.land-home {
   white-space: nowrap;
 }
 
-.logo-track svg {
+.logo-track img {
   width: 28px;
   height: 28px;
+  object-fit: contain;
 }
 
 @keyframes logo-slide {
@@ -1194,6 +1191,7 @@ a.land-home {
   }
 
   .land-nav > a,
+  .land-drop > a,
   .land-drop > button {
     padding: 12px 14px;
     text-align: left;
@@ -1208,11 +1206,15 @@ a.land-home {
   }
 
   .land-pop {
+    display: grid;
     position: static;
+    transform: none;
     width: auto;
     max-height: none;
+    padding: 0 8px 8px 22px;
     border: 0;
-    border-top: 1px solid #efe8db;
+    box-shadow: none;
+    background: transparent;
   }
 
   .land-page .land-hero {

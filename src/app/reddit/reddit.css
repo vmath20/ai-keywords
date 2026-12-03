@@ -1317,10 +1317,42 @@
 
 .land-page .reddit {
   width: min(1120px, 100%);
-  min-height: 0;
+  min-height: calc(100vh - 120px);
   margin: 12px auto 0;
-  padding: 4px 0 56px;
+  padding: 4px 0 72px;
   background: transparent;
+}
+
+.reddit-runs li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid #1c1917;
+}
+
+.reddit-runs li a {
+  flex: 1;
+  border-top: 0;
+  padding-right: 0;
+}
+
+.reddit-runs .reddit-delete {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #6b645b;
+  cursor: pointer;
+}
+
+.reddit-delete:hover {
+  color: #1c1917;
 }
 
 .land-page .reddit-bar {

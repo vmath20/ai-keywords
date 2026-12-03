@@ -55,6 +55,16 @@ export const list = query({
   },
 });
 
+export const remove = mutation({
+  args: { runId: v.id("redditRuns") },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const run = await ctx.db.get(args.runId);
+    if (!run || run.userId !== userId) return;
+    await ctx.db.delete(args.runId);
+  },
+});
+
 export const get = query({
   args: { runId: v.id("redditRuns") },
   handler: async (ctx, args) => {

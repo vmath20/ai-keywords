@@ -55,6 +55,7 @@ export function RedditStudio({ page }: { page: Panel }) {
   const [activeId, setActiveId] = useState<Id<"redditRuns"> | null>(null);
   const saved = useQuery(api.reddit.get, activeId ? { runId: activeId } : "skip");
   const saveDraft = useMutation(api.reddit.saveDraft);
+  const removeRun = useMutation(api.reddit.remove);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, DraftState>>({});
@@ -484,6 +485,20 @@ export function RedditStudio({ page }: { page: Panel }) {
                       {when(run.createdAt)} · {run.posts} posts · {run.comments} comments · {run.communities} communities
                     </span>
                   </Link>
+                  <button
+                    type="button"
+                    className="reddit-delete"
+                    aria-label={`Delete ${run.domain}`}
+                    onClick={() => {
+                      if (window.sessionStorage.getItem("reddit-ninja-run") === run.id) {
+                        window.sessionStorage.removeItem("reddit-ninja-run");
+                      }
+                      if (activeId === run.id) setActiveId(null);
+                      void removeRun({ runId: run.id });
+                    }}
+                  >
+                    <TrashIcon />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -1004,4 +1019,15 @@ function fromSaved(run: Doc<"redditRuns">): RedditReport {
 
 function when(ms: number) {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(ms);
+}
+
+function TrashIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3 4.5h10" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M6.2 4.4V3.2h3.6v1.2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M4.4 4.5l.5 8.2h6.2l.5-8.2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M6.6 7v3.4M9.4 7v3.4" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
 }

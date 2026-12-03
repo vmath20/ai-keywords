@@ -7,14 +7,12 @@ import { siteOrigin } from "@/lib/pending-site";
 import "./home.css";
 
 const LOGOS = [
-  { name: "Northline" },
-  { name: "Harbor" },
-  { name: "Fieldnote" },
-  { name: "Copper" },
-  { name: "Kite" },
-  { name: "Lumen" },
-  { name: "Parcel" },
-  { name: "Moss" },
+  { name: "Koyal", src: "https://media.brand.dev/3e36c4b7-b018-42cf-840f-07835fdde567.svg" },
+  { name: "YouFlow", src: "https://media.brand.dev/0923f169-ea8d-496a-b14f-cc1f012b62a1.png" },
+  { name: "AirFrame", src: "https://media.brand.dev/ee44542c-e34d-4cc8-9b24-58d862eeefb5.png" },
+  { name: "Stackfull", src: "https://media.brand.dev/abc10499-f409-4e4c-9bfa-bbd60e484f25.svg" },
+  { name: "GitRead", src: "https://media.brand.dev/58c9692c-a4bf-425b-b4a9-b494377061b3.png" },
+  { name: "Typefolio", src: "https://media.brand.dev/35da3e5d-e1c0-4420-ab5b-2019f06e9c83.svg" },
 ];
 
 const STEPS = [
@@ -70,7 +68,7 @@ export function Landing() {
           <div className="logo-track">
             {[...LOGOS, ...LOGOS].map((logo, index) => (
               <span key={`${logo.name}-${index}`} aria-hidden={index >= LOGOS.length}>
-                <LogoMark name={logo.name} />
+                <img src={logo.src} alt="" />
                 {logo.name}
               </span>
             ))}
@@ -91,17 +89,6 @@ export function Landing() {
         </ol>
       </section>
     </SiteFrame>
-  );
-}
-
-function LogoMark({ name }: { name: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="1" y="1" width="22" height="22" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <text x="12" y="16" textAnchor="middle" fontSize="11" fontWeight="650" fill="currentColor">
-        {name.slice(0, 1)}
-      </text>
-    </svg>
   );
 }
 
