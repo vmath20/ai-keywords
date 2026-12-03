@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
 import type { RedditCommunity } from "@/app/reddit/find";
+import { csvName, downloadCsv } from "@/lib/csv";
 
 type SortKey = "name" | "mentions" | "why";
 
@@ -18,10 +19,12 @@ export function CommunityViews({
   communities,
   view,
   threads = [],
+  domain = "workspace",
 }: {
   communities: RedditCommunity[];
   view: "visual" | "table";
   threads?: CommunityThread[];
+  domain?: string;
 }) {
   const [query, setQuery] = useState("");
   const filtered = useMemo(() => {
@@ -44,7 +47,7 @@ export function CommunityViews({
       {filtered.length === 0 ? (
         <p className="reddit-empty">Nothing matches that.</p>
       ) : view === "table" ? (
-        <CommunityTable communities={filtered} />
+        <CommunityTable communities={filtered} threads={threads} domain={domain} />
       ) : (
         <CommunityField communities={filtered} threads={threads} />
       )}
@@ -150,7 +153,15 @@ function CommunityField({
   );
 }
 
-function CommunityTable({ communities }: { communities: RedditCommunity[] }) {
+function CommunityTable({
+  communities,
+  threads,
+  domain,
+}: {
+  communities: RedditCommunity[];
+  threads: CommunityThread[];
+  domain: string;
+}) {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
     key: "mentions",
     dir: "desc",
@@ -173,28 +184,64 @@ function CommunityTable({ communities }: { communities: RedditCommunity[] }) {
     );
   }
 
+  function exportCsv() {
+    const body: Array<Array<string | number | null>> = [];
+    for (const item of rows) {
+      const matched = threadsFor(item.name, threads, 40);
+      if (matched.length === 0) {
+        body.push([item.name, item.mentions, item.why, "", "", ""]);
+        continue;
+      }
+      for (const thread of matched) {
+        body.push([item.name, item.mentions, item.why, thread.title, thread.url, thread.score]);
+      }
+    }
+    downloadCsv(csvName(domain, "communities"), ["Subreddit", "Posts", "Why it fits", "Thread", "URL", "Score"], body);
+  }
+
   return (
-    <div className="reddit-sheet">
-      <table>
-        <thead>
-          <tr>
-            <SortHeader label="Subreddit" sortKey="name" sort={sort} onChoose={choose} />
-            <SortHeader label="Posts" sortKey="mentions" sort={sort} onChoose={choose} />
-            <SortHeader label="Why it fits" sortKey="why" sort={sort} onChoose={choose} />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((item) => (
-            <tr key={item.name}>
-              <td>
-                <a href={redditUrl(item.name)}>r/{item.name}</a>
-              </td>
-              <td>{item.mentions}</td>
-              <td>{item.why}</td>
+    <div className="reddit-sheet-wrap">
+      <button type="button" className="reddit-quiet" onClick={exportCsv}>Export CSV</button>
+      <div className="reddit-sheet">
+        <table>
+          <thead>
+            <tr>
+              <SortHeader label="Subreddit" sortKey="name" sort={sort} onChoose={choose} />
+              <SortHeader label="Posts" sortKey="mentions" sort={sort} onChoose={choose} />
+              <th>Threads</th>
+              <SortHeader label="Why it fits" sortKey="why" sort={sort} onChoose={choose} />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((item) => {
+              const matched = threadsFor(item.name, threads, 40);
+              return (
+                <tr key={item.name}>
+                  <td>
+                    <a href={redditUrl(item.name)}>r/{item.name}</a>
+                  </td>
+                  <td>{item.mentions}</td>
+                  <td>
+                    {matched.length > 0 ? (
+                      <ul className="reddit-thread-list">
+                        {matched.map((thread) => (
+                          <li key={thread.id}>
+                            <a href={thread.url}>{thread.title}</a>
+                            {thread.score !== null ? <span>Score {thread.score.toLocaleString()}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td>{item.why}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -221,9 +268,9 @@ function SortHeader({
   );
 }
 
-function threadsFor(name: string, threads: CommunityThread[]) {
+function threadsFor(name: string, threads: CommunityThread[], limit = 5) {
   const key = name.toLowerCase();
-  return threads.filter((thread) => thread.subreddit.toLowerCase() === key).slice(0, 5);
+  return threads.filter((thread) => thread.subreddit.toLowerCase() === key).slice(0, limit);
 }
 
 function popStyle(rect: DOMRect): CSSProperties {

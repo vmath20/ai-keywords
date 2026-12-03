@@ -38,7 +38,7 @@ function logoKey(value: string) {
 
 async function load(ctx: QueryCtx, domains: string[]) {
   const result: Record<string, string | null> = {};
-  for (const raw of domains.slice(0, 24)) {
+  for (const raw of domains.slice(0, 80)) {
     const domain = logoKey(raw);
     if (!domain.startsWith("name:") && !domain.includes(".")) continue;
     const row = await ctx.db

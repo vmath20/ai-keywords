@@ -303,6 +303,18 @@
   resize: vertical;
 }
 
+.reddit-settings textarea.reddit-field-summary {
+  min-height: 148px;
+}
+
+.reddit-settings textarea.reddit-field-features {
+  min-height: 196px;
+}
+
+.reddit-settings textarea.reddit-field-rules {
+  min-height: 128px;
+}
+
 .reddit-settings .reddit-quiet {
   margin-top: 14px;
 }
@@ -1994,10 +2006,21 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 6px;
-  background: #1c1917;
-  color: #fffdf8;
   font-size: 12px;
   font-weight: 600;
+}
+
+.land-app span.reddit-work-mark {
+  background: #1c1917;
+  color: #fffdf8;
+}
+
+.land-app img.reddit-work-mark {
+  display: block;
+  object-fit: contain;
+  padding: 2px;
+  border: 1px solid #e0d8cc;
+  background: #fffdf8;
 }
 
 .land-app .reddit-work-menu {
@@ -2096,6 +2119,199 @@
   right: auto;
   left: calc(100% + 12px);
   width: 240px;
+}
+
+.reddit-create {
+  height: 44px;
+  margin-top: 18px;
+  padding: 0 18px;
+  border: 0;
+  background: #1c1917;
+  color: #f6f3ec;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.reddit-context-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.reddit-context-brand h1 {
+  margin: 0;
+}
+
+.reddit-context-brand .reddit-kicker {
+  margin: 4px 0 0;
+}
+
+.land-app .reddit-context-brand .reddit-work-mark {
+  width: 48px;
+  height: 48px;
+  font-size: 20px;
+}
+
+.reddit-danger {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid #e0d8cc;
+}
+
+.reddit-danger p {
+  margin: 0 0 12px;
+}
+
+.reddit-danger button:not(.reddit-quiet) {
+  height: 36px;
+  margin-right: 8px;
+  padding: 0 14px;
+  border: 1px solid #9a3412;
+  background: transparent;
+  color: #9a3412;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reddit-sheet-wrap {
+  margin-top: 8px;
+}
+
+.reddit-sheet-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.reddit-sheet-tools .reddit-sheet-filter {
+  margin: 0;
+}
+
+.reddit-sheet thead th:not(:has(button)) {
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.reddit-sheet-posts td:nth-child(2) {
+  width: auto;
+  text-align: left;
+  font-variant-numeric: normal;
+}
+
+.reddit-sheet-posts td:nth-child(6),
+.reddit-sheet-posts td:nth-child(7) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reddit-thread-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reddit-thread-list li + li {
+  margin-top: 8px;
+}
+
+.reddit-thread-list span {
+  display: block;
+  color: #6b645b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.reddit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.reddit-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(28, 25, 23, 0.36);
+  cursor: pointer;
+}
+
+.reddit-modal form {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 28px 28px 24px;
+  border: 1px solid #e0d8cc;
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 24px 60px rgba(28, 25, 23, 0.16);
+}
+
+.reddit-modal h2 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.04em;
+}
+
+.reddit-modal p {
+  margin: 10px 0 18px;
+  color: #3f3a34;
+  line-height: 1.45;
+}
+
+.reddit-modal label {
+  display: grid;
+  gap: 8px;
+}
+
+.reddit-modal label span {
+  color: #6b645b;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reddit-modal input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #1c1917;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+
+.reddit-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.reddit-modal-actions button[type="submit"] {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  background: #1c1917;
+  color: #fffdf8;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reddit-modal-actions button:disabled,
+.reddit-danger button:disabled,
+.reddit-create:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 @media (max-width: 860px) {

@@ -318,3 +318,32 @@ export const saveContext = mutation({
     return await ctx.db.insert("redditContexts", { userId, domain, ...patch });
   },
 });
+
+export const removeWorkspace = mutation({
+  args: { domain: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const domain = args.domain.trim().toLowerCase();
+    if (!domain) return 0;
+    const runs = await ctx.db
+      .query("redditRuns")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    let removed = 0;
+    for (const run of runs) {
+      if (run.domain.toLowerCase() !== domain) continue;
+      await ctx.db.delete(run._id);
+      removed += 1;
+    }
+    const contexts = await ctx.db
+      .query("redditContexts")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    for (const row of contexts) {
+      if (row.domain.toLowerCase() !== domain) continue;
+      await ctx.db.delete(row._id);
+      removed += 1;
+    }
+    return removed;
+  },
+});

@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { mapQuestions, type BoardCell, type QuestionBoard } from "@/app/reddit/find";
+import { downloadCsv } from "@/lib/csv";
 
 export function QuestionBoard() {
   const [text, setText] = useState("");
@@ -55,6 +56,20 @@ export function QuestionBoard() {
       {board && !error && board.subreddits.length === 0 ? <p className="reddit-empty">This search did not return a post in a specific community.</p> : null}
       {board && board.subreddits.length > 0 ? (
         <div className="reddit-map">
+          <button
+            type="button"
+            className="reddit-quiet"
+            onClick={() => {
+              const body = board.cells.flatMap((cell) =>
+                cell.links.length
+                  ? cell.links.map((link) => [cell.phrase, cell.subreddit, cell.posts, cell.topScore, cell.topComments, link.title, link.url, link.score, link.comments])
+                  : [[cell.phrase, cell.subreddit, cell.posts, cell.topScore, cell.topComments, "", "", "", ""]],
+              );
+              downloadCsv("reddit-map.csv", ["Phrase", "Subreddit", "Posts", "Top score", "Top replies", "Thread", "URL", "Score", "Replies"], body);
+            }}
+          >
+            Export CSV
+          </button>
           <table>
             <caption>Posts returned for each phrase, by subreddit</caption>
             <thead>

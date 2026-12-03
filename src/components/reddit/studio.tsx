@@ -13,6 +13,8 @@ import { siteOrigin } from "@/lib/pending-site";
 import { QuestionBoard } from "@/components/reddit/board";
 import { CommunityViews } from "@/components/reddit/communities";
 import { NinjaMark } from "@/components/ninja-mark";
+import { useBrandLogos } from "@/components/onboard/use-logos";
+import { csvName, downloadCsv } from "@/lib/csv";
 
 let flightDomain = "";
 let flight: Promise<RedditReport> | null = null;
@@ -70,6 +72,7 @@ export function RedditStudio({ page }: { page: Panel }) {
   const [activeId, setActiveId] = useState<Id<"redditRuns"> | null>(null);
   const saved = useQuery(api.reddit.get, isAuthenticated && activeId ? { runId: activeId } : "skip");
   const saveDraft = useMutation(api.reddit.saveDraft);
+  const dropWorkspace = useMutation(api.reddit.removeWorkspace);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, DraftState>>({});
@@ -84,7 +87,12 @@ export function RedditStudio({ page }: { page: Panel }) {
   const placeRun = useRef("");
   const [draftingId, setDraftingId] = useState<string | null>(null);
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
-  const workspaces = useMemo(() => runs ?? [], [runs]);
+  const [goneDomains, setGoneDomains] = useState<Set<string>>(new Set());
+  const workspaces = useMemo(
+    () => (runs ?? []).filter((run) => !goneDomains.has(run.domain.toLowerCase())),
+    [runs, goneDomains],
+  );
+  const logos = useBrandLogos(isAuthenticated ? workspaces.map((item) => item.domain) : []);
 
   const shown = report ?? (saved ? fromSaved(saved) : null);
   const communityThreads = useMemo(() => {
@@ -276,6 +284,15 @@ export function RedditStudio({ page }: { page: Panel }) {
     };
   }, [switchOpen]);
 
+  useEffect(() => {
+    if (!creating || busy) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setCreating(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [creating, busy]);
+
   async function leave() {
     try {
       await signOut();
@@ -339,19 +356,62 @@ export function RedditStudio({ page }: { page: Panel }) {
     setDrafts({});
     setDraftErrors({});
     setSwitchOpen(false);
-    setCreating(false);
     try {
       const next = await findPlaces(value);
       setReport(next);
       setWebsite("");
       setWorkspace(next.domain);
+      setGoneDomains((current) => {
+        if (!current.has(next.domain.toLowerCase())) return current;
+        const cleared = new Set(current);
+        cleared.delete(next.domain.toLowerCase());
+        return cleared;
+      });
       window.localStorage.setItem(WORKSPACE_KEY, next.domain);
       if (next.runId) setActiveId(next.runId as Id<"redditRuns">);
+      setCreating(false);
       if (page !== "lookup" || runParam || domainParam) router.push("/reddit");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The Reddit lookup failed.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function deleteWorkspace(domain: string) {
+    const key = domain.toLowerCase();
+    const previous = workspace;
+    const previousId = activeId;
+    setGoneDomains((current) => new Set(current).add(key));
+    const remaining = workspaces.filter((item) => item.domain.toLowerCase() !== key);
+    const next = remaining[0];
+    if (workspace?.toLowerCase() === key) {
+      setReport(null);
+      setError("");
+      if (next) {
+        setWorkspace(next.domain);
+        setActiveId(next.id);
+        window.localStorage.setItem(WORKSPACE_KEY, next.domain);
+      } else {
+        setWorkspace(null);
+        setActiveId(null);
+        window.localStorage.removeItem(WORKSPACE_KEY);
+      }
+    }
+    try {
+      await dropWorkspace({ domain });
+    } catch (caught) {
+      setGoneDomains((current) => {
+        const restored = new Set(current);
+        restored.delete(key);
+        return restored;
+      });
+      if (previous?.toLowerCase() === key) {
+        setWorkspace(previous);
+        setActiveId(previousId);
+        window.localStorage.setItem(WORKSPACE_KEY, previous);
+      }
+      setError(plainError(caught, "That workspace could not be deleted."));
     }
   }
 
@@ -387,7 +447,6 @@ export function RedditStudio({ page }: { page: Panel }) {
   }
 
   const workLabel = workspace || "New workspace";
-  const workMark = (workspace || "+").trim().charAt(0).toUpperCase() || "+";
 
   return (
     <div className="reddit" data-collapsed={collapsed ? "true" : "false"}>
@@ -409,7 +468,7 @@ export function RedditStudio({ page }: { page: Panel }) {
                 setCreating(false);
               }}
             >
-              <span className="reddit-work-mark">{workMark}</span>
+              <SiteMark domain={workspace || "+"} logoUrl={workspace ? logos[workspace.toLowerCase()] : null} />
               <span className="reddit-work-copy">
                 <strong>{workLabel}</strong>
                 <small>Workspace</small>
@@ -427,45 +486,24 @@ export function RedditStudio({ page }: { page: Panel }) {
                     aria-current={item.domain === workspace ? "true" : undefined}
                     onClick={() => openWorkspace(item.domain)}
                   >
-                    <span className="reddit-work-mark">{item.domain.charAt(0).toUpperCase()}</span>
+                    <SiteMark domain={item.domain} logoUrl={logos[item.domain.toLowerCase()]} />
                     <span>{item.domain}</span>
                   </button>
                 ))}
-                {creating ? (
-                  <form
-                    className="reddit-work-form"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void createWorkspace(website);
-                    }}
-                  >
-                    <input
-                      value={website}
-                      onChange={(event) => setWebsite(event.target.value)}
-                      placeholder="boat.dev"
-                      inputMode="url"
-                      autoComplete="url"
-                      autoFocus
-                      required
-                    />
-                    <button type="submit" disabled={busy || !website.trim()}>
-                      {busy ? "Reading…" : "Create"}
-                    </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className="reddit-work-new"
-                    role="menuitem"
-                    onClick={() => {
-                      setWebsite("");
-                      setCreating(true);
-                    }}
-                  >
-                    <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-                    New workspace
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="reddit-work-new"
+                  role="menuitem"
+                  onClick={() => {
+                    setWebsite("");
+                    setError("");
+                    setSwitchOpen(false);
+                    setCreating(true);
+                  }}
+                >
+                  <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                  New workspace
+                </button>
               </div>
             ) : null}
           </div>
@@ -534,28 +572,17 @@ export function RedditStudio({ page }: { page: Panel }) {
           ) : workspaces.length === 0 ? (
             <>
               <p className="reddit-lead">Add a website. It becomes a workspace, and the communities and posts for that site show up here.</p>
-              <form
-                className="reddit-search"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void createWorkspace(website);
+              <button
+                type="button"
+                className="reddit-create"
+                onClick={() => {
+                  setWebsite("");
+                  setError("");
+                  setCreating(true);
                 }}
               >
-                <label className="reddit-field">
-                  <span>Website</span>
-                  <input
-                    value={website}
-                    onChange={(event) => setWebsite(event.target.value)}
-                    placeholder="boat.dev"
-                    inputMode="url"
-                    autoComplete="url"
-                    required
-                  />
-                </label>
-                <button type="submit" disabled={busy || !website.trim()}>
-                  Create workspace
-                </button>
-              </form>
+                New workspace
+              </button>
             </>
           ) : (
             <p className="reddit-lead">{workspace ? `Loading ${workspace}…` : "Choose a workspace."}</p>
@@ -604,7 +631,13 @@ export function RedditStudio({ page }: { page: Panel }) {
 
       {page === "board" ? <QuestionBoard /> : null}
 
-      {page === "context" ? <ContextPanel domain={workspace} /> : null}
+      {page === "context" ? (
+        <ContextPanel
+          domain={workspace}
+          logoUrl={workspace ? logos[workspace.toLowerCase()] : null}
+          onDelete={(domain) => deleteWorkspace(domain)}
+        />
+      ) : null}
 
       {page === "settings" ? (
         <SettingsPanel name={me?.name || ""} email={me?.email || ""} onSignOut={() => void leave()} />
@@ -612,38 +645,40 @@ export function RedditStudio({ page }: { page: Panel }) {
 
       {page === "lookup" && shown ? (
         <section className="reddit-report">
-          <div className="reddit-head">
-            <p className="reddit-kicker">{shown.domain}</p>
-            <h1>{shown.name}</h1>
+          <div className="reddit-places-head reddit-head">
+            <div>
+              <p className="reddit-kicker">{shown.domain}</p>
+              <h1>{shown.name}</h1>
+            </div>
+            <div className="reddit-switch" role="group" aria-label="Dashboard view">
+              <button type="button" aria-pressed={placeView === "visual"} onClick={() => setPlaceView("visual")}>
+                Visual
+              </button>
+              <button type="button" aria-pressed={placeView === "table"} onClick={() => setPlaceView("table")}>
+                Table
+              </button>
+            </div>
           </div>
 
           <div className="reddit-block">
             <div className="reddit-places-head">
               <h2>Communities</h2>
-              <div className="reddit-switch" role="group" aria-label="Community view">
-                <button type="button" aria-pressed={placeView === "visual"} onClick={() => setPlaceView("visual")}>
-                  Visual
-                </button>
-                <button type="button" aria-pressed={placeView === "table"} onClick={() => setPlaceView("table")}>
-                  Table
-                </button>
-              </div>
+              <button
+                type="button"
+                className="reddit-quiet"
+                disabled={adding || !shown.runId || places.length >= 400}
+                aria-busy={adding}
+                onClick={() => void addPlaces()}
+              >
+                {adding ? (
+                  <span className="reddit-dots" aria-hidden="true"><i /><i /><i /></span>
+                ) : null}
+                {adding ? "Searching" : "More subreddits"}
+              </button>
             </div>
-            <button
-              type="button"
-              className="reddit-quiet"
-              disabled={adding || !shown.runId || places.length >= 400}
-              aria-busy={adding}
-              onClick={() => void addPlaces()}
-            >
-              {adding ? (
-                <span className="reddit-dots" aria-hidden="true"><i /><i /><i /></span>
-              ) : null}
-              {adding ? "Searching" : "More subreddits"}
-            </button>
             {addNote ? <p className="reddit-error">{addNote}</p> : null}
             {places.length > 0 ? (
-              <CommunityViews communities={places} view={placeView} threads={communityThreads} />
+              <CommunityViews communities={places} view={placeView} threads={communityThreads} domain={shown.domain} />
             ) : (
               <p className="reddit-empty">No community came back for {shown.domain}.</p>
             )}
@@ -651,19 +686,225 @@ export function RedditStudio({ page }: { page: Panel }) {
 
           <div className="reddit-block">
             <h2>Posts</h2>
-          <ThreadBoard
-            report={shown}
-            drafts={drafts}
-            draftingId={draftingId}
-            draftErrors={draftErrors}
-            onDraft={(target) => void writeDraft(shown, target)}
-          />
+            {placeView === "table" ? (
+              <ThreadTable
+                report={shown}
+                drafts={drafts}
+                draftingId={draftingId}
+                draftErrors={draftErrors}
+                onDraft={(target) => void writeDraft(shown, target)}
+              />
+            ) : (
+              <ThreadBoard
+                report={shown}
+                drafts={drafts}
+                draftingId={draftingId}
+                draftErrors={draftErrors}
+                onDraft={(target) => void writeDraft(shown, target)}
+              />
+            )}
           </div>
         </section>
       ) : null}
       </div>
+      {creating ? (
+        <div className="reddit-modal" role="presentation">
+          <button type="button" className="reddit-modal-backdrop" aria-label="Close" disabled={busy} onClick={() => setCreating(false)} />
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-workspace-title"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void createWorkspace(website);
+            }}
+          >
+            <h2 id="new-workspace-title">New workspace</h2>
+            <p>Enter a website. Communities, posts, and context for that site stay in this workspace.</p>
+            <label>
+              <span>Website</span>
+              <input
+                value={website}
+                onChange={(event) => setWebsite(event.target.value)}
+                placeholder="boat.dev"
+                inputMode="url"
+                autoComplete="url"
+                autoFocus
+                required
+              />
+            </label>
+            {error ? <p className="reddit-error">{error}</p> : null}
+            <div className="reddit-modal-actions">
+              <button type="button" className="reddit-quiet" disabled={busy} onClick={() => setCreating(false)}>Cancel</button>
+              <button type="submit" disabled={busy || !website.trim()}>{busy ? "Reading…" : "Create"}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
+}
+
+function ThreadTable({
+  report,
+  drafts,
+  draftingId,
+  draftErrors,
+  onDraft,
+}: {
+  report: RedditReport;
+  drafts: Record<string, DraftState>;
+  draftingId: string | null;
+  draftErrors: Record<string, string>;
+  onDraft: (target: DraftTarget) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const rows = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const list = sheetRows(report);
+    if (!needle) return list;
+    return list.filter((row) => `${row.kind} ${row.subreddit} ${row.title} ${row.text} ${row.author} ${row.query}`.toLowerCase().includes(needle));
+  }, [query, report]);
+
+  function exportCsv() {
+    downloadCsv(
+      csvName(report.domain, "posts"),
+      ["Kind", "Subreddit", "Title", "Text", "Author", "Score", "Replies", "Search", "URL", "Draft"],
+      rows.map((row) => [row.kind, row.subreddit, row.title, row.text, row.author, row.score, row.replies, row.query, row.url, row.draft]),
+    );
+  }
+
+  if (sheetRows(report).length === 0) {
+    return <p className="reddit-empty">No post or comment came back with the search words in it.</p>;
+  }
+
+  return (
+    <div className="reddit-sheet-wrap">
+      <div className="reddit-sheet-tools">
+        <input
+          className="reddit-sheet-filter"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Filter posts and comments"
+          aria-label="Filter posts and comments"
+        />
+        <button type="button" className="reddit-quiet" onClick={exportCsv} disabled={rows.length === 0}>Export CSV</button>
+      </div>
+      {rows.length === 0 ? <p className="reddit-empty">Nothing matches that.</p> : (
+        <div className="reddit-sheet reddit-sheet-posts">
+          <table>
+            <thead>
+              <tr>
+                <th>Kind</th>
+                <th>Subreddit</th>
+                <th>Title</th>
+                <th>Text</th>
+                <th>Author</th>
+                <th>Score</th>
+                <th>Replies</th>
+                <th>Search</th>
+                <th>Draft</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const key = draftKey(row.kind === "Comment" ? "comment" : "post", row.id);
+                const draft = drafts[key];
+                const drafting = draftingId === key;
+                const error = draftErrors[key] ?? "";
+                return (
+                  <tr key={key}>
+                    <td>{row.kind}</td>
+                    <td><a href={`https://www.reddit.com/r/${encodeURIComponent(row.subreddit)}`}>r/{row.subreddit}</a></td>
+                    <td><a href={row.url}>{row.title || "Open"}</a></td>
+                    <td>{row.text || "—"}</td>
+                    <td>{row.author || "—"}</td>
+                    <td>{row.score ?? "—"}</td>
+                    <td>{row.replies ?? "—"}</td>
+                    <td>{row.query || "—"}</td>
+                    <td>
+                      {draft?.text || row.draft ? <span>{draft?.text || row.draft}</span> : (
+                        <button type="button" className="reddit-quiet" disabled={drafting} onClick={() => onDraft(row.target)}>
+                          {drafting ? "Writing…" : "Draft"}
+                        </button>
+                      )}
+                      {error ? <span className="reddit-draft-error">{error}</span> : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function sheetRows(report: RedditReport) {
+  const rows: Array<{
+    id: string;
+    kind: "Post" | "Comment";
+    subreddit: string;
+    title: string;
+    text: string;
+    author: string;
+    score: number | null;
+    replies: number | null;
+    query: string;
+    url: string;
+    draft: string;
+    target: DraftTarget;
+  }> = [];
+  for (const group of groupThreads(report)) {
+    for (const post of group.posts) {
+      rows.push({
+        id: post.id,
+        kind: "Post",
+        subreddit: post.subreddit,
+        title: post.title,
+        text: post.excerpt,
+        author: post.author ?? "",
+        score: post.score,
+        replies: post.comments,
+        query: post.query,
+        url: post.url,
+        draft: post.draft ?? "",
+        target: {
+          id: post.id,
+          kind: "post",
+          subreddit: post.subreddit,
+          title: post.title,
+          postText: post.excerpt,
+          commentText: "",
+        },
+      });
+    }
+    for (const comment of group.comments) {
+      rows.push({
+        id: comment.id,
+        kind: "Comment",
+        subreddit: comment.subreddit,
+        title: comment.postTitle,
+        text: comment.excerpt,
+        author: comment.author ?? "",
+        score: comment.votes,
+        replies: null,
+        query: comment.query,
+        url: comment.url,
+        draft: comment.draft ?? "",
+        target: {
+          id: comment.id,
+          kind: "comment",
+          subreddit: comment.subreddit,
+          title: comment.postTitle,
+          postText: comment.postExcerpt ?? "",
+          commentText: comment.excerpt,
+        },
+      });
+    }
+  }
+  return rows;
 }
 
 function ThreadBoard({
@@ -860,7 +1101,15 @@ function groupThreads(report: RedditReport) {
   });
 }
 
-function ContextPanel({ domain }: { domain: string | null }) {
+function ContextPanel({
+  domain,
+  logoUrl,
+  onDelete,
+}: {
+  domain: string | null;
+  logoUrl?: string | null;
+  onDelete: (domain: string) => Promise<void>;
+}) {
   const { isAuthenticated } = useConvexAuth();
   const context = useQuery(api.reddit.contextFor, isAuthenticated && domain ? { domain } : "skip");
   const saveContext = useMutation(api.reddit.saveContext);
@@ -875,6 +1124,8 @@ function ContextPanel({ domain }: { domain: string | null }) {
   const [hits, setHits] = useState<WatchHit[] | null>(null);
   const [watching, setWatching] = useState(false);
   const [watchError, setWatchError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!context || !domain) return;
@@ -933,8 +1184,13 @@ function ContextPanel({ domain }: { domain: string | null }) {
 
   return (
     <section className="reddit-panel">
-      <h1>Context</h1>
-      <p className="reddit-kicker">{domain}</p>
+      <div className="reddit-context-brand">
+        <SiteMark domain={domain} logoUrl={logoUrl} />
+        <div>
+          <h1>Context</h1>
+          <p className="reddit-kicker">{domain}</p>
+        </div>
+      </div>
       {context === undefined ? (
         <p className="reddit-lead">Loading…</p>
       ) : context === null ? (
@@ -945,14 +1201,14 @@ function ContextPanel({ domain }: { domain: string | null }) {
             <dt>Product</dt>
             <dd>
               <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Product name" />
-              <textarea value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="What the product does" />
-              <textarea value={featureText} onChange={(event) => setFeatureText(event.target.value)} placeholder="One feature per line" />
+              <textarea className="reddit-field-summary" rows={5} value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="What the product does" />
+              <textarea className="reddit-field-features" rows={7} value={featureText} onChange={(event) => setFeatureText(event.target.value)} placeholder="One feature per line" />
             </dd>
           </div>
           <div>
             <dt>Reply rules</dt>
             <dd>
-              <textarea value={rules} onChange={(event) => setRules(event.target.value)} placeholder="Tone, words to avoid, anything a draft for this website should follow" />
+              <textarea className="reddit-field-rules" rows={4} value={rules} onChange={(event) => setRules(event.target.value)} placeholder="Tone, words to avoid, anything a draft for this website should follow" />
             </dd>
           </div>
           <div>
@@ -1022,8 +1278,37 @@ function ContextPanel({ domain }: { domain: string | null }) {
           ))}
         </ul>
       ) : null}
+      <div className="reddit-danger">
+        {confirmDelete ? (
+          <>
+            <p>Delete {domain} and the communities, posts, and context saved for it?</p>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => {
+                setDeleting(true);
+                void onDelete(domain).finally(() => setDeleting(false));
+              }}
+            >
+              {deleting ? "Deleting…" : "Delete workspace"}
+            </button>
+            <button type="button" className="reddit-quiet" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</button>
+          </>
+        ) : (
+          <button type="button" className="reddit-quiet" onClick={() => setConfirmDelete(true)}>Delete workspace</button>
+        )}
+      </div>
     </section>
   );
+}
+
+function SiteMark({ domain, logoUrl }: { domain: string; logoUrl?: string | null }) {
+  const [failedUrl, setFailedUrl] = useState("");
+  const letter = domain.trim().charAt(0).toUpperCase() || "+";
+  if (logoUrl && failedUrl !== logoUrl) {
+    return <img className="reddit-work-mark" src={logoUrl} alt="" onError={() => setFailedUrl(logoUrl)} />;
+  }
+  return <span className="reddit-work-mark">{letter}</span>;
 }
 
 function SettingsPanel({
