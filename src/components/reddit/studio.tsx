@@ -33,12 +33,13 @@ type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" |
 type DraftState = { fit: boolean; text: string; note?: string };
 
 const NAV: { href: string; label: string; page: Panel }[] = [
-  { href: "/reddit", label: "Home", page: "lookup" },
+  { href: "/reddit", label: "Dashboard", page: "lookup" },
   { href: "/reddit/keywords", label: "Keywords", page: "monitor" },
   { href: "/reddit/subreddits", label: "Subreddits", page: "places" },
   { href: "/reddit/search", label: "Search", page: "subs" },
   { href: "/reddit/board", label: "Map", page: "board" },
   { href: "/reddit/history", label: "History", page: "history" },
+  { href: "/reddit/settings", label: "Settings", page: "settings" },
 ];
 
 export function RedditStudio({ page }: { page: Panel }) {
@@ -374,23 +375,23 @@ export function RedditStudio({ page }: { page: Panel }) {
     }
   }
 
+  const recent = (runs ?? []).filter((run) => !gone.has(run.id)).slice(0, 5);
+
   return (
     <div className="reddit">
-      <header className="reddit-bar">
-        <div className="reddit-brand">
-          <nav className="reddit-nav">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={page === item.page ? "page" : undefined}
-                onClick={() => setMenuOpen(false)}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+      <aside className="reddit-side">
+        <nav className="reddit-nav" aria-label="Dashboard">
+          {NAV.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={page === item.page ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
         <div className="reddit-account" ref={menuRef}>
           <button
             type="button"
@@ -408,16 +409,21 @@ export function RedditStudio({ page }: { page: Panel }) {
                 {me?.name || "Account"}
                 {me?.email ? <span>{me.email}</span> : null}
               </p>
-              <Link href="/reddit/settings" role="menuitem" onClick={() => setMenuOpen(false)}>
-                Settings
-              </Link>
               <button type="button" role="menuitem" onClick={() => void leave()}>
                 Sign out
               </button>
             </div>
           ) : null}
         </div>
-      </header>
+      </aside>
+      <div className="reddit-main">
+
+      {page === "lookup" && !shown ? (
+        <section className="reddit-panel reddit-dash">
+          <h1>Dashboard</h1>
+          <p className="reddit-lead">Paste a domain, or open a lookup you already ran.</p>
+        </section>
+      ) : null}
 
       {page === "lookup" ? <form className="reddit-search" onSubmit={submit}>
         <label className="reddit-field">
@@ -513,7 +519,7 @@ export function RedditStudio({ page }: { page: Panel }) {
               )}
             </>
           ) : runs && runs.length === 0 ? (
-            <p className="reddit-empty">Look up a domain on Home. The subreddits show up here.</p>
+            <p className="reddit-empty">Look up a domain on Dashboard. The subreddits show up here.</p>
           ) : null}
         </section>
       ) : null}
@@ -638,8 +644,36 @@ export function RedditStudio({ page }: { page: Panel }) {
           />
         </section>
       ) : page === "lookup" ? (
-        <p className="reddit-lead">Enter a domain. Each community becomes a board of the posts and comments where the product fits.</p>
+        <section className="reddit-dash-rest">
+          <dl className="reddit-metrics">
+            <div>
+              <dt>Recent lookups</dt>
+              <dd>{runs ? runs.filter((run) => !gone.has(run.id)).length : "—"}</dd>
+            </div>
+            <div>
+              <dt>Keywords</dt>
+              <dd>{settings ? settings.keywords.length : "—"}</dd>
+            </div>
+          </dl>
+          {recent.length > 0 ? (
+            <ul className="reddit-recent">
+              {recent.map((run) => (
+                <li key={run.id}>
+                  <Link href={`/reddit?run=${run.id}`}>
+                    <strong>{run.domain}</strong>
+                    <span>
+                      {when(run.createdAt)} · {run.communities} communities · {run.posts} posts
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : runs ? (
+            <p className="reddit-empty">No lookup yet. The ones you run show up here.</p>
+          ) : null}
+        </section>
       ) : null}
+      </div>
     </div>
   );
 }

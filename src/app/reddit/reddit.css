@@ -1291,6 +1291,28 @@
     padding: 20px 16px 48px;
   }
 
+  .land-page .reddit {
+    display: block;
+  }
+
+  .reddit-side {
+    position: static;
+    min-height: 0;
+    margin-bottom: 28px;
+  }
+
+  .reddit-side .reddit-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .reddit-side .reddit-menu {
+    top: 44px;
+    bottom: auto;
+    left: 0;
+  }
+
   .reddit-brand {
     flex-direction: column;
     align-items: flex-start;
@@ -1541,11 +1563,108 @@
 }
 
 .land-page .reddit {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  column-gap: 36px;
+  align-items: start;
   width: min(1120px, 100%);
   min-height: calc(100vh - 120px);
   margin: 12px auto 0;
   padding: 4px 0 72px;
   background: transparent;
+}
+
+.reddit-side {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: calc(100vh - 180px);
+}
+
+.reddit-side .reddit-nav {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.reddit-side .reddit-nav a {
+  padding: 8px 10px;
+}
+
+.reddit-side .reddit-nav a[aria-current="page"] {
+  background: #efe8db;
+}
+
+.reddit-side .reddit-menu {
+  top: auto;
+  right: auto;
+  bottom: 44px;
+  left: 0;
+}
+
+.reddit-main {
+  min-width: 0;
+}
+
+.reddit-dash .reddit-lead {
+  margin-left: 0;
+}
+
+.reddit-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  gap: 12px;
+  margin: 28px 0 0;
+}
+
+.reddit-metrics div {
+  border: 1px solid #1c1917;
+  background: #fffdf8;
+  padding: 16px 18px;
+}
+
+.reddit-metrics dt {
+  margin: 0;
+  color: #6b645b;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.reddit-metrics dd {
+  margin: 8px 0 0;
+  font-size: 36px;
+  font-weight: 560;
+  letter-spacing: -0.04em;
+}
+
+.reddit-recent {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+}
+
+.reddit-recent a {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0;
+  border-top: 1px solid #e4ddd0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.reddit-recent strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.reddit-recent span {
+  color: #6b645b;
+  font-size: 14px;
 }
 
 .reddit-runs li {
