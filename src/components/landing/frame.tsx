@@ -123,7 +123,6 @@ export function SiteFrame({
       <footer className="land-foot">
         <div>
           <p className="land-home"><NinjaMark /> Reddit Ninja</p>
-          <p>Public Reddit, a draft you can copy, and the post still yours.</p>
         </div>
         <div>
           <p>Product</p>

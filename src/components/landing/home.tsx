@@ -1,36 +1,23 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Link from "next/link";
 import { useConvexAuth } from "convex/react";
 import { SiteFrame } from "@/components/landing/frame";
 import { siteOrigin } from "@/lib/pending-site";
 import "./home.css";
 
-const QUESTIONS = [
+const STEPS = [
   {
-    q: "Does Reddit Ninja post or message anyone?",
-    a: "No. A lookup can draft a reply and store it on your account. You copy it. Nothing is submitted to Reddit for you.",
+    title: "Paste a domain",
+    detail: "Reddit Ninja reads the public site, then searches public posts and comments.",
   },
   {
-    q: "What gets read when I paste a domain?",
-    a: "Public pages on that site, brand information for the domain, and public Reddit posts and comments. Sign-in uses Google for your name, email, and profile picture. We do not ask Google for your contacts, files, or mailbox.",
+    title: "See the threads",
+    detail: "You get the subreddits and the posts where the product fits, each with a link back.",
   },
   {
-    q: "What comes back from a lookup?",
-    a: "The subreddits, posts, and comments where the product fits, and a draft reply when you ask for one. The draft is written from that thread, the product description in your settings, your reply rules, and the public rules and recent posts of the subreddit.",
-  },
-  {
-    q: "Do the charts include every mention on Reddit?",
-    a: "No. Audience map and mention trend use the posts a public search returned. Best time and the score bar use this month’s top posts in that community. The label on each result says what the sample is.",
-  },
-  {
-    q: "Can the shadowban check prove an account is banned?",
-    a: "It can show a public profile, a suspension, or a name with no public profile. A hidden account and a name nobody has used look the same from the outside.",
-  },
-  {
-    q: "How do I delete my account?",
-    a: "Email vaibhavrichmishra@gmail.com from the address on the account and ask for it to be deleted.",
+    title: "Copy a draft",
+    detail: "A reply is written for that thread. You edit it, then post it yourself.",
   },
 ];
 
@@ -48,10 +35,6 @@ export function Landing() {
             Paste a domain. You get the subreddits, the posts, and a reply you can copy.
           </p>
           <DomainForm authenticated={isAuthenticated} loading={isLoading} />
-          <p className="land-note">
-            You still write the post. Nothing is submitted for you.{" "}
-            <Link href="/tools">Or open a free tool.</Link>
-          </p>
         </div>
         <aside className="land-preview" aria-label="Example of a lookup for habitkit.com">
           <p>habitkit.com · example</p>
@@ -70,29 +53,17 @@ export function Landing() {
         </aside>
       </section>
 
-      <section className="land-gets">
-        <article>
-          <h2>The room</h2>
-          <p>Subreddits named on the posts that matched.</p>
-        </article>
-        <article>
-          <h2>The thread</h2>
-          <p>The post or comment, with a link back.</p>
-        </article>
-        <article>
-          <h2>The draft</h2>
-          <p>A reply stored on your account. You edit it, then post it.</p>
-        </article>
-      </section>
-
-      <section className="land-faq">
-        <h2>Questions</h2>
-        {QUESTIONS.map((item) => (
-          <details key={item.q}>
-            <summary>{item.q}</summary>
-            <p>{item.a}</p>
-          </details>
-        ))}
+      <section className="land-steps">
+        <h2>How it works</h2>
+        <ol>
+          {STEPS.map((step, index) => (
+            <li key={step.title}>
+              <span>{index + 1}</span>
+              <strong>{step.title}</strong>
+              <p>{step.detail}</p>
+            </li>
+          ))}
+        </ol>
       </section>
     </SiteFrame>
   );

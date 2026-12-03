@@ -294,6 +294,7 @@ a.land-home {
 
 .land-page .land-bar,
 .land-page .land-hero,
+.land-page .land-steps,
 .land-page .land-gets,
 .land-page .land-stage,
 .land-page .land-facts,
@@ -315,7 +316,38 @@ a.land-home {
 .land-page .land-bar {
   position: relative;
   z-index: 6;
-  gap: 18px;
+  gap: 22px;
+}
+
+.land-page .land-bar .land-home {
+  font-size: 22px;
+  gap: 10px;
+}
+
+.land-page .land-bar .ninja-mark {
+  font-size: 32px;
+}
+
+.land-page .land-nav {
+  gap: 26px;
+}
+
+.land-page .land-nav > a,
+.land-page .land-drop > button {
+  font-size: 17px;
+}
+
+.land-page .land-start,
+.land-page .land-dash {
+  height: 44px;
+  padding: 0 18px;
+  font-size: 16px;
+}
+
+.land-page .land-burger {
+  height: 42px;
+  padding: 0 14px;
+  font-size: 16px;
 }
 
 .land-burger {
@@ -432,16 +464,17 @@ a.land-home {
 .land-page .land-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 48px;
+  gap: 64px;
   align-items: center;
-  margin-top: 64px;
-  padding-top: 0;
+  margin-top: 96px;
+  padding-top: 12px;
+  min-height: calc(100vh - 220px);
 }
 
 .land-page .land-hero h1 {
-  max-width: 640px;
-  font-size: 58px;
-  line-height: 0.96;
+  max-width: 680px;
+  font-size: 72px;
+  line-height: 1.22;
 }
 
 .land-mark {
@@ -467,8 +500,8 @@ a.land-home {
 
 .land-preview {
   display: grid;
-  gap: 12px;
-  padding: 18px;
+  gap: 16px;
+  padding: 28px;
   background:
     radial-gradient(circle at 1px 1px, rgba(28, 25, 23, 0.16) 1px, transparent 0) 0 0 / 14px 14px,
     #efe6d4;
@@ -484,8 +517,8 @@ a.land-home {
 
 .land-preview article {
   display: grid;
-  gap: 4px;
-  padding: 14px 16px;
+  gap: 6px;
+  padding: 18px 18px;
   background: #fffdf8;
   border: 1px solid #1c1917;
   box-shadow: 0 12px 28px rgba(28, 25, 23, 0.08);
@@ -513,6 +546,53 @@ a.land-home {
 
 .preview-draft span {
   color: #f6f3ec;
+}
+
+.land-steps {
+  margin-top: 28px;
+}
+
+.land-steps h2 {
+  margin: 0;
+  font-size: 40px;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+
+.land-steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.land-steps li {
+  display: grid;
+  gap: 8px;
+  min-height: 180px;
+  padding: 22px;
+  background: #fffdf8;
+  border: 1px solid #1c1917;
+}
+
+.land-steps li > span {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+.land-steps strong {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.land-steps p {
+  margin: 0;
+  color: #4a453e;
+  font-size: 15px;
+  line-height: 1.45;
 }
 
 .land-gets {
@@ -1055,10 +1135,16 @@ a.land-home {
     grid-template-columns: 1fr;
     gap: 28px;
     margin-top: 36px;
+    min-height: 0;
   }
 
   .land-page .land-hero h1 {
     font-size: 42px;
+    line-height: 1.18;
+  }
+
+  .land-steps ol {
+    grid-template-columns: 1fr;
   }
 
   .land-preview article:nth-of-type(2),
@@ -1100,6 +1186,7 @@ a.land-home {
 
   .land-page .land-bar,
   .land-page .land-hero,
+  .land-page .land-steps,
   .land-page .land-gets,
   .land-page .land-stage,
   .land-page .land-facts,
