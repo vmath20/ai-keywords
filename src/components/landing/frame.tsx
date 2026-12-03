@@ -18,9 +18,11 @@ const PRODUCT = [
 export function SiteFrame({
   children,
   current,
+  app,
 }: {
   children: ReactNode;
   current?: "tools" | "glossary" | "blog";
+  app?: boolean;
 }) {
   const { isAuthenticated } = useConvexAuth();
   const enter = isAuthenticated ? "/reddit" : "/login?next=%2Freddit";
@@ -42,6 +44,8 @@ export function SiteFrame({
       document.removeEventListener("keydown", onKey);
     };
   }, [menu]);
+
+  if (app) return <main className="land land-app">{children}</main>;
 
   return (
     <main className="land land-page">

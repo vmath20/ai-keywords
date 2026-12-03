@@ -7,7 +7,7 @@ export const maxDuration = 60;
 export default function RedditLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={null}>
-      <SiteFrame>{children}</SiteFrame>
+      <SiteFrame app>{children}</SiteFrame>
     </Suspense>
   );
 }

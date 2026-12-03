@@ -11,6 +11,7 @@ import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords
 import { siteOrigin } from "@/lib/pending-site";
 import { QuestionBoard } from "@/components/reddit/board";
 import { CommunityViews } from "@/components/reddit/communities";
+import { NinjaMark } from "@/components/ninja-mark";
 
 let flightDomain = "";
 let flight: Promise<RedditReport> | null = null;
@@ -32,15 +33,34 @@ function loadPlaces(domain: string) {
 type Panel = "lookup" | "history" | "monitor" | "subs" | "places" | "settings" | "board";
 type DraftState = { fit: boolean; text: string; note?: string };
 
-const NAV: { href: string; label: string; page: Panel }[] = [
-  { href: "/reddit", label: "Dashboard", page: "lookup" },
-  { href: "/reddit/keywords", label: "Keywords", page: "monitor" },
-  { href: "/reddit/subreddits", label: "Subreddits", page: "places" },
-  { href: "/reddit/search", label: "Search", page: "subs" },
-  { href: "/reddit/board", label: "Map", page: "board" },
-  { href: "/reddit/history", label: "History", page: "history" },
-  { href: "/reddit/settings", label: "Settings", page: "settings" },
+const NAV: { href: string; label: string; page: Panel; icon: SideIcon }[] = [
+  { href: "/reddit", label: "Dashboard", page: "lookup", icon: "dashboard" },
+  { href: "/reddit/keywords", label: "Keywords", page: "monitor", icon: "keywords" },
+  { href: "/reddit/subreddits", label: "Subreddits", page: "places", icon: "subreddits" },
+  { href: "/reddit/search", label: "Search", page: "subs", icon: "search" },
+  { href: "/reddit/board", label: "Map", page: "board", icon: "map" },
+  { href: "/reddit/history", label: "History", page: "history", icon: "history" },
+  { href: "/reddit/settings", label: "Settings", page: "settings", icon: "settings" },
 ];
+
+type SideIcon = "dashboard" | "keywords" | "subreddits" | "search" | "map" | "history" | "settings";
+
+function SideGlyph({ name }: { name: SideIcon }) {
+  const paths: Record<SideIcon, string> = {
+    dashboard: "M3.5 3.5h4v4h-4zm5 0h4v4h-4zm-5 5h4v4h-4zm5 0h4v4h-4z",
+    keywords: "M5 4.5h6M5 8h6M5 11.5h3.5",
+    subreddits: "M4.6 6.1a1.6 1.6 0 1 1 -0.01 0M8.3 9.4a1.8 1.8 0 1 1 -0.01 0M12 6.5a1.4 1.4 0 1 1 -0.01 0",
+    search: "M7.2 4.2a3 3 0 1 0 0.01 0M9.4 9.4 12.2 12.2",
+    map: "M3.5 5.2 6.2 4l3.6 1.6L13 4.2V11l-3.2 1.4L6.2 10.8 3.5 12zM6.2 4v6.8M9.8 5.6v6.8",
+    history: "M8 4.2a3.8 3.8 0 1 0 3.6 2.6M8 5.6V8l1.8 1.2",
+    settings: "M8 6.1a1.9 1.9 0 1 0 0.01 0M8 2.8v1.4M8 11.8v1.4M3.4 4.6l1.2.8M11.4 10.6l1.2.8M3.4 11.4l1.2-.8M11.4 5.4l1.2-.8",
+  };
+  return (
+    <svg className="reddit-glyph" viewBox="0 0 16 16" aria-hidden="true">
+      <path d={paths[name]} />
+    </svg>
+  );
+}
 
 export function RedditStudio({ page }: { page: Panel }) {
   const { signOut } = useAuthActions();
@@ -54,6 +74,8 @@ export function RedditStudio({ page }: { page: Panel }) {
   const domainParam = page === "lookup" ? search.get("domain") : null;
   const seenRun = useRef<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const sideSkip = useRef(true);
   const [website, setWebsite] = useState("");
   const [report, setReport] = useState<RedditReport | null>(null);
   const [activeId, setActiveId] = useState<Id<"redditRuns"> | null>(null);
@@ -107,6 +129,18 @@ export function RedditStudio({ page }: { page: Panel }) {
     ];
   }, [shown]);
   const initial = (me?.name || me?.email || "You").trim().charAt(0).toUpperCase() || "Y";
+
+  useEffect(() => {
+    if (window.localStorage.getItem("reddit-ninja-side") === "collapsed") setCollapsed(true);
+  }, []);
+
+  useEffect(() => {
+    if (sideSkip.current) {
+      sideSkip.current = false;
+      return;
+    }
+    window.localStorage.setItem("reddit-ninja-side", collapsed ? "collapsed" : "open");
+  }, [collapsed]);
 
   useEffect(() => {
     setDrafts({});
@@ -393,20 +427,39 @@ export function RedditStudio({ page }: { page: Panel }) {
   const recent = (runs ?? []).filter((run) => !gone.has(run.id)).slice(0, 5);
 
   return (
-    <div className="reddit">
+    <div className="reddit" data-collapsed={collapsed ? "true" : "false"}>
       <aside className="reddit-side">
-        <nav className="reddit-nav" aria-label="Dashboard">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={page === item.page ? "page" : undefined}
-              onClick={() => setMenuOpen(false)}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <div>
+          <Link href="/reddit" className="reddit-logo">
+            <NinjaMark />
+            <span>Reddit Ninja</span>
+          </Link>
+          <nav className="reddit-nav" aria-label="Dashboard">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={page === item.page ? "page" : undefined}
+                title={item.label}
+                onClick={() => setMenuOpen(false)}
+              >
+                <SideGlyph name={item.icon} />
+                <span>{item.label}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <button
+          type="button"
+          className="reddit-split"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d={collapsed ? "M6 3.5 10.5 8 6 12.5" : "M10 3.5 5.5 8 10 12.5"} />
+          </svg>
+        </button>
         <div className="reddit-account" ref={menuRef}>
           <button
             type="button"
