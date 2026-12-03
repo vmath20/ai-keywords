@@ -22,15 +22,10 @@ export function SiteFrame({
   children: ReactNode;
   current?: "tools" | "glossary" | "blog";
 }) {
-  const { isAuthenticated, isLoading } = useConvexAuth();
+  const { isAuthenticated } = useConvexAuth();
   const enter = isAuthenticated ? "/reddit" : "/login?next=%2Freddit";
   const [menu, setMenu] = useState(false);
   const barRef = useRef<HTMLElement>(null);
-
-  function go(path: string) {
-    if (isLoading || isAuthenticated) return path;
-    return `/login?next=${encodeURIComponent(path)}`;
-  }
 
   useEffect(() => {
     if (!menu) return;
@@ -98,33 +93,46 @@ export function SiteFrame({
         </nav>
       </header>
       {children}
-      <footer className="land-foot">
-        <div className="land-foot-cols">
-          <div>
-            <p>Product</p>
-            {PRODUCT.map((item) => (
-              <Link key={item.href} href={go(item.href)}>{item.label}</Link>
-            ))}
-          </div>
-          <div>
-            <p>Read</p>
-            <Link href="/tools">All tools</Link>
-            <Link href="/glossary">Glossary</Link>
-            <Link href="/blog">Blog</Link>
-          </div>
-          <div>
-            <p>Site</p>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/terms">Terms</Link>
-          </div>
+      <SiteFooter />
+    </main>
+  );
+}
+
+export function SiteFooter() {
+  const { isAuthenticated, isLoading } = useConvexAuth();
+
+  function go(path: string) {
+    if (isLoading || isAuthenticated) return path;
+    return `/login?next=${encodeURIComponent(path)}`;
+  }
+
+  return (
+    <footer className="land-foot">
+      <div className="land-foot-cols">
+        <div>
+          <p>Product</p>
+          {PRODUCT.map((item) => (
+            <Link key={item.href} href={go(item.href)}>{item.label}</Link>
+          ))}
         </div>
-        <div className="land-foot-bar">
-          <p>© 2026 Koyal Labs, LLC</p>
+        <div>
+          <p>Read</p>
+          <Link href="/tools">Tools</Link>
+          <Link href="/glossary">Glossary</Link>
+          <Link href="/blog">Blog</Link>
+        </div>
+        <div>
+          <p>Site</p>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </div>
-        <p className="land-foot-mark">Reddit Ninja</p>
-      </footer>
-    </main>
+      </div>
+      <div className="land-foot-bar">
+        <p>© 2026 Koyal Labs, LLC</p>
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
+      </div>
+      <p className="land-foot-mark">Reddit Ninja</p>
+    </footer>
   );
 }

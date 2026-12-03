@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useConvexAuth } from "convex/react";
 import { useSignInWithGoogle, useOauth } from "@convex-dev/auth/methods/google/react";
 import { api } from "../../../convex/_generated/api";
+import { SiteFooter } from "@/components/landing/frame";
 import { PostCarousel } from "@/components/login/post-carousel";
 import { NinjaMark } from "@/components/ninja-mark";
 import { siteOrigin } from "@/lib/pending-site";
@@ -69,6 +70,7 @@ function LoginForm() {
 
   return (
     <main className="land land-login">
+      <div className="land-login-body">
       <header className="land-bar">
         <a className="land-home" href="/"><NinjaMark /> Reddit Ninja</a>
       </header>
@@ -104,6 +106,8 @@ function LoginForm() {
         {busy ? "Opening Google…" : "Sign in with Google"}
       </button>
       </section>
+      </div>
+      <SiteFooter />
     </main>
   );
 }
