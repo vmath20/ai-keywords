@@ -1,16 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
 import type { RedditCommunity } from "@/app/reddit/find";
 
 type SortKey = "name" | "mentions" | "why";
 
+export type CommunityThread = {
+  id: string;
+  subreddit: string;
+  title: string;
+  url: string;
+  excerpt: string;
+  score: number | null;
+};
+
 export function CommunityViews({
   communities,
   view,
+  threads = [],
 }: {
   communities: RedditCommunity[];
   view: "visual" | "table";
+  threads?: CommunityThread[];
 }) {
   const [query, setQuery] = useState("");
   const filtered = useMemo(() => {
@@ -35,56 +46,104 @@ export function CommunityViews({
       ) : view === "table" ? (
         <CommunityTable communities={filtered} />
       ) : (
-        <CommunityField communities={filtered} />
+        <CommunityField communities={filtered} threads={threads} />
       )}
     </div>
   );
 }
 
-function CommunityField({ communities }: { communities: RedditCommunity[] }) {
+function CommunityField({
+  communities,
+  threads,
+}: {
+  communities: RedditCommunity[];
+  threads: CommunityThread[];
+}) {
   const ordered = useMemo(
     () => [...communities].sort((a, b) => b.mentions - a.mentions || a.name.localeCompare(b.name)),
     [communities],
   );
-  const [picked, setPicked] = useState(ordered[0]?.name ?? "");
-
-  useEffect(() => {
-    if (!ordered.some((item) => item.name === picked)) setPicked(ordered[0]?.name ?? "");
-  }, [ordered, picked]);
-
-  const selected = ordered.find((item) => item.name === picked) ?? null;
+  const [open, setOpen] = useState<string | null>(null);
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const hideTimer = useRef<number | null>(null);
   const max = Math.max(...ordered.map((item) => item.mentions), 1);
   const min = Math.min(...ordered.map((item) => item.mentions), 0);
   const spread = max > min;
+  const openItem = ordered.find((item) => item.name === open) ?? null;
+  const openThreads = openItem ? threadsFor(openItem.name, threads) : [];
+
+  function show(name: string, event: MouseEvent<HTMLAnchorElement> | FocusEvent<HTMLAnchorElement>) {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    setOpen(name);
+    setAnchor(event.currentTarget.getBoundingClientRect());
+  }
+
+  function scheduleHide() {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => {
+      setOpen(null);
+      setAnchor(null);
+    }, 160);
+  }
+
+  function cancelHide() {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const hide = () => {
+      setOpen(null);
+      setAnchor(null);
+    };
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [open]);
 
   return (
     <div className="reddit-field-view">
-      <p className="reddit-field-note">Bigger means more posts in this lookup.</p>
+      <p className="reddit-field-note">Bigger means more posts in this lookup. Hover a community to see the threads.</p>
       <div className="reddit-bubbles">
         {ordered.map((item) => {
           const size = spread ? 64 + Math.sqrt(item.mentions / max) * 92 : 84;
           return (
-            <button
+            <a
               key={item.name}
-              type="button"
+              href={redditUrl(item.name)}
               className={item.mentions >= max * 0.5 && item.mentions > 1 ? "is-strong" : ""}
               style={{ width: size, height: size, fontSize: Math.max(11, Math.min(16, size / 7)) }}
-              aria-pressed={picked === item.name}
-              aria-label={`r/${item.name}, ${item.mentions} post${item.mentions === 1 ? "" : "s"}`}
-              onClick={() => setPicked(item.name)}
+              aria-label={`Open r/${item.name}`}
+              onMouseEnter={(event) => show(item.name, event)}
+              onMouseLeave={scheduleHide}
+              onFocus={(event) => show(item.name, event)}
+              onBlur={scheduleHide}
             >
               <span>r/{item.name}</span>
-            </button>
+            </a>
           );
         })}
       </div>
-      {selected ? (
-        <div className="reddit-field-detail">
-          <a href={redditUrl(selected.name)}>r/{selected.name}</a>
-          <p>
-            {selected.mentions} post{selected.mentions === 1 ? "" : "s"} in this lookup
-          </p>
-          <p>{selected.why}</p>
+      {openItem && anchor ? (
+        <div
+          className="reddit-bubble-pop"
+          style={popStyle(anchor)}
+          onMouseEnter={cancelHide}
+          onMouseLeave={scheduleHide}
+        >
+          <p>r/{openItem.name}</p>
+          {openThreads.length > 0 ? (
+            <ul>
+              {openThreads.map((thread) => (
+                <li key={thread.id}>
+                  <a href={thread.url}>{thread.title}</a>
+                  {thread.score !== null ? <span>Score {thread.score}</span> : null}
+                  {thread.excerpt && thread.excerpt !== thread.title ? <span>{clip(thread.excerpt)}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span>No thread title was saved for this community.</span>
+          )}
         </div>
       ) : null}
     </div>
@@ -160,6 +219,29 @@ function SortHeader({
       </button>
     </th>
   );
+}
+
+function threadsFor(name: string, threads: CommunityThread[]) {
+  const key = name.toLowerCase();
+  return threads.filter((thread) => thread.subreddit.toLowerCase() === key).slice(0, 5);
+}
+
+function popStyle(rect: DOMRect): CSSProperties {
+  const width = 340;
+  const center = rect.left + rect.width / 2;
+  const left = Math.min(Math.max(center, width / 2 + 16), window.innerWidth - width / 2 - 16);
+  const below = rect.top < 220;
+  return {
+    left,
+    top: below ? rect.bottom + 12 : rect.top - 12,
+    transform: below ? "translate(-50%, 0)" : "translate(-50%, -100%)",
+  };
+}
+
+function clip(value: string) {
+  const clean = value.replace(/\s+/g, " ").trim();
+  if (clean.length <= 140) return clean;
+  return `${clean.slice(0, 137)}…`;
 }
 
 function redditUrl(name: string) {

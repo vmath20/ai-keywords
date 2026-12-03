@@ -82,6 +82,27 @@ export function RedditStudio({ page }: { page: Panel }) {
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
 
   const shown = report ?? (saved ? fromSaved(saved) : null);
+  const communityThreads = useMemo(() => {
+    if (!shown) return [];
+    return [
+      ...shown.posts.map((post) => ({
+        id: `post:${post.id}`,
+        subreddit: post.subreddit,
+        title: post.title,
+        url: post.url,
+        excerpt: post.excerpt,
+        score: post.score,
+      })),
+      ...shown.comments.map((comment) => ({
+        id: `comment:${comment.id}`,
+        subreddit: comment.subreddit,
+        title: comment.postTitle || "Comment",
+        url: comment.url,
+        excerpt: comment.excerpt,
+        score: comment.votes,
+      })),
+    ];
+  }, [shown]);
   const initial = (me?.name || me?.email || "You").trim().charAt(0).toUpperCase() || "Y";
 
   useEffect(() => {
@@ -486,7 +507,7 @@ export function RedditStudio({ page }: { page: Panel }) {
               </button>
               {addNote ? <p className="reddit-error">{addNote}</p> : null}
               {places.length > 0 ? (
-                <CommunityViews communities={places} view={placeView} />
+                <CommunityViews communities={places} view={placeView} threads={communityThreads} />
               ) : (
                 <p className="reddit-empty">No subreddit came back for {shown?.domain}.</p>
               )}
