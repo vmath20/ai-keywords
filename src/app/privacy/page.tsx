@@ -5,7 +5,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy" updated="December 2, 2026">
       <p>
-        Reddit Ninja (“we,” “us,” or “our”) operates this website. This Privacy Policy explains what information we handle when you use it, why we handle it, and the choices available to you.
+        Koyal Labs, LLC (“Koyal Labs,” “we,” “us,” or “our”) operates the Reddit Ninja website. This Privacy Policy explains what information we handle when you use it, why we handle it, and the choices available to you.
       </p>
 
       <h2>1. Information we collect</h2>
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
         We keep account information and saved lookups while your account is active so you can sign in and open them again. We retain support correspondence as needed to handle your request and may retain information where applicable law requires it.
       </p>
       <p>
-        To delete your account, email <a href="mailto:vaibhavrichmishra@gmail.com">vaibhavrichmishra@gmail.com</a> from the address on the account and ask for it to be deleted. That removes the account and the lookups, drafts, keywords, and settings stored with it.
+        To delete your account, email <a href="mailto:vaibhavrichmishra@gmail.com">vaibhavrichmishra@gmail.com</a> from the address on the account and ask for it to be deleted. That removes the Reddit Ninja account and the lookups, drafts, keywords, and settings stored with it.
       </p>
 
       <h2>6. Your privacy choices and rights</h2>
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
 
       <h2>7. Changes and contact</h2>
       <p>
-        We will post updates to this policy here and revise the date above. For questions about this policy or to make a privacy request, contact us at <a href="mailto:vaibhavrichmishra@gmail.com">vaibhavrichmishra@gmail.com</a>.
+        We will post updates to this policy here and revise the date above. For questions about this policy or to make a privacy request, contact Koyal Labs, LLC at <a href="mailto:vaibhavrichmishra@gmail.com">vaibhavrichmishra@gmail.com</a>.
       </p>
       <p>
         See also our <Link href="/terms">Terms of Service</Link>.

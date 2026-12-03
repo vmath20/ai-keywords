@@ -304,7 +304,6 @@ a.land-home {
 .land-page .land-paths,
 .land-page .land-faq,
 .land-page .land-close,
-.land-page .land-foot,
 .land-page .land-legal,
 .land-page .land-sheet {
   max-width: 1120px;
@@ -1020,40 +1019,74 @@ a.land-home {
   background: #fffdf8;
 }
 
-.land-foot {
+.land-page .land-foot {
+  width: auto;
+  max-width: none;
+  margin: 96px -40px -48px;
+  padding: 56px 40px 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(246, 243, 236, 0.16) 1px, transparent 0) 0 0 / 16px 16px,
+    #1c1917;
+  color: #f6f3ec;
+}
+
+.land-foot-cols {
   display: grid;
-  grid-template-columns: 1.4fr repeat(3, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  margin-top: 48px;
-  padding-top: 28px;
-  border-top: 1px solid #1c1917;
+  width: min(1120px, 100%);
+  margin: 0 auto;
 }
 
-.land-foot .land-home {
-  font-weight: 650;
-}
-
-.land-foot a {
-  display: block;
-  margin-top: 8px;
-  color: #4a453e;
-  font-size: 14px;
-  text-decoration: none;
-}
-
-.land-foot div > p:first-child {
+.land-foot-cols p {
   margin: 0;
-  color: #1c1917;
+  color: #f6f3ec;
   font-size: 13px;
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.land-foot div:first-child > p:first-child {
-  letter-spacing: -0.02em;
-  text-transform: none;
+.land-foot-cols a,
+.land-foot-bar a {
+  color: #d9d1c3;
   font-size: 15px;
+  text-decoration: none;
+}
+
+.land-foot-cols a {
+  display: block;
+  margin-top: 10px;
+}
+
+.land-foot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  width: min(1120px, 100%);
+  margin: 36px auto 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(246, 243, 236, 0.2);
+}
+
+.land-foot-bar p {
+  margin: 0;
+  margin-right: auto;
+  color: #d9d1c3;
+  font-size: 14px;
+}
+
+.land-foot .land-foot-mark {
+  width: min(1120px, 100%);
+  margin: 36px auto 0;
+  padding-bottom: 8px;
+  color: #f6f3ec;
+  font-size: clamp(72px, 15.5vw, 220px);
+  font-weight: 600;
+  letter-spacing: -0.07em;
+  line-height: 0.85;
 }
 
 @media (max-width: 860px) {
@@ -1169,11 +1202,24 @@ a.land-home {
     border-bottom: 1px solid #1c1917;
   }
 
+  .land-page .land-foot {
+    margin: 64px -16px -40px;
+    padding: 40px 16px 0;
+  }
+
+  .land-foot-cols {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 16px;
+  }
+
+  .land-foot .land-foot-mark {
+    font-size: 16vw;
+  }
+
   .land-facts,
   .land-features,
   .land-compare,
-  .land-path-grid,
-  .land-foot {
+  .land-path-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1196,7 +1242,6 @@ a.land-home {
   .land-page .land-paths,
   .land-page .land-faq,
   .land-page .land-close,
-  .land-page .land-foot,
   .land-page .land-legal,
   .land-page .land-sheet {
     width: 100%;

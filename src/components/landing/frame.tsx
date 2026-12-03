@@ -121,26 +121,31 @@ export function SiteFrame({
       </header>
       {children}
       <footer className="land-foot">
-        <div>
-          <p className="land-home"><NinjaMark /> Reddit Ninja</p>
+        <div className="land-foot-cols">
+          <div>
+            <p>Product</p>
+            {PRODUCT.map((item) => (
+              <Link key={item.href} href={go(item.href)}>{item.label}</Link>
+            ))}
+          </div>
+          <div>
+            <p>Read</p>
+            <Link href="/tools">All tools</Link>
+            <Link href="/glossary">Glossary</Link>
+            <Link href="/blog">Blog</Link>
+          </div>
+          <div>
+            <p>Site</p>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+          </div>
         </div>
-        <div>
-          <p>Product</p>
-          {PRODUCT.map((item) => (
-            <Link key={item.href} href={go(item.href)}>{item.label}</Link>
-          ))}
-        </div>
-        <div>
-          <p>Read</p>
-          <Link href="/tools">All tools</Link>
-          <Link href="/glossary">Glossary</Link>
-          <Link href="/blog">Blog</Link>
-        </div>
-        <div>
-          <p>Site</p>
+        <div className="land-foot-bar">
+          <p>© 2026 Koyal Labs, LLC</p>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </div>
+        <p className="land-foot-mark">Reddit Ninja</p>
       </footer>
     </main>
   );

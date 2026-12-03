@@ -5,12 +5,12 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms of Service" updated="December 2, 2026">
       <p>
-        These Terms of Service govern your use of the Reddit Ninja website, referred to as the “Service.” Reddit Ninja (“we,” “us,” or “our”) provides the Service. By using it, you agree to these terms. If you disagree with these terms, please stop using the Service.
+        These Terms of Service govern your use of the Reddit Ninja website, referred to as the “Service.” Koyal Labs, LLC (“Koyal Labs,” “we,” “us,” or “our”) provides the Service. By using it, you agree to these terms. If you disagree with these terms, please stop using the Service.
       </p>
 
       <h2>1. Permission to use Reddit Ninja</h2>
       <p>
-        We grant you a limited, nonexclusive, nontransferable right to use Reddit Ninja for lawful purposes, subject to these terms. We retain our rights in the website, branding, and materials we provide.
+        We grant you a limited, nonexclusive, nontransferable right to use Reddit Ninja for lawful purposes, subject to these terms. Koyal Labs and its licensors retain their respective rights in the website, branding, and materials they provide.
       </p>
       <p>
         A lookup, a keyword check, a map, and the free tools return public Reddit posts, comments, and community information that a search found. That result is a sample. It is not every mention on Reddit, and it is not a promise that a community will welcome a post.
@@ -42,7 +42,7 @@ export default function TermsPage() {
 
       <h2>5. Warranties and liability</h2>
       <p>
-        To the extent permitted by applicable law, the Service is provided as available. We do not promise that it will operate without interruption or error, or that a lookup, chart, or draft will be complete. To the extent permitted by applicable law, we are not responsible for indirect or consequential losses arising from your use of the Service.
+        To the extent permitted by applicable law, the Service is provided as available. We do not promise that it will operate without interruption or error, or that a lookup, chart, or draft will be complete. To the extent permitted by applicable law, Koyal Labs is not responsible for indirect or consequential losses arising from your use of the Service.
       </p>
       <p>
         These terms preserve any warranties, remedies, and consumer rights that applicable law does not allow us to exclude or limit.
@@ -50,7 +50,7 @@ export default function TermsPage() {
 
       <h2>6. Changes and contact</h2>
       <p>
-        We will post revised terms on this page and update the date above. We will provide any additional notice required by applicable law. For questions about these terms, contact us at <a href="mailto:vaibhavrichmishra@gmail.com">vaibhavrichmishra@gmail.com</a>.
+        We will post revised terms on this page and update the date above. We will provide any additional notice required by applicable law. For questions about these terms, contact Koyal Labs, LLC at <a href="mailto:vaibhavrichmishra@gmail.com">vaibhavrichmishra@gmail.com</a>.
       </p>
     </LegalPage>
   );
