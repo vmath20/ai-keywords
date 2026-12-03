@@ -215,31 +215,31 @@
 .land-form input {
   flex: 1;
   min-width: 0;
-  height: 48px;
+  height: 56px;
   border: 1px solid #1c1917;
   border-right: 0;
   background: #fff;
-  padding: 0 14px;
+  padding: 0 16px;
   font: inherit;
   font-size: 16px;
   color: #1c1917;
 }
 
 .land-form button {
-  height: 48px;
-  padding: 0 16px;
+  height: 56px;
+  padding: 0 22px;
   border: 0;
   background: #1c1917;
   color: #f6f3ec;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .land-form button:disabled {
   cursor: default;
-  opacity: 0.55;
 }
 
 .land-error {
@@ -465,15 +465,14 @@ a.land-home {
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 64px;
   align-items: center;
-  margin-top: 96px;
-  padding-top: 12px;
-  min-height: calc(100vh - 220px);
+  margin-top: 40px;
+  padding-top: 0;
 }
 
 .land-page .land-hero h1 {
-  max-width: 680px;
-  font-size: 72px;
-  line-height: 1.22;
+  max-width: 720px;
+  font-size: 80px;
+  line-height: 1.16;
 }
 
 .land-mark {
