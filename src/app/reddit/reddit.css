@@ -377,6 +377,203 @@
   cursor: pointer;
 }
 
+.reddit-places-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.reddit-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-bottom: 8px;
+  border: 1px solid #1c1917;
+}
+
+.reddit-switch button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: #1c1917;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.reddit-switch button + button {
+  border-left: 1px solid #1c1917;
+}
+
+.reddit-switch button[aria-pressed="true"] {
+  background: #1c1917;
+  color: #f6f3ec;
+}
+
+.reddit-sheet-filter {
+  display: block;
+  width: min(320px, 100%);
+  height: 40px;
+  margin: 18px 0 0;
+  padding: 0 12px;
+  border: 1px solid #1c1917;
+  background: #fffdf8;
+  color: #1c1917;
+  font: inherit;
+  font-size: 14px;
+}
+
+.reddit-field-view {
+  margin-top: 22px;
+}
+
+.reddit-field-note {
+  margin: 0 0 16px;
+  color: #6b645b;
+  font-size: 13px;
+}
+
+.reddit-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 16px;
+  width: 100%;
+}
+
+.reddit-bubbles button {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border: 1.5px solid #1c1917;
+  border-radius: 50%;
+  background: #fffdf8;
+  color: #1c1917;
+  font: inherit;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-transform: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.reddit-bubbles button span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.03em;
+  text-transform: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+.reddit-bubbles button.is-strong {
+  background: #1c1917;
+  color: #f6f3ec;
+}
+
+.reddit-bubbles button[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #f6f3ec, 0 0 0 5px #1c1917;
+}
+
+.reddit-field-detail {
+  margin-top: 22px;
+  max-width: 640px;
+}
+
+.reddit-field-detail a {
+  color: inherit;
+  font-size: 28px;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.reddit-field-detail p {
+  margin: 6px 0 0;
+  color: #6b645b;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.reddit-sheet {
+  margin-top: 14px;
+  max-height: min(70vh, 720px);
+  overflow: auto;
+  border: 1px solid #1c1917;
+  background: #fffdf8;
+}
+
+.reddit-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.reddit-sheet th,
+.reddit-sheet td {
+  border-right: 1px solid #e4ddd0;
+  border-bottom: 1px solid #e4ddd0;
+  padding: 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.reddit-sheet th:last-child,
+.reddit-sheet td:last-child {
+  border-right: 0;
+}
+
+.reddit-sheet thead th {
+  position: sticky;
+  top: 0;
+  background: #efe8db;
+  z-index: 1;
+}
+
+.reddit-sheet th button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: #1c1917;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reddit-sheet td {
+  padding: 10px 12px;
+  line-height: 1.4;
+}
+
+.reddit-sheet td:nth-child(2) {
+  width: 88px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.reddit-sheet td a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.reddit-sheet tbody tr:hover td {
+  background: #f6f3ec;
+}
+
 .reddit-places {
   display: flex;
   flex-wrap: wrap;
@@ -1112,6 +1309,16 @@
   .reddit-poster header strong {
     font-size: 42px;
   }
+
+  .reddit-places-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .reddit-switch {
+    margin-bottom: 0;
+  }
 }
 
 .reddit-map-lead {
@@ -1332,11 +1539,15 @@
 
 .reddit-runs li a {
   flex: 1;
+  width: auto;
+  min-width: 0;
   border-top: 0;
   padding-right: 0;
 }
 
 .reddit-runs .reddit-delete {
+  position: relative;
+  z-index: 1;
   flex: 0 0 36px;
   width: 36px;
   height: 36px;
@@ -1351,8 +1562,9 @@
   cursor: pointer;
 }
 
-.reddit-delete:hover {
+.reddit-runs .reddit-delete:hover {
   color: #1c1917;
+  background: #efe8db;
 }
 
 .land-page .reddit-bar {

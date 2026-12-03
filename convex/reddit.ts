@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUserId } from "./guard";
 
@@ -60,7 +60,7 @@ export const remove = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     const run = await ctx.db.get(args.runId);
-    if (!run || run.userId !== userId) return;
+    if (!run || run.userId !== userId) throw new ConvexError("That lookup is not in this account.");
     await ctx.db.delete(args.runId);
   },
 });

@@ -10,6 +10,7 @@ import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { draftReply, findPlaces, moreSubreddits, searchSubreddits, watchKeywords, type RedditComment, type RedditCommunity, type RedditPost, type RedditReport, type SubredditHit, type WatchHit } from "@/app/reddit/find";
 import { siteOrigin } from "@/lib/pending-site";
 import { QuestionBoard } from "@/components/reddit/board";
+import { CommunityViews } from "@/components/reddit/communities";
 
 let flightDomain = "";
 let flight: Promise<RedditReport> | null = null;
@@ -69,6 +70,9 @@ export function RedditStudio({ page }: { page: Panel }) {
   const [adding, setAdding] = useState(false);
   const [addNote, setAddNote] = useState("");
   const [places, setPlaces] = useState<RedditCommunity[]>([]);
+  const [placeView, setPlaceView] = useState<"visual" | "table">("visual");
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const [deleteError, setDeleteError] = useState("");
   const placeRun = useRef("");
   const [hits, setHits] = useState<WatchHit[] | null>(null);
   const [watching, setWatching] = useState(false);
@@ -278,6 +282,25 @@ export function RedditStudio({ page }: { page: Panel }) {
     }
   }
 
+  async function deleteRun(runId: Id<"redditRuns">) {
+    setDeleteError("");
+    setGone((current) => new Set(current).add(runId));
+    if (window.sessionStorage.getItem("reddit-ninja-run") === runId) {
+      window.sessionStorage.removeItem("reddit-ninja-run");
+    }
+    if (activeId === runId) setActiveId(null);
+    try {
+      await removeRun({ runId });
+    } catch (caught) {
+      setGone((current) => {
+        const next = new Set(current);
+        next.delete(runId);
+        return next;
+      });
+      setDeleteError(plainError(caught, "That lookup could not be deleted."));
+    }
+  }
+
   async function addPlaces() {
     if (!shown?.runId || adding) return;
     setAdding(true);
@@ -433,7 +456,19 @@ export function RedditStudio({ page }: { page: Panel }) {
 
       {page === "places" ? (
         <section className="reddit-panel">
-          <h1>Subreddits</h1>
+          <div className="reddit-places-head">
+            <h1>Subreddits</h1>
+            {shown || places.length > 0 ? (
+              <div className="reddit-switch" role="group" aria-label="Subreddit view">
+                <button type="button" aria-pressed={placeView === "visual"} onClick={() => setPlaceView("visual")}>
+                  Visual
+                </button>
+                <button type="button" aria-pressed={placeView === "table"} onClick={() => setPlaceView("table")}>
+                  Table
+                </button>
+              </div>
+            ) : null}
+          </div>
           {shown || places.length > 0 ? (
             <>
               {shown ? <p className="reddit-kicker">{shown.domain}</p> : null}
@@ -451,13 +486,7 @@ export function RedditStudio({ page }: { page: Panel }) {
               </button>
               {addNote ? <p className="reddit-error">{addNote}</p> : null}
               {places.length > 0 ? (
-                <p className="reddit-places">
-                  {places.map((community) => (
-                    <a key={community.name} href={`https://www.reddit.com/r/${encodeURIComponent(community.name)}`}>
-                      r/{community.name}
-                    </a>
-                  ))}
-                </p>
+                <CommunityViews communities={places} view={placeView} />
               ) : (
                 <p className="reddit-empty">No subreddit came back for {shown?.domain}.</p>
               )}
@@ -473,11 +502,12 @@ export function RedditStudio({ page }: { page: Panel }) {
       {page === "history" ? (
         <section className="reddit-panel">
           <h1>History</h1>
-          {!runs || runs.length === 0 ? (
+          {deleteError ? <p className="reddit-error">{deleteError}</p> : null}
+          {!(runs && runs.some((run) => !gone.has(run.id))) ? (
             <p className="reddit-empty">No saved runs yet.</p>
           ) : (
             <ul className="reddit-runs">
-              {runs.map((run) => (
+              {runs.filter((run) => !gone.has(run.id)).map((run) => (
                 <li key={run.id}>
                   <Link href={`/reddit?run=${run.id}`}>
                     <strong>{run.domain}</strong>
@@ -489,13 +519,7 @@ export function RedditStudio({ page }: { page: Panel }) {
                     type="button"
                     className="reddit-delete"
                     aria-label={`Delete ${run.domain}`}
-                    onClick={() => {
-                      if (window.sessionStorage.getItem("reddit-ninja-run") === run.id) {
-                        window.sessionStorage.removeItem("reddit-ninja-run");
-                      }
-                      if (activeId === run.id) setActiveId(null);
-                      void removeRun({ runId: run.id });
-                    }}
+                    onClick={() => void deleteRun(run.id)}
                   >
                     <TrashIcon />
                   </button>
@@ -981,8 +1005,11 @@ function money(micro: number) {
 }
 
 function plainError(caught: unknown, fallback: string) {
+  if (caught && typeof caught === "object" && "data" in caught && typeof caught.data === "string" && caught.data.trim()) {
+    return caught.data;
+  }
   if (!(caught instanceof Error)) return fallback;
-  if (caught.message.startsWith("Minified React error")) return fallback;
+  if (caught.message.startsWith("Minified React error") || caught.message.includes("[CONVEX")) return fallback;
   return caught.message;
 }
 
