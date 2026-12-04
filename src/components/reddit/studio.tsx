@@ -467,20 +467,17 @@ export function RedditStudio({ page }: { page: Panel }) {
 
   if (booting) return <BootSkeleton />;
 
-  if (needsWorkspace) {
-    return (
-      <WorkspaceGate
-        website={website}
-        error={error}
-        busy={busy}
-        onWebsite={setWebsite}
-        onSubmit={(value) => void createWorkspace(value)}
-      />
-    );
-  }
+  const workspaceOpen = creating || needsWorkspace;
 
   return (
-    <div className="reddit" data-collapsed={collapsed ? "true" : "false"} data-side-ready={sideReady ? "true" : "false"}>
+    <>
+    <div
+      className="reddit"
+      data-collapsed={collapsed ? "true" : "false"}
+      data-side-ready={sideReady ? "true" : "false"}
+      data-locked={needsWorkspace ? "true" : "false"}
+      inert={needsWorkspace}
+    >
       <aside className="reddit-side">
         <div>
           <Link href="/reddit" className="reddit-logo">
@@ -596,7 +593,19 @@ export function RedditStudio({ page }: { page: Panel }) {
       <div className="reddit-main">
 
       {page === "lookup" && !shown ? (
-        activeId && saved === null && !busy ? (
+        needsWorkspace && !busy ? (
+          <section className="reddit-panel reddit-dash">
+            <h1>Dashboard</h1>
+            <div className="reddit-block">
+              <h2>Communities</h2>
+              <p className="reddit-empty">They show up after you add a website.</p>
+            </div>
+            <div className="reddit-block">
+              <h2>Posts</h2>
+              <p className="reddit-empty">Posts from that lookup show up here.</p>
+            </div>
+          </section>
+        ) : activeId && saved === null && !busy ? (
           <section className="reddit-panel reddit-dash">
             <h1>Dashboard</h1>
             <p className="reddit-lead">This workspace has no saved lookup yet.</p>
@@ -738,42 +747,19 @@ export function RedditStudio({ page }: { page: Panel }) {
         </section>
       ) : null}
       </div>
-      {creating ? (
-        <div className="reddit-modal" role="presentation">
-          <button type="button" className="reddit-modal-backdrop" aria-label="Close" disabled={busy} onClick={() => setCreating(false)} />
-          <form
-            className="reddit-modal-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="new-workspace-title"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void createWorkspace(website);
-            }}
-          >
-            <h2 id="new-workspace-title">New workspace</h2>
-            <p>Enter a website. Communities, posts, and context for that site stay in this workspace.</p>
-            <label>
-              <span>Website</span>
-              <input
-                value={website}
-                onChange={(event) => setWebsite(event.target.value)}
-                placeholder="boat.dev"
-                inputMode="url"
-                autoComplete="url"
-                autoFocus
-                required
-              />
-            </label>
-            {error ? <p className="reddit-error">{error}</p> : null}
-            <div className="reddit-modal-actions">
-              <button type="button" className="reddit-quiet" disabled={busy} onClick={() => setCreating(false)}>Cancel</button>
-              <button type="submit" disabled={busy || !website.trim()}>{busy ? "Reading…" : "Create"}</button>
-            </div>
-          </form>
-        </div>
-      ) : null}
     </div>
+    {workspaceOpen ? (
+      <WorkspaceDialog
+        website={website}
+        error={error}
+        busy={busy}
+        required={needsWorkspace}
+        onWebsite={setWebsite}
+        onClose={() => setCreating(false)}
+        onSubmit={(value) => void createWorkspace(value)}
+      />
+    ) : null}
+    </>
   );
 }
 
@@ -1422,29 +1408,41 @@ function mergePlaces(current: RedditCommunity[], incoming: RedditCommunity[]) {
   return extra.length ? [...current, ...extra] : current;
 }
 
-function WorkspaceGate({
+function WorkspaceDialog({
   website,
   error,
   busy,
+  required,
   onWebsite,
+  onClose,
   onSubmit,
 }: {
   website: string;
   error: string;
   busy: boolean;
+  required: boolean;
   onWebsite: (value: string) => void;
+  onClose: () => void;
   onSubmit: (value: string) => void;
 }) {
   return (
-    <main className="reddit-gate">
+    <div className="reddit-modal" role="presentation">
+      {required ? (
+        <div className="reddit-modal-backdrop" data-fixed="true" />
+      ) : (
+        <button type="button" className="reddit-modal-backdrop" aria-label="Close" disabled={busy} onClick={onClose} />
+      )}
       <form
         className="reddit-modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-workspace-title"
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit(website);
         }}
       >
-        <h1>New workspace</h1>
+        <h2 id="new-workspace-title">New workspace</h2>
         <p>Enter a website. Communities, posts, and context for that site stay in this workspace.</p>
         <label>
           <span>Website</span>
@@ -1460,10 +1458,13 @@ function WorkspaceGate({
         </label>
         {error ? <p className="reddit-error">{error}</p> : null}
         <div className="reddit-modal-actions">
+          {required ? null : (
+            <button type="button" className="reddit-quiet" disabled={busy} onClick={onClose}>Cancel</button>
+          )}
           <button type="submit" disabled={busy || !website.trim()}>{busy ? "Reading…" : "Create"}</button>
         </div>
       </form>
-    </main>
+    </div>
   );
 }
 

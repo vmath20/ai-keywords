@@ -2254,8 +2254,12 @@
   position: absolute;
   inset: 0;
   border: 0;
-  background: rgba(28, 25, 23, 0.36);
+  background: rgba(246, 243, 236, 0.42);
   cursor: pointer;
+}
+
+.reddit-modal-backdrop[data-fixed="true"] {
+  cursor: default;
 }
 
 .reddit-modal form,
@@ -2318,9 +2322,8 @@
 .reddit-modal-card input:focus,
 .reddit-modal-card input:focus-visible {
   border: 1px solid #1c1917;
-  outline: 1px solid #1c1917;
-  outline-offset: 0;
-  box-shadow: inset 0 0 0 1px #1c1917;
+  outline: none;
+  box-shadow: none;
 }
 
 .reddit-modal-actions {
