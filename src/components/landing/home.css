@@ -518,6 +518,13 @@ a.land-home {
   color: #6b645b;
 }
 
+.land-preview > a {
+  color: #1c1917;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .land-preview article {
   display: grid;
   gap: 6px;

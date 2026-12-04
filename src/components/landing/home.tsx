@@ -59,6 +59,7 @@ export function Landing() {
             <strong>Draft you can copy</strong>
             <span>The drop-off was the reminder, not the habit. I stopped counting days and kept one line for what I did today.</span>
           </article>
+          <a href="/preview">See the full preview</a>
         </aside>
       </section>
 

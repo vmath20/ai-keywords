@@ -42,7 +42,8 @@
   gap: 18px;
 }
 
-.reddit-nav a {
+.reddit-nav a,
+.reddit-nav button {
   border: 0;
   background: transparent;
   padding: 0;
@@ -51,9 +52,11 @@
   color: #6b645b;
   cursor: pointer;
   text-decoration: none;
+  text-align: left;
 }
 
-.reddit-nav a[aria-current="page"] {
+.reddit-nav a[aria-current="page"],
+.reddit-nav button[aria-current="page"] {
   color: #1c1917;
   font-weight: 600;
 }
@@ -1603,11 +1606,13 @@
   gap: 2px;
 }
 
-.reddit-side .reddit-nav a {
+.reddit-side .reddit-nav a,
+.reddit-side .reddit-nav button {
   padding: 8px 10px;
 }
 
-.reddit-side .reddit-nav a[aria-current="page"] {
+.reddit-side .reddit-nav a[aria-current="page"],
+.reddit-side .reddit-nav button[aria-current="page"] {
   background: #efe8db;
 }
 
@@ -1752,6 +1757,11 @@
   transition: width 160ms ease;
 }
 
+.land-app .reddit[data-side-ready="false"] .reddit-side,
+.land-app .reddit[data-side-ready="false"] .reddit-main {
+  transition: none;
+}
+
 .land-app .reddit[data-collapsed="true"] .reddit-side {
   width: 72px;
   padding-left: 10px;
@@ -1783,7 +1793,8 @@
   padding: 0;
 }
 
-.land-app .reddit-nav a {
+.land-app .reddit-nav a,
+.land-app .reddit-nav button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1803,7 +1814,8 @@
 }
 
 .land-app .reddit[data-collapsed="true"] .reddit-logo > span:not(.ninja-mark),
-.land-app .reddit[data-collapsed="true"] .reddit-nav a span {
+.land-app .reddit[data-collapsed="true"] .reddit-nav a span,
+.land-app .reddit[data-collapsed="true"] .reddit-nav button span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1815,7 +1827,8 @@
   border: 0;
 }
 
-.land-app .reddit[data-collapsed="true"] .reddit-nav a {
+.land-app .reddit[data-collapsed="true"] .reddit-nav a,
+.land-app .reddit[data-collapsed="true"] .reddit-nav button {
   justify-content: center;
   padding-left: 0;
   padding-right: 0;
@@ -1908,7 +1921,9 @@
   }
 
   .land-app .reddit-nav a span,
-  .land-app .reddit[data-collapsed="true"] .reddit-nav a span {
+  .land-app .reddit-nav button span,
+  .land-app .reddit[data-collapsed="true"] .reddit-nav a span,
+  .land-app .reddit[data-collapsed="true"] .reddit-nav button span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1967,11 +1982,8 @@
   cursor: pointer;
 }
 
-.land-app .reddit-work-button {
-  padding: 6px 8px;
-  border: 1px solid #e0d8cc;
-  border-radius: 10px;
-  background: #fffdf8;
+.land-app .reddit-work-static {
+  cursor: default;
 }
 
 .land-app .reddit-work-copy {
@@ -2246,7 +2258,8 @@
   cursor: pointer;
 }
 
-.reddit-modal form {
+.reddit-modal form,
+.reddit-modal-card {
   position: relative;
   width: min(440px, 100%);
   padding: 28px 28px 24px;
@@ -2256,38 +2269,58 @@
   box-shadow: 0 24px 60px rgba(28, 25, 23, 0.16);
 }
 
-.reddit-modal h2 {
+.reddit-modal h2,
+.reddit-modal-card h1 {
   margin: 0;
   font-size: 28px;
+  font-weight: 600;
   letter-spacing: -0.04em;
 }
 
-.reddit-modal p {
+.reddit-modal p,
+.reddit-modal-card > p {
   margin: 10px 0 18px;
   color: #3f3a34;
   line-height: 1.45;
 }
 
-.reddit-modal label {
+.reddit-modal label,
+.reddit-modal-card label {
   display: grid;
   gap: 8px;
 }
 
-.reddit-modal label span {
+.reddit-modal label span,
+.reddit-modal-card label span {
   color: #6b645b;
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.reddit-modal input {
+.reddit-modal input,
+.reddit-modal-card input {
   width: 100%;
   height: 44px;
   padding: 0 12px;
   border: 1px solid #1c1917;
+  border-radius: 0;
   background: #fff;
+  box-shadow: none;
+  color: #1c1917;
   font: inherit;
   font-size: 16px;
+  outline: none;
+}
+
+.reddit-modal input:focus,
+.reddit-modal input:focus-visible,
+.reddit-modal-card input:focus,
+.reddit-modal-card input:focus-visible {
+  border: 1px solid #1c1917;
+  outline: 1px solid #1c1917;
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 1px #1c1917;
 }
 
 .reddit-modal-actions {
@@ -2297,14 +2330,119 @@
   margin-top: 18px;
 }
 
-.reddit-modal-actions button[type="submit"] {
+.reddit-modal-actions button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
   height: 40px;
+  margin: 0;
   padding: 0 16px;
-  border: 0;
+  border: 1px solid #1c1917;
+  border-radius: 0;
+  background: #fffdf8;
+  color: #1c1917;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.reddit-modal-actions button[type="submit"] {
   background: #1c1917;
   color: #fffdf8;
-  font: inherit;
-  cursor: pointer;
+}
+
+.reddit-gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.reddit-boot {
+  min-height: 100vh;
+  display: grid;
+  align-content: start;
+  padding: 32px 40px 72px;
+}
+
+.reddit-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.reddit-skel {
+  position: relative;
+}
+
+.skel {
+  background: #e7e0d4;
+  animation: skel-pulse 1.1s ease-in-out infinite;
+}
+
+.skel-title {
+  width: 180px;
+  height: 32px;
+}
+
+.skel-line {
+  width: min(520px, 100%);
+  height: 14px;
+  margin-top: 14px;
+}
+
+.skel-line.short {
+  width: min(220px, 70%);
+}
+
+.skel-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.skel-card {
+  height: 112px;
+}
+
+.skel-block,
+.skel-area {
+  height: 148px;
+  margin-top: 18px;
+}
+
+.skel-table {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.skel-cell {
+  height: 64px;
+}
+
+@keyframes skel-pulse {
+  50% { opacity: 0.45; }
+}
+
+.reddit-preview-note {
+  margin: 0 0 22px;
+  color: #6b645b;
+  font-size: 14px;
+}
+
+.reddit-preview-note a {
+  color: #1c1917;
 }
 
 .reddit-modal-actions button:disabled,
@@ -2349,5 +2487,10 @@
     right: 12px;
     left: 12px;
     width: auto;
+  }
+
+  .skel-row,
+  .skel-table {
+    grid-template-columns: 1fr 1fr;
   }
 }

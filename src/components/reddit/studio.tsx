@@ -37,6 +37,12 @@ type Panel = "lookup" | "subs" | "settings" | "board" | "context";
 type DraftState = { fit: boolean; text: string; note?: string };
 
 const WORKSPACE_KEY = "reddit-ninja-workspace";
+const SIDE_KEY = "reddit-ninja-side";
+
+// Each dashboard page mounts its own studio. Starting open, then reading
+// localStorage, plays the width transition in both directions. Remember the
+// last choice in this document so the next page paints collapsed immediately.
+let sideMemory: boolean | null = null;
 
 const NAV: { href: string; label: string; page: Panel; icon: LucideIcon }[] = [
   { href: "/reddit", label: "Dashboard", page: "lookup", icon: LayoutDashboard },
@@ -62,8 +68,8 @@ export function RedditStudio({ page }: { page: Panel }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const sideSkip = useRef(true);
+  const [collapsed, setCollapsed] = useState(() => sideMemory ?? false);
+  const [sideReady, setSideReady] = useState(() => sideMemory !== null);
   const [workspace, setWorkspace] = useState<string | null>(null);
   const [website, setWebsite] = useState("");
   const [report, setReport] = useState<RedditReport | null>(null);
@@ -95,6 +101,8 @@ export function RedditStudio({ page }: { page: Panel }) {
   const logos = useBrandLogos(isAuthenticated ? workspaces.map((item) => item.domain) : []);
 
   const shown = report ?? (saved ? fromSaved(saved) : null);
+  const booting = isLoading || !isAuthenticated || runs === undefined;
+  const needsWorkspace = isAuthenticated && runs !== undefined && workspaces.length === 0 && !shown;
   const communityThreads = useMemo(() => {
     if (!shown) return [];
     return [
@@ -119,16 +127,25 @@ export function RedditStudio({ page }: { page: Panel }) {
   const initial = (me?.name || me?.email || "You").trim().charAt(0).toUpperCase() || "Y";
 
   useEffect(() => {
-    if (window.localStorage.getItem("reddit-ninja-side") === "collapsed") setCollapsed(true);
+    if (sideMemory === null) {
+      sideMemory = window.localStorage.getItem(SIDE_KEY) === "collapsed";
+      setCollapsed(sideMemory);
+    }
+    let second = 0;
+    const first = window.requestAnimationFrame(() => {
+      second = window.requestAnimationFrame(() => setSideReady(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.cancelAnimationFrame(second);
+    };
   }, []);
 
   useEffect(() => {
-    if (sideSkip.current) {
-      sideSkip.current = false;
-      return;
-    }
-    window.localStorage.setItem("reddit-ninja-side", collapsed ? "collapsed" : "open");
-  }, [collapsed]);
+    if (!sideReady) return;
+    sideMemory = collapsed;
+    window.localStorage.setItem(SIDE_KEY, collapsed ? "collapsed" : "open");
+  }, [collapsed, sideReady]);
 
   useEffect(() => {
     setDrafts({});
@@ -448,8 +465,22 @@ export function RedditStudio({ page }: { page: Panel }) {
 
   const workLabel = workspace || "New workspace";
 
+  if (booting) return <BootSkeleton />;
+
+  if (needsWorkspace) {
+    return (
+      <WorkspaceGate
+        website={website}
+        error={error}
+        busy={busy}
+        onWebsite={setWebsite}
+        onSubmit={(value) => void createWorkspace(value)}
+      />
+    );
+  }
+
   return (
-    <div className="reddit" data-collapsed={collapsed ? "true" : "false"}>
+    <div className="reddit" data-collapsed={collapsed ? "true" : "false"} data-side-ready={sideReady ? "true" : "false"}>
       <aside className="reddit-side">
         <div>
           <Link href="/reddit" className="reddit-logo">
@@ -565,29 +596,14 @@ export function RedditStudio({ page }: { page: Panel }) {
       <div className="reddit-main">
 
       {page === "lookup" && !shown ? (
-        <section className="reddit-panel reddit-dash">
-          <h1>Dashboard</h1>
-          {busy || !runs || (workspace && activeId && saved === undefined) ? (
-            <p className="reddit-lead">{busy ? "Reading Reddit…" : workspace ? `Loading ${workspace}…` : "Loading…"}</p>
-          ) : workspaces.length === 0 ? (
-            <>
-              <p className="reddit-lead">Add a website. It becomes a workspace, and the communities and posts for that site show up here.</p>
-              <button
-                type="button"
-                className="reddit-create"
-                onClick={() => {
-                  setWebsite("");
-                  setError("");
-                  setCreating(true);
-                }}
-              >
-                New workspace
-              </button>
-            </>
-          ) : (
-            <p className="reddit-lead">{workspace ? `Loading ${workspace}…` : "Choose a workspace."}</p>
-          )}
-        </section>
+        activeId && saved === null && !busy ? (
+          <section className="reddit-panel reddit-dash">
+            <h1>Dashboard</h1>
+            <p className="reddit-lead">This workspace has no saved lookup yet.</p>
+          </section>
+        ) : (
+          <PageSkeleton kind="dashboard" />
+        )
       ) : null}
 
       {page === "lookup" && error ? <p className="reddit-error">{error}</p> : null}
@@ -611,8 +627,9 @@ export function RedditStudio({ page }: { page: Panel }) {
             </button>
           </form>
           {searchError ? <p className="reddit-error">{searchError}</p> : null}
+          {searching ? <PageSkeleton kind="search" /> : null}
           {subreddits && subreddits.length === 0 && !searching && !searchError ? <p className="reddit-empty">No subreddit came back for that.</p> : null}
-          {subreddits && subreddits.length > 0 ? (
+          {subreddits && subreddits.length > 0 && !searching ? (
             <ul className="reddit-runs">
               {subreddits.map((item) => (
                 <li key={item.name}>
@@ -632,15 +649,29 @@ export function RedditStudio({ page }: { page: Panel }) {
       {page === "board" ? <QuestionBoard /> : null}
 
       {page === "context" ? (
-        <ContextPanel
-          domain={workspace}
-          logoUrl={workspace ? logos[workspace.toLowerCase()] : null}
-          onDelete={(domain) => deleteWorkspace(domain)}
-        />
+        workspace ? (
+          <ContextPanel
+            domain={workspace}
+            logoUrl={logos[workspace.toLowerCase()] ?? null}
+            onDelete={(domain) => deleteWorkspace(domain)}
+          />
+        ) : (
+          <section className="reddit-panel">
+            <h1>Context</h1>
+            <PageSkeleton kind="context" />
+          </section>
+        )
       ) : null}
 
       {page === "settings" ? (
-        <SettingsPanel name={me?.name || ""} email={me?.email || ""} onSignOut={() => void leave()} />
+        me === undefined ? (
+          <section className="reddit-panel">
+            <h1>Settings</h1>
+            <PageSkeleton kind="settings" />
+          </section>
+        ) : (
+          <SettingsPanel name={me?.name || ""} email={me?.email || ""} onSignOut={() => void leave()} />
+        )
       ) : null}
 
       {page === "lookup" && shown ? (
@@ -711,6 +742,7 @@ export function RedditStudio({ page }: { page: Panel }) {
         <div className="reddit-modal" role="presentation">
           <button type="button" className="reddit-modal-backdrop" aria-label="Close" disabled={busy} onClick={() => setCreating(false)} />
           <form
+            className="reddit-modal-card"
             role="dialog"
             aria-modal="true"
             aria-labelledby="new-workspace-title"
@@ -1192,7 +1224,7 @@ function ContextPanel({
         </div>
       </div>
       {context === undefined ? (
-        <p className="reddit-lead">Loading…</p>
+        <PageSkeleton kind="context" />
       ) : context === null ? (
         <p className="reddit-empty">This website has no product notes yet.</p>
       ) : (
@@ -1323,6 +1355,15 @@ function SettingsPanel({
   const { isAuthenticated } = useConvexAuth();
   const settings = useQuery(api.reddit.settings, isAuthenticated ? {} : "skip");
 
+  if (settings === undefined) {
+    return (
+      <section className="reddit-panel">
+        <h1>Settings</h1>
+        <PageSkeleton kind="settings" />
+      </section>
+    );
+  }
+
   return (
     <section className="reddit-panel">
       <h1>Settings</h1>
@@ -1338,7 +1379,7 @@ function SettingsPanel({
         <div>
           <dt>Spent</dt>
           <dd>
-            {settings ? money(settings.spentMicro) : "—"}
+            {money(settings.spentMicro)}
             <span className="reddit-spent">From the tasks run on this account.</span>
           </dd>
         </div>
@@ -1379,6 +1420,114 @@ function mergePlaces(current: RedditCommunity[], incoming: RedditCommunity[]) {
     extra.push(item);
   }
   return extra.length ? [...current, ...extra] : current;
+}
+
+function WorkspaceGate({
+  website,
+  error,
+  busy,
+  onWebsite,
+  onSubmit,
+}: {
+  website: string;
+  error: string;
+  busy: boolean;
+  onWebsite: (value: string) => void;
+  onSubmit: (value: string) => void;
+}) {
+  return (
+    <main className="reddit-gate">
+      <form
+        className="reddit-modal-card"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit(website);
+        }}
+      >
+        <h1>New workspace</h1>
+        <p>Enter a website. Communities, posts, and context for that site stay in this workspace.</p>
+        <label>
+          <span>Website</span>
+          <input
+            value={website}
+            onChange={(event) => onWebsite(event.target.value)}
+            placeholder="boat.dev"
+            inputMode="url"
+            autoComplete="url"
+            autoFocus
+            required
+          />
+        </label>
+        {error ? <p className="reddit-error">{error}</p> : null}
+        <div className="reddit-modal-actions">
+          <button type="submit" disabled={busy || !website.trim()}>{busy ? "Reading…" : "Create"}</button>
+        </div>
+      </form>
+    </main>
+  );
+}
+
+function BootSkeleton() {
+  return (
+    <div className="reddit-boot" aria-busy="true">
+      <span className="reddit-sr">Loading</span>
+      <PageSkeleton kind="dashboard" />
+    </div>
+  );
+}
+
+function PageSkeleton({ kind }: { kind: "dashboard" | "context" | "search" | "map" | "settings" }) {
+  const label = {
+    dashboard: "Loading dashboard",
+    context: "Loading context",
+    search: "Loading search",
+    map: "Loading map",
+    settings: "Loading settings",
+  }[kind];
+  return (
+    <div className={`reddit-skel reddit-skel-${kind}`} aria-busy="true">
+      <span className="reddit-sr">{label}</span>
+      {kind === "dashboard" ? (
+        <>
+          <div className="skel skel-title" />
+          <div className="skel skel-line" />
+          <div className="skel-row">
+            <div className="skel skel-card" />
+            <div className="skel skel-card" />
+            <div className="skel skel-card" />
+          </div>
+          <div className="skel skel-block" />
+        </>
+      ) : null}
+      {kind === "context" || kind === "settings" ? (
+        <>
+          <div className="skel skel-line short" />
+          <div className="skel skel-area" />
+          <div className="skel skel-line short" />
+          <div className="skel skel-area" />
+        </>
+      ) : null}
+      {kind === "search" ? (
+        <>
+          <div className="skel skel-line" />
+          <div className="skel skel-line" />
+          <div className="skel skel-line short" />
+        </>
+      ) : null}
+      {kind === "map" ? (
+        <>
+          <div className="skel-table">
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
 }
 
 function fromSaved(run: Doc<"redditRuns">): RedditReport {

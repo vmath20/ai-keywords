@@ -21,15 +21,17 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
 
   return (
     <html lang="en">
-      <body style={{ margin: 0, background: "#fff", color: "#171717", fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}>
-        <main style={{ width: "min(680px, calc(100% - 48px))", margin: "0 auto", padding: "72px 0" }}>
-          <h1 style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em" }}>This page failed to load</h1>
-          <p style={{ marginTop: 14, color: "#3f3f46", fontSize: 15, lineHeight: 1.55 }}>Reload it, or go back home.</p>
-          <p style={{ marginTop: 14 }}>
-            <button type="button" onClick={() => reset()} style={{ font: "inherit", cursor: "pointer" }}>Reload</button>
-            {" · "}
-            <a href="/" style={{ color: "#171717" }}>Home</a>
-          </p>
+      <body style={{ margin: 0, background: "#f6f3ec", color: "#1c1917", fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}>
+        <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
+          <div style={{ width: "min(440px, 100%)", padding: "28px 28px 24px", border: "1px solid #e0d8cc", borderRadius: 16, background: "#fffdf8" }}>
+            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 600, letterSpacing: "-0.04em" }}>This page failed to load</h1>
+            <p style={{ marginTop: 10, color: "#3f3a34", fontSize: 15, lineHeight: 1.45 }}>Reload it, or go back home.</p>
+            <p style={{ marginTop: 18 }}>
+              <button type="button" onClick={() => reset()} style={{ height: 40, padding: "0 16px", border: "1px solid #1c1917", background: "#1c1917", color: "#fffdf8", font: "inherit", cursor: "pointer" }}>Reload</button>
+              {" "}
+              <a href="/" style={{ display: "inline-flex", alignItems: "center", height: 40, padding: "0 16px", border: "1px solid #1c1917", color: "#1c1917", textDecoration: "none" }}>Home</a>
+            </p>
+          </div>
         </main>
       </body>
     </html>

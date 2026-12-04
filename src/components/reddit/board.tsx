@@ -52,9 +52,22 @@ export function QuestionBoard() {
         </button>
       </form>
       {error ? <p className="reddit-error">{error}</p> : null}
-      {board && !error && board.note ? <p className="reddit-empty">{board.note}</p> : null}
-      {board && !error && board.subreddits.length === 0 ? <p className="reddit-empty">This search did not return a post in a specific community.</p> : null}
-      {board && board.subreddits.length > 0 ? (
+      {busy ? (
+        <div className="reddit-skel reddit-skel-map" aria-busy="true">
+          <span className="reddit-sr">Loading map</span>
+          <div className="skel-table">
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+            <div className="skel skel-cell" />
+          </div>
+        </div>
+      ) : null}
+      {!busy && board && !error && board.note ? <p className="reddit-empty">{board.note}</p> : null}
+      {!busy && board && !error && board.subreddits.length === 0 ? <p className="reddit-empty">This search did not return a post in a specific community.</p> : null}
+      {!busy && board && board.subreddits.length > 0 ? (
         <div className="reddit-map">
           <button
             type="button"
@@ -115,7 +128,7 @@ export function QuestionBoard() {
           </table>
         </div>
       ) : null}
-      {selected ? (
+      {!busy && selected ? (
         <div className="reddit-map-detail">
           <h2>{selected.phrase} in r/{selected.subreddit}</h2>
           <ul>
