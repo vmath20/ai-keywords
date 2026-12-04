@@ -2438,16 +2438,6 @@
   50% { opacity: 0.45; }
 }
 
-.reddit-preview-note {
-  margin: 0 0 22px;
-  color: #6b645b;
-  font-size: 14px;
-}
-
-.reddit-preview-note a {
-  color: #1c1917;
-}
-
 .reddit-modal-actions button:disabled,
 .reddit-danger button:disabled,
 .reddit-create:disabled {

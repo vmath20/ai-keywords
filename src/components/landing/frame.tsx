@@ -123,7 +123,6 @@ export function SiteFooter() {
           <Link href="/tools">Tools</Link>
           <Link href="/glossary">Glossary</Link>
           <Link href="/blog">Blog</Link>
-          <Link href="/preview">Preview</Link>
         </div>
         <div>
           <p>Site</p>

@@ -17,7 +17,6 @@ export default function NotFound() {
         <p>The link may be old, or the address was typed wrong. The rest of Reddit Ninja is still where you left it.</p>
         <div className="miss-links">
           <Link href="/">Home</Link>
-          <Link href="/preview">Preview</Link>
           <Link href="/reddit">Dashboard</Link>
         </div>
       </div>
